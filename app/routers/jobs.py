@@ -29,14 +29,102 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 def list_jobs(
     user: Annotated[dict, Depends(get_current_user)],
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     status: str | None = Query(default=None, description="Filter by status (or '*' for all)"),
+    mode: str | None = Query(default=None, description="Filter by mode (or '*' for all)"),
+    date_from: str | None = Query(default=None, description="ISO date/time inclusive lower bound"),
+    date_to: str | None = Query(default=None, description="ISO date/time exclusive upper bound (YYYY-MM-DD is bumped to next day)"),
+    q: str | None = Query(default=None, description="Free-text search on filename or job id"),
+    sort_by: str = Query(default="created_at"),
+    sort_dir: str = Query(default="DESC"),
 ) -> JobListResponse:
     jobs, total = job_service.list_jobs(
         user_id=int(user["id"]),
         limit=limit,
+        offset=offset,
         status_filter=status,
+        mode_filter=mode,
+        date_from=date_from,
+        date_to=date_to,
+        search=q,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
     )
     return JobListResponse(jobs=jobs, total=total)
+
+
+@router.get("/export.csv")
+def export_csv(
+    user: Annotated[dict, Depends(get_current_user)],
+    status: str | None = Query(default=None),
+    mode: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+) -> Response:
+    """Stream the filtered job list as a CSV download (no pagination)."""
+    import csv
+    import io
+    from fastapi.responses import StreamingResponse
+    jobs, _ = job_service.list_jobs(
+        user_id=int(user["id"]),
+        limit=10000,
+        offset=0,
+        status_filter=status,
+        mode_filter=mode,
+        date_from=date_from,
+        date_to=date_to,
+        search=q,
+    )
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow([
+        "job_id", "mode", "status", "filename", "size_bytes",
+        "created_at", "started_at", "finished_at", "error",
+        "output_count", "output_bytes",
+    ])
+    for j in jobs:
+        w.writerow([
+            j.id, j.mode, j.status, j.input_filename, j.input_size,
+            j.created_at, j.started_at, j.finished_at, j.error,
+            j.total_outputs, j.total_output_bytes,
+        ])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="autosu-jobs.csv"'},
+    )
+
+
+@router.post("/bulk-delete")
+def bulk_delete(
+    payload: dict,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Delete many jobs at once. payload = {"ids": ["uuid", ...]}"""
+    ids = payload.get("ids") or []
+    if not isinstance(ids, list) or not ids:
+        raise HTTPException(status_code=400, detail="ids must be a non-empty list")
+    if len(ids) > 200:
+        raise HTTPException(status_code=400, detail="max 200 ids per call")
+    deleted, cancelled = job_service.bulk_delete_jobs([str(x) for x in ids], user_id=int(user["id"]))
+    return {"ok": True, "deleted": deleted, "cancelled": cancelled}
+
+
+@router.post("/{job_id}/rerun", response_model=JobCreateResponse)
+def rerun(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> JobCreateResponse:
+    """Clone an existing job (same input file + settings) and queue a new run."""
+    new_job = job_service.rerun_job(job_id, user_id=int(user["id"]))
+    if not new_job:
+        raise HTTPException(status_code=404, detail="original job not found or input file gone")
+    return JobCreateResponse(
+        job=new_job,
+        message=f"Re-queued from {job_id[:8]}",
+    )
 
 
 @router.post("", response_model=JobCreateResponse)

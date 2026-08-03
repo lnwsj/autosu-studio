@@ -91,19 +91,80 @@ def list_jobs(
     *,
     user_id: int,
     limit: int = 50,
+    offset: int = 0,
     status_filter: str | None = None,
+    mode_filter: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    search: str | None = None,
+    sort_by: str = "created_at",
+    sort_dir: str = "DESC",
 ) -> tuple[list[JobOut], int]:
-    """List jobs for a user, newest first."""
+    """List jobs for a user, newest first, with rich filters for the History page.
+
+    Filters (all optional):
+      - status_filter: pending/running/done/error/cancelled or "*" for all
+      - mode_filter: autosu_only (others TBD)
+      - date_from/date_to: ISO prefix match on created_at (e.g. "2026-08-03")
+      - search: LIKE %filename%
+
+    Sort: sort_by in {created_at, finished_at, total_output_bytes, input_filename, status};
+    sort_dir in {ASC, DESC}.
+    """
     conn = get_connection()
     where = ["user_id = ?"]
     args: list[Any] = [user_id]
-    if status_filter and status_filter != "*":
-        where.append("status = ?")
-        args.append(status_filter)
+    if status_filter and status_filter not in ("*", "", "all"):
+        # Allow comma-separated (e.g. "done,error") → IN (?,?,...)
+        statuses = [s.strip() for s in status_filter.split(",") if s.strip()]
+        if len(statuses) == 1:
+            where.append("status = ?")
+            args.append(statuses[0])
+        elif len(statuses) > 1:
+            placeholders = ",".join(["?"] * len(statuses))
+            where.append(f"status IN ({placeholders})")
+            args.extend(statuses)
+    if mode_filter and mode_filter not in ("*", "", "all"):
+        # Allow comma-separated
+        modes = [m.strip() for m in mode_filter.split(",") if m.strip()]
+        if len(modes) == 1:
+            where.append("mode = ?")
+            args.append(modes[0])
+        elif len(modes) > 1:
+            placeholders = ",".join(["?"] * len(modes))
+            where.append(f"mode IN ({placeholders})")
+            args.extend(modes)
+    if date_from:
+        where.append("created_at >= ?")
+        args.append(date_from)
+    if date_to:
+        # date_to is inclusive — bump to next day for "less than"
+        where.append("created_at < ?")
+        # If only YYYY-MM-DD given, bump one day
+        if len(date_to) == 10:
+            from datetime import datetime, timedelta
+            try:
+                d = datetime.strptime(date_to, "%Y-%m-%d") + timedelta(days=1)
+                date_to = d.strftime("%Y-%m-%d")
+            except ValueError:
+                pass
+        args.append(date_to)
+    if search:
+        where.append("(input_filename LIKE ? OR id LIKE ?)")
+        like = f"%{search}%"
+        args.append(like)
+        args.append(like)
     where_sql = " AND ".join(where)
+    # Whitelist sort columns to prevent SQL injection
+    if sort_by not in (
+        "created_at", "finished_at", "total_output_bytes",
+        "input_filename", "status", "input_size", "started_at",
+    ):
+        sort_by = "created_at"
+    safe_dir = "ASC" if (sort_dir or "").upper() == "ASC" else "DESC"
     rows = conn.execute(
-        f"SELECT * FROM jobs WHERE {where_sql} ORDER BY created_at DESC LIMIT ?",
-        (*args, limit),
+        f"SELECT * FROM jobs WHERE {where_sql} ORDER BY {sort_by} {safe_dir} LIMIT ? OFFSET ?",
+        (*args, limit, offset),
     ).fetchall()
     total_row = conn.execute(
         f"SELECT COUNT(*) AS c FROM jobs WHERE {where_sql}", tuple(args)
@@ -279,6 +340,42 @@ def delete_job(job_id: str, *, user_id: int) -> tuple[bool, bool]:
     return (True, cancelled)
 
 
+def bulk_delete_jobs(job_ids: list[str], *, user_id: int) -> tuple[int, int]:
+    """Delete many jobs in one shot. Returns (deleted_count, cancelled_count)."""
+    deleted = 0
+    cancelled = 0
+    for jid in job_ids:
+        try:
+            d, c = delete_job(jid, user_id=user_id)
+            if d:
+                deleted += 1
+            if c:
+                cancelled += 1
+        except Exception:
+            pass
+    return (deleted, cancelled)
+
+
+def rerun_job(job_id: str, *, user_id: int) -> "JobOut | None":
+    """Clone an existing job (same input + settings) and queue a new one.
+
+    Returns the new JobOut, or None if the original job not found / input file gone.
+    """
+    orig = get_job(job_id, user_id=user_id)
+    if not orig:
+        return None
+    input_path = orig.input_path
+    if not input_path or not Path(input_path).exists():
+        return None
+    return create_autosu_job(
+        user_id=user_id,
+        input_path=input_path,
+        input_filename=orig.input_filename,
+        input_size=int(orig.input_size or 0),
+        settings=jload(orig.settings, default={}) or {},
+    )
+
+
 # ---------------------------------------------------------------------------
 # Stats (admin)
 # ---------------------------------------------------------------------------
@@ -309,6 +406,8 @@ __all__ = [
     "fail_job",
     "cancel_job",
     "delete_job",
+    "bulk_delete_jobs",
+    "rerun_job",
     "count_jobs",
     "count_by_status",
 ]

@@ -59,6 +59,7 @@
             <nav class="app-nav">
                 <a class="nav-link" data-route="new" href="#/new">📤 New Job</a>
                 <a class="nav-link" data-route="jobs" href="#/jobs">📋 My Jobs</a>
+                <a class="nav-link" data-route="history" href="#/history">📜 History</a>
                 <a class="nav-link" data-route="settings" href="#/settings">⚙️ Settings</a>
                 <a class="nav-link" data-route="developer" href="#/developer">🧑‍💻 Developer</a>
             </nav>
@@ -261,6 +262,87 @@
                             <div><strong>CUDA:</strong> <span id="runtime-cuda"></span></div>
                             <div><strong>Model:</strong> <span id="runtime-model"></span></div>
                             <div><strong>Engine:</strong> <span id="runtime-engine"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: History (filter + search + bulk actions) -->
+            <section id="view-history" class="view hidden">
+                <div class="view-header">
+                    <h2>📜 History</h2>
+                    <p class="view-sub">Browse, search, and re-run any of your past jobs.</p>
+                </div>
+
+                <div class="history-layout">
+                    <!-- Filters sidebar -->
+                    <aside class="history-filters">
+                        <div class="filter-group">
+                            <div class="filter-title">Date</div>
+                            <label class="radio-row"><input type="radio" name="hist-date" value="all" checked /> All time</label>
+                            <label class="radio-row"><input type="radio" name="hist-date" value="today" /> Today</label>
+                            <label class="radio-row"><input type="radio" name="hist-date" value="week" /> Last 7 days</label>
+                            <label class="radio-row"><input type="radio" name="hist-date" value="month" /> Last 30 days</label>
+                            <label class="radio-row">
+                                <input type="radio" name="hist-date" value="custom" /> Custom
+                                <input type="date" id="hist-date-from" class="hidden" />
+                                <input type="date" id="hist-date-to" class="hidden" />
+                            </label>
+                        </div>
+                        <div class="filter-group">
+                            <div class="filter-title">Status</div>
+                            <label class="check-row"><input type="checkbox" name="hist-status" value="done" checked /> ✅ Done</label>
+                            <label class="check-row"><input type="checkbox" name="hist-status" value="error" checked /> ❌ Error</label>
+                            <label class="check-row"><input type="checkbox" name="hist-status" value="running" checked /> ⏳ Running</label>
+                            <label class="check-row"><input type="checkbox" name="hist-status" value="pending" checked /> 🕐 Pending</label>
+                            <label class="check-row"><input type="checkbox" name="hist-status" value="cancelled" checked /> ⛔ Cancelled</label>
+                        </div>
+                        <div class="filter-group">
+                            <div class="filter-title">Mode</div>
+                            <label class="check-row"><input type="checkbox" name="hist-mode" value="autosu_only" checked /> 🧾 Subtitle</label>
+                        </div>
+                        <div class="filter-group">
+                            <div class="filter-title">Search</div>
+                            <input type="search" id="hist-search" placeholder="filename or job id…" />
+                        </div>
+                        <div class="filter-group">
+                            <div class="filter-title">Sort by</div>
+                            <select id="hist-sort">
+                                <option value="created_at:DESC" selected>Newest first</option>
+                                <option value="created_at:ASC">Oldest first</option>
+                                <option value="finished_at:DESC">Recently finished</option>
+                                <option value="total_output_bytes:DESC">Largest output</option>
+                                <option value="input_filename:ASC">Filename A→Z</option>
+                            </select>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="hist-apply" class="btn btn-primary btn-sm">Apply</button>
+                            <button id="hist-reset" class="btn btn-ghost btn-sm">Reset</button>
+                        </div>
+                    </aside>
+
+                    <!-- Results panel -->
+                    <div class="history-results">
+                        <div class="history-toolbar">
+                            <div>
+                                <span class="hist-count" id="hist-count">0 jobs</span>
+                                <label class="bulk-row">
+                                    <input type="checkbox" id="hist-select-all" /> Select all
+                                </label>
+                            </div>
+                            <div class="bulk-actions">
+                                <button id="hist-rerun" class="btn btn-sm" disabled>↻ Re-run</button>
+                                <button id="hist-export" class="btn btn-sm">⬇ Export CSV</button>
+                                <button id="hist-delete" class="btn btn-danger btn-sm" disabled>🗑 Delete</button>
+                            </div>
+                        </div>
+                        <div id="hist-table" class="hist-table">
+                            <p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>
+                        </div>
+                        <div class="hist-pager">
+                            <button id="hist-prev" class="btn btn-ghost btn-sm" disabled>← Prev</button>
+                            <span id="hist-page-info">page 1</span>
+                            <button id="hist-next" class="btn btn-ghost btn-sm" disabled>Next →</button>
                         </div>
                     </div>
                 </div>
