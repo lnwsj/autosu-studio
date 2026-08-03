@@ -336,19 +336,43 @@ def claim_pending_job() -> dict | None:
 
 
 def update_progress(job_id: str, *, pct: int, msg: str) -> None:
+    pct = max(0, min(100, int(pct)))
+    msg = str(msg or "")
     with transaction() as conn:
         conn.execute(
             "UPDATE jobs SET progress_pct = ?, progress_msg = ?, updated_at = ? WHERE id = ?",
-            (max(0, min(100, int(pct))), str(msg or ""), _utc_now(), job_id),
+            (pct, msg, _utc_now(), job_id),
         )
+    # Publish to realtime subscribers (thread-safe fire-and-forget)
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {
+            "type": "progress",
+            "pct": pct,
+            "msg": msg,
+        })
+    except Exception:
+        pass
 
 
 def append_event(job_id: str, message: str, level: str = "info") -> None:
     with transaction() as conn:
-        conn.execute(
+        cur = conn.execute(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, ?, ?)",
             (job_id, _utc_now(), level, str(message)),
         )
+        ev_id = int(cur.lastrowid)
+    # Publish to realtime subscribers
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {
+            "type": "event",
+            "event_id": ev_id,
+            "level": level,
+            "message": str(message),
+        })
+    except Exception:
+        pass
 
 
 def complete_job(
@@ -379,19 +403,35 @@ def complete_job(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
             (job_id, now, f"Job done: {len(output_paths)} output(s)"),
         )
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {
+            "type": "done",
+            "status": "done",
+            "outputs": [str(p) for p in output_paths],
+            "total_bytes": int(total_output_bytes),
+        })
+    except Exception:
+        pass
 
 
 def fail_job(job_id: str, *, error: str) -> None:
     now = _utc_now()
+    msg = str(error)[:1000]
     with transaction() as conn:
         conn.execute(
             "UPDATE jobs SET status = 'error', error = ?, finished_at = ? WHERE id = ?",
-            (str(error)[:1000], now, job_id),
+            (msg, now, job_id),
         )
         conn.execute(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'error', ?)",
-            (job_id, now, f"Job failed: {error}"[:1000]),
+            (job_id, now, f"Job failed: {msg}"[:1000]),
         )
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {"type": "error", "status": "error", "message": msg})
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -413,6 +453,11 @@ def cancel_job(job_id: str, *, user_id: int) -> bool:
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'warn', ?)",
             (job_id, now, "Job cancelled by user"),
         )
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {"type": "cancelled", "status": "cancelled"})
+    except Exception:
+        pass
     return True
 
 

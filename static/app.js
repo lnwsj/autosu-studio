@@ -6,6 +6,7 @@
 // 1. CONFIG & STATE
 // ---------------------------------------------------------------------------
 const API = window.location.origin;
+const WS_URL = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host;
 const LS_KEY = 'autosu_auth_v1';
 const THEME_KEY = 'autosu_theme_v1';
 
@@ -386,6 +387,7 @@ async function afterLogin() {
 // 8. NEW JOB PAGE
 // ---------------------------------------------------------------------------
 const NewJobPage = {
+  queue: [],  // [{file, filename, size, status, pct, jobId, error}, ...]
   init() {
     // Dropzone
     const dz = $('#dropzone');
@@ -395,10 +397,15 @@ const NewJobPage = {
     dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
     dz.addEventListener('drop', (e) => {
       e.preventDefault(); dz.classList.remove('dragover');
-      if (e.dataTransfer.files[0]) NewJobPage.handleFile(e.dataTransfer.files[0]);
+      // Multi-file support: add ALL dropped files
+      const files = Array.from(e.dataTransfer.files || []);
+      for (const f of files) NewJobPage.handleFile(f);
     });
     input.addEventListener('change', (e) => {
-      if (e.target.files[0]) NewJobPage.handleFile(e.target.files[0]);
+      const files = Array.from(e.target.files || []);
+      for (const f of files) NewJobPage.handleFile(f);
+      // Reset so same file can be re-added
+      e.target.value = '';
     });
     // Settings overrides
     ['opt-model', 'opt-language', 'opt-position', 'opt-words', 'opt-font-color', 'opt-spellfix'].forEach((id) => {
@@ -409,38 +416,90 @@ const NewJobPage = {
   },
   handleFile(file) {
     if (file.size > 500 * 1024 * 1024) {
-      toast('File too large (max 500 MB)', 'error');
+      toast(`"${file.name}" is too large (max 500 MB)`, 'error');
       return;
     }
-    Store.activeUpload = { file, filename: file.name, size: file.size };
-    $('#upload-filename').textContent = file.name;
-    $('#upload-pct').textContent = fmt.bytes(file.size);
-    $('#upload-progress').classList.remove('hidden');
-    $('#upload-bar').style.width = '0%';
+    // Avoid duplicates
+    if (NewJobPage.queue.some((q) => q.filename === file.name && q.size === file.size)) {
+      toast(`"${file.name}" already in queue`, 'info');
+      return;
+    }
+    const item = {
+      file, filename: file.name, size: file.size,
+      status: 'pending', pct: 0, jobId: null, error: null,
+    };
+    NewJobPage.queue.push(item);
+    NewJobPage.renderQueue();
     NewJobPage.refreshSubmit();
-    NewJobPage.startUpload();
+    // Auto-start upload of just-added item if it's the first (UX: drop → uploads)
+    if (NewJobPage.queue.length === 1 && item.status === 'pending') {
+      NewJobPage.startUpload(0);
+    }
   },
-  async startUpload() {
-    const u = Store.activeUpload;
-    if (!u) return;
+  removeFromQueue(idx) {
+    const item = NewJobPage.queue[idx];
+    if (item && item.status === 'uploading') {
+      toast('Cannot remove a file that is uploading', 'error');
+      return;
+    }
+    NewJobPage.queue.splice(idx, 1);
+    NewJobPage.renderQueue();
+    NewJobPage.refreshSubmit();
+  },
+  renderQueue() {
+    const list = $('#upload-queue');
+    if (!list) return;
+    if (NewJobPage.queue.length === 0) {
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = NewJobPage.queue.map((q, i) => {
+      const statusBadge = q.status === 'pending' ? '<span class="badge badge-pending">Queued</span>'
+        : q.status === 'uploading' ? '<span class="badge badge-running">Uploading</span>'
+        : q.status === 'processing' ? '<span class="badge badge-running">Processing</span>'
+        : q.status === 'done' ? '<span class="badge badge-done">Done</span>'
+        : q.status === 'error' ? '<span class="badge badge-error">Error</span>'
+        : '<span class="badge">?</span>';
+      return `
+        <div class="upload-queue-row" data-i="${i}">
+          <div class="upload-queue-name" title="${escapeHtml(q.filename)}">${escapeHtml(q.filename)} · ${fmt.bytes(q.size)}</div>
+          <div class="upload-queue-bar"><div style="width:${q.pct}%;"></div></div>
+          <div class="upload-queue-pct">${statusBadge} ${q.pct}%</div>
+          <button class="upload-queue-remove" data-i="${i}" title="Remove">×</button>
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('.upload-queue-remove').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        NewJobPage.removeFromQueue(parseInt(b.dataset.i));
+      });
+    });
+  },
+  async startUpload(idx) {
+    const item = NewJobPage.queue[idx];
+    if (!item || item.status === 'uploading' || item.status === 'done') return;
+    item.status = 'uploading';
+    item.pct = 0;
+    NewJobPage.renderQueue();
     try {
       // init
       const init = await api('POST', '/api/uploads/init', {
-        filename: u.filename,
-        size: u.size,
+        filename: item.filename,
+        size: item.size,
       });
-      u.upload_id = init.upload_id;
-      u.chunk_size = init.chunk_size;
+      item.upload_id = init.upload_id;
+      item.chunk_size = init.chunk_size;
       // chunked upload
-      const file = u.file;
-      const total = Math.ceil(file.size / u.chunk_size);
+      const file = item.file;
+      const total = Math.ceil(file.size / item.chunk_size);
       let sent = 0;
       for (let i = 0; i < total; i++) {
-        const start = i * u.chunk_size;
-        const end = Math.min(start + u.chunk_size, file.size);
+        const start = i * item.chunk_size;
+        const end = Math.min(start + item.chunk_size, file.size);
         const blob = file.slice(start, end);
         const buf = await blob.arrayBuffer();
-        const resp = await fetch(`${API}/api/uploads/${u.upload_id}/chunk?index=${i}`, {
+        const resp = await fetch(`${API}/api/uploads/${item.upload_id}/chunk?index=${i}`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${Store.accessToken}`,
@@ -450,23 +509,29 @@ const NewJobPage = {
         });
         if (!resp.ok) throw new Error(`Chunk ${i} failed: ${resp.status}`);
         sent += (end - start);
-        const pct = Math.round((sent / file.size) * 100);
-        $('#upload-bar').style.width = `${pct}%`;
-        $('#upload-pct').textContent = `${pct}%`;
+        item.pct = Math.round((sent / file.size) * 100);
+        NewJobPage.renderQueue();
       }
       // complete
       const settings = NewJobPage.collectSettings();
-      const complete = await api('POST', `/api/uploads/${u.upload_id}/complete`, {
-        filename: u.filename,
+      const complete = await api('POST', `/api/uploads/${item.upload_id}/complete`, {
+        filename: item.filename,
         settings,
       });
-      toast('Upload complete — job queued', 'success');
-      location.hash = `#/jobs/${complete.job_id}`;
+      item.jobId = complete.job_id;
+      item.status = 'done';
+      NewJobPage.renderQueue();
+      // Navigate to first job detail
+      if (idx === 0 || !NewJobPage._navigated) {
+        NewJobPage._navigated = true;
+        location.hash = `#/jobs/${complete.job_id}`;
+      }
     } catch (err) {
       console.error('Upload failed:', err);
+      item.status = 'error';
+      item.error = err.message;
+      NewJobPage.renderQueue();
       toast(`Upload failed: ${err.message}`, 'error');
-      $('#upload-bar').style.width = '0%';
-      $('#upload-pct').textContent = 'failed';
     }
   },
   collectSettings() {
@@ -481,14 +546,34 @@ const NewJobPage = {
     };
   },
   refreshSubmit() {
-    const ok = !!Store.activeUpload && !!Store.selectedTemplate;
-    $('#btn-submit-job').disabled = !ok || !Store.activeUpload?.upload_id;
+    const ok = NewJobPage.queue.length > 0 && NewJobPage.queue.some((q) => q.status === 'done');
+    $('#btn-submit-job').disabled = !ok;
   },
   async submit() {
-    // already uploaded on file drop; just navigate to job
-    const jobId = Store.activeUpload?.job_id;
-    if (jobId) {
-      location.hash = `#/jobs/${jobId}`;
+    // Upload all pending files in queue
+    const pending = NewJobPage.queue.map((q, i) => ({ q, i })).filter(({ q }) => q.status === 'pending');
+    if (pending.length === 0) {
+      const done = NewJobPage.queue.filter((q) => q.status === 'done' && q.jobId);
+      if (done.length === 1) {
+        location.hash = `#/jobs/${done[0].jobId}`;
+      } else if (done.length > 1) {
+        toast(`${done.length} jobs queued. Visit /jobs to see all.`, 'success');
+        location.hash = `#/jobs`;
+      }
+      return;
+    }
+    $('#btn-submit-job').disabled = true;
+    NewJobPage._navigated = false;
+    // Upload serially (server worker is single-threaded anyway)
+    for (const { i } of pending) {
+      await NewJobPage.startUpload(i);
+    }
+    const done = NewJobPage.queue.filter((q) => q.status === 'done' && q.jobId);
+    if (done.length === 1) {
+      location.hash = `#/jobs/${done[0].jobId}`;
+    } else if (done.length > 1) {
+      toast(`${done.length} jobs queued. Visit /jobs to see all.`, 'success');
+      location.hash = `#/jobs`;
     }
   },
   renderTemplates() {
@@ -562,15 +647,112 @@ const JobsList = {
 const JobDetail = {
   currentJobId: null,
   eventSource: null,
+  ws: null,
+  wsRetryCount: 0,
   async open(jobId) {
     JobDetail.currentJobId = jobId;
     $('#jd-id').textContent = jobId.slice(0, 12);
     JobDetail.refresh();
+    // Close any existing connection
     if (JobDetail.eventSource) JobDetail.eventSource.close();
-    // EventSource doesn't support custom headers in browsers — pass token via query.
+    if (JobDetail.ws) { try { JobDetail.ws.close(); } catch {} JobDetail.ws = null; }
+    // Try WebSocket first (faster, lower overhead)
+    const wsUrl = `${WS_URL}/ws/jobs/${jobId}?token=${encodeURIComponent(Store.accessToken || '')}`;
+    try {
+      JobDetail.ws = new WebSocket(wsUrl);
+      JobDetail.ws.onopen = () => {
+        JobDetail.wsRetryCount = 0;
+        JobDetail.markConnection('live');
+      };
+      JobDetail.ws.onmessage = (e) => {
+        try { JobDetail.handleWsMessage(JSON.parse(e.data)); } catch {}
+      };
+      JobDetail.ws.onerror = () => {
+        // WS failed — fall back to SSE
+        JobDetail.markConnection('polling');
+      };
+      JobDetail.ws.onclose = (ev) => {
+        JobDetail.markConnection('idle');
+        // If the job is still running, retry WS (or fall back to SSE)
+        const jid = JobDetail.currentJobId;
+        if (!jid) return;
+        if (JobDetail._statusLive && JobDetail.wsRetryCount < 3 && ev && ev.code !== 1000) {
+          JobDetail.wsRetryCount += 1;
+          setTimeout(() => JobDetail.open(jid), 1500);
+        } else {
+          JobDetail.startSse(jid);
+        }
+      };
+    } catch (err) {
+      JobDetail.startSse(jobId);
+    }
+  },
+  handleWsMessage(d) {
+    if (!d || !d.type) return;
+    if (d.type === 'snapshot') {
+      // Initial state from server
+      JobDetail.applyStatus(d.job);
+    } else if (d.type === 'progress') {
+      $('#jd-bar').style.width = `${d.pct}%`;
+      $('#jd-msg').textContent = d.msg;
+      if (d.status) {
+        $('#jd-status').className = `badge badge-${d.status}`;
+        $('#jd-status').textContent = d.status;
+        JobDetail._statusLive = ['done', 'error', 'cancelled'].includes(d.status) ? false : true;
+      }
+    } else if (d.type === 'event') {
+      JobDetail.appendEvent(d);
+    } else if (d.type === 'done') {
+      JobDetail.markConnection('idle');
+      toast('Job complete!', 'success');
+      JobDetail.refresh();
+    } else if (d.type === 'error') {
+      JobDetail.markConnection('idle');
+      toast(`Job failed: ${d.message || ''}`, 'error');
+      JobDetail.refresh();
+    } else if (d.type === 'cancelled') {
+      JobDetail.markConnection('idle');
+      toast('Job cancelled', 'info');
+      JobDetail.refresh();
+    } else if (d.type === 'ping') {
+      // keep-alive — no-op
+    }
+  },
+  applyStatus(j) {
+    if (!j) return;
+    $('#jd-filename').textContent = j.input_filename;
+    $('#jd-size').textContent = fmt.bytes(j.input_size);
+    $('#jd-created').textContent = fmt.date(j.created_at);
+    $('#jd-started').textContent = fmt.date(j.started_at);
+    $('#jd-finished').textContent = fmt.date(j.finished_at);
+    $('#jd-status').className = `badge badge-${j.status}`;
+    $('#jd-status').textContent = j.status;
+    $('#jd-bar').style.width = `${j.progress_pct || 0}%`;
+    $('#jd-msg').textContent = j.progress_msg || (j.error ? `❌ ${j.error}` : '');
+    JobDetail._statusLive = ['pending', 'running'].includes(j.status);
+    // Update button visibility too (real-time)
+    if (typeof j.output_paths !== 'undefined') {
+      $('#jd-download').classList.toggle('hidden', j.status !== 'done' || !j.output_paths?.length);
+    }
+    $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
+    $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
+  },
+  markConnection(state) {
+    const el = $('#jd-conn');
+    if (!el) return;
+    el.classList.remove('conn-live', 'conn-polling', 'conn-idle');
+    el.classList.add(`conn-${state}`);
+    el.textContent = state === 'live' ? '🟢 Live' : state === 'polling' ? '🟡 Polling' : '⚫ Idle';
+    el.title = state === 'live' ? 'WebSocket connected — updates push instantly'
+      : state === 'polling' ? 'SSE polling active'
+      : 'No live updates';
+  },
+  startSse(jobId) {
+    if (JobDetail.eventSource) JobDetail.eventSource.close();
     JobDetail.eventSource = new EventSource(
       `${API}/api/jobs/${jobId}/events/stream?token=${encodeURIComponent(Store.accessToken || '')}`
     );
+    JobDetail.markConnection('polling');
     JobDetail.eventSource.addEventListener('progress', (e) => {
       try {
         const d = JSON.parse(e.data);
@@ -581,10 +763,7 @@ const JobDetail = {
       } catch {}
     });
     JobDetail.eventSource.addEventListener('event', (e) => {
-      try {
-        const d = JSON.parse(e.data);
-        JobDetail.appendEvent(d);
-      } catch {}
+      try { JobDetail.appendEvent(JSON.parse(e.data)); } catch {}
     });
     JobDetail.eventSource.addEventListener('finished', (e) => {
       try {
@@ -595,9 +774,6 @@ const JobDetail = {
         else if (d.status === 'error') toast(`Job failed: ${d.error}`, 'error');
       } catch {}
     });
-    JobDetail.eventSource.onerror = () => {
-      // browser will auto-retry; if status is done, close
-    };
   },
   async refresh() {
     const id = JobDetail.currentJobId;
@@ -616,6 +792,7 @@ const JobDetail = {
       // Actions
       $('#jd-download').classList.toggle('hidden', j.status !== 'done' || !j.output_paths?.length);
       $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
+      $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
       $('#jd-delete').classList.toggle('hidden', false);
       // Cues panel + re-burn (only for done subtitle jobs)
       const isDone = j.status === 'done' && (j.mode === 'autosu_only' || j.mode === 'autosu');
@@ -760,6 +937,39 @@ const JobDetail = {
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   },
+  async cancel() {
+    const id = JobDetail.currentJobId;
+    if (!id) return;
+    if (!confirm('Cancel this job? Any partial output will be deleted.')) return;
+    try {
+      await api('POST', `/api/jobs/${id}/cancel`);
+      toast('Cancellation requested', 'info');
+      // Close WS, refresh
+      if (JobDetail.ws) { try { JobDetail.ws.close(); } catch {} JobDetail.ws = null; }
+      JobDetail.markConnection('idle');
+      setTimeout(() => JobDetail.refresh(), 500);
+    } catch (e) {
+      toast('Cancel failed: ' + e.message, 'error');
+    }
+  },
+  async rerun() {
+    const id = JobDetail.currentJobId;
+    if (!id) return;
+    if (!confirm('Re-run this job with the same settings?')) return;
+    try {
+      const r = await api('POST', `/api/jobs/${id}/rerun`);
+      toast('Job re-queued', 'success');
+      location.hash = `#/jobs/${r.id}`;
+    } catch (e) {
+      toast('Re-run failed: ' + e.message, 'error');
+    }
+  },
+  async retryFailedPhase() {
+    // Smart retry: for "error" jobs, re-run only the failed phase
+    // (transcribe if no SRT, burn if SRT exists). Currently aliases to rerun.
+    return JobDetail.rerun();
+  },
+  async download() {
   async download() {
     const id = JobDetail.currentJobId;
     if (!id) return;
@@ -1700,6 +1910,7 @@ async function main() {
   // Job detail buttons
   $('#jd-download').addEventListener('click', () => JobDetail.download());
   $('#jd-cancel').addEventListener('click', () => JobDetail.cancel());
+  $('#jd-retry').addEventListener('click', () => JobDetail.rerun());
   $('#jd-delete').addEventListener('click', () => JobDetail.deleteJob());
   // Cues editor + re-burn + export
   const jdExportSrt = $('#jd-export-srt');

@@ -174,17 +174,11 @@
                     <div class="panel-body">
                         <div id="dropzone" class="dropzone">
                             <div class="dropzone-icon">📁</div>
-                            <div class="dropzone-text">Drop video here, or click to select</div>
-                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
-                            <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" hidden />
+                            <div class="dropzone-text">Drop one or more videos here, or click to select</div>
+                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm · max 500MB each · multi-file batch OK</div>
+                            <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" multiple hidden />
                         </div>
-                        <div id="upload-progress" class="upload-progress hidden">
-                            <div class="upload-progress-label">
-                                <span id="upload-filename"></span>
-                                <span id="upload-pct">0%</span>
-                            </div>
-                            <div class="progress-bar"><div id="upload-bar" class="progress-bar-fill" style="width:0%"></div></div>
-                        </div>
+                        <div id="upload-queue" class="upload-queue"></div>
                     </div>
                 </div>
 
@@ -270,7 +264,10 @@
                 <button class="btn btn-ghost" data-route="jobs" href="#/jobs">← Back to jobs</button>
                 <div class="view-header">
                     <h2>Job <code id="jd-id"></code></h2>
-                    <span id="jd-status" class="badge"></span>
+                    <div class="view-header-right">
+                        <span id="jd-conn" class="conn-indicator conn-idle" title="No live updates">⚫ Idle</span>
+                        <span id="jd-status" class="badge"></span>
+                    </div>
                 </div>
                 <div class="panel">
                     <div class="panel-body">
@@ -287,6 +284,7 @@
                         </div>
                         <div class="job-actions">
                             <button id="jd-download" class="btn btn-primary hidden">⬇ Download</button>
+                            <button id="jd-retry" class="btn btn-ghost hidden">🔁 Retry</button>
                             <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
                             <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
                         </div>
