@@ -77,16 +77,16 @@ coverage.xml
 # Runtime data (DB, uploads, outputs, cache, models)
 data/autosu.db
 data/autosu.db-*
-data/uploads/
-data/outputs/
+data/uploads/*
+!data/uploads/.gitkeep
+data/outputs/*
+!data/outputs/.gitkeep
 data/cache/
 data/triton_cache/
 data/*.json
 data/*.sqlite*
 data/*.db
 data/*.db-*
-!data/uploads/.gitkeep
-!data/outputs/.gitkeep
 
 # Root-level runtime configs (created by app on first run)
 autosu_settings.json
