@@ -1647,7 +1647,14 @@ def run_autosu_on_outputs(
             item["ok"] = True
             used_encoders.append(_normalize_encoder_name(used_encoder) or "libx264")
             fallback_used = fallback_used or bool(encoder_fallback)
+            # Include ALL artifacts (mp4, ass, srt) in output_paths so users can
+            # download them via /api/jobs/{id}/download and re-burn / export SRT
             generated_outputs.append(str(out_path))
+            for ext in (".ass", ".srt"):
+                sidecar = out_path.with_suffix(out_path.suffix + ext) if False else Path(str(out_path).replace(".mp4", ext))
+                # Normalize: out_path is ".../name.autosu.mp4" → srt is ".../name.autosu.srt"
+                if sidecar.exists():
+                    generated_outputs.append(str(sidecar))
         except Exception as exc:
             item["error"] = str(exc)
             errors.append(f"{src.name}: {exc}")

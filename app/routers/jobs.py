@@ -8,9 +8,10 @@ import time
 from pathlib import Path
 from typing import Annotated, AsyncGenerator
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 
+from ..db import jdump, jload
 from ..deps import get_current_user
 from ..models.job import (
     JobCreateResponse,
@@ -125,6 +126,121 @@ def rerun(
         job=new_job,
         message=f"Re-queued from {job_id[:8]}",
     )
+
+
+@router.get("/{job_id}/cues")
+def get_cues(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Read the SRT cues for a job. Returns {"cues": [...]} or 404."""
+    cues = job_service.get_cues(job_id, user_id=int(user["id"]))
+    if cues is None:
+        raise HTTPException(404, detail="no SRT cues found for this job")
+    return {"cues": cues}
+
+
+@router.put("/{job_id}/cues")
+def save_cues(
+    job_id: str,
+    payload: dict,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Overwrite the SRT cues. payload = {"cues": [{"index":1,"start":0,"end":1,"text":"..."}]}"""
+    cues = payload.get("cues")
+    if not isinstance(cues, list):
+        raise HTTPException(400, detail="cues must be a list")
+    ok = job_service.save_cues(job_id, cues, user_id=int(user["id"]))
+    if not ok:
+        raise HTTPException(404, detail="job not found or no SRT file")
+    return {"ok": True, "count": len(cues)}
+
+
+@router.get("/{job_id}/export.srt")
+def export_srt(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> "Response":
+    """Download the SRT cues as a file."""
+    from fastapi.responses import FileResponse
+    path = job_service.get_srt_path(job_id, user_id=int(user["id"]))
+    if not path or not Path(path).exists():
+        raise HTTPException(404, detail="no SRT cues for this job")
+    return FileResponse(
+        path,
+        media_type="application/x-subrip",
+        filename=f"{job_id[:8]}.srt",
+    )
+
+
+@router.get("/{job_id}/export.vtt")
+def export_vtt(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> "Response":
+    """Download the SRT cues converted to WebVTT."""
+    cues = job_service.get_cues(job_id, user_id=int(user["id"]))
+    if cues is None:
+        raise HTTPException(404, detail="no SRT cues for this job")
+
+    def fmt(sec: float) -> str:
+        h = int(sec // 3600)
+        m = int((sec % 3600) // 60)
+        s = int(sec % 60)
+        ms = int(round((sec - int(sec)) * 1000))
+        return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
+
+    lines = ["WEBVTT", ""]
+    for c in cues:
+        lines.append(str(c.get("index", "")))
+        lines.append(f"{fmt(c['start'])} --> {fmt(c['end'])}")
+        lines.append(c.get("text", ""))
+        lines.append("")
+    body = "\n".join(lines)
+    return Response(
+        content=body,
+        media_type="text/vtt; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{job_id[:8]}.vtt"'},
+    )
+
+
+@router.post("/{job_id}/reburn")
+def reburn(
+    job_id: str,
+    payload: dict,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Re-burn the existing SRT cues with a new template (no re-transcribe).
+
+    payload = {"subtitle_template_id": "neon"}
+    """
+    new_template = payload.get("subtitle_template_id")
+    if not new_template:
+        raise HTTPException(400, detail="subtitle_template_id required")
+    orig = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not orig:
+        raise HTTPException(404, detail="original job not found")
+    if not orig.input_path or not Path(orig.input_path).exists():
+        raise HTTPException(404, detail="input file gone")
+    new_settings = jload(orig.settings, default={}) or {}
+    new_settings["subtitle_template_id"] = new_template
+    new_job = job_service.rerun_job(job_id, user_id=int(user["id"]))
+    if not new_job:
+        raise HTTPException(500, detail="failed to queue re-burn")
+    # Patch settings on the new job
+    from ..db import transaction
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE jobs SET settings_json = ? WHERE id = ?",
+            (jdump(new_settings), new_job.id),
+        )
+    refreshed = job_service.get_job(new_job.id, user_id=int(user["id"]))
+    return {
+        "ok": True,
+        "job_id": new_job.id,
+        "message": f"Re-burning with template '{new_template}'",
+        "job": (refreshed or new_job).model_dump() if refreshed else None,
+    }
 
 
 @router.post("", response_model=JobCreateResponse)

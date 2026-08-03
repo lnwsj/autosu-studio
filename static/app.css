@@ -607,6 +607,51 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   color: var(--text-faint);
 }
 input[type="date"].hidden { display: none; }
+
+/* =====================================================================
+   Cues editor (job detail)
+   ===================================================================== */
+.cues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.cue-row {
+  display: grid;
+  grid-template-columns: 40px 110px 1fr 60px;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+.cue-row:hover { background: var(--bg-elev); }
+.cue-row.cue-editing { background: rgba(255,215,0,0.06); border-color: var(--accent); }
+.cue-idx { color: var(--text-faint); font-family: var(--mono); }
+.cue-time { font-family: var(--mono); font-size: 0.78rem; color: var(--text-faint); }
+.cue-text {
+  font-family: var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cue-text textarea {
+  width: 100%;
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  resize: vertical;
+  min-height: 2.4rem;
+}
+.cue-actions { display: flex; gap: 0.2rem; }
+.cue-actions .btn { padding: 0.2rem 0.5rem; font-size: 0.78rem; }
 .snippet-frame pre {
   margin: 0;
   font-family: var(--mono);

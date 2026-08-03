@@ -204,6 +204,27 @@
                         </div>
                     </div>
                 </div>
+                <div class="panel" id="jd-cues-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title">📝 Cues (subtitle lines)</div>
+                        <div style="display:flex; gap:0.4rem;">
+                            <button id="jd-export-srt" class="btn btn-ghost btn-sm">⬇ SRT</button>
+                            <button id="jd-export-vtt" class="btn btn-ghost btn-sm">⬇ VTT</button>
+                            <button id="jd-save-cues" class="btn btn-primary btn-sm hidden">💾 Save</button>
+                            <button id="jd-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel</button>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="jd-reburn-row" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm);">
+                            <span style="margin-right:0.5rem; font-size:0.85rem;">🔥 Re-burn with template:</span>
+                            <select id="jd-reburn-template" style="min-width:160px;"></select>
+                            <button id="jd-reburn-btn" class="btn btn-primary btn-sm" style="margin-left:0.4rem;">Re-burn</button>
+                        </div>
+                        <div id="jd-cues-list" class="cues-list">
+                            <p class="form-hint" style="text-align:center; padding:1rem;">No cues (job hasn't transcribed yet, or no SRT file).</p>
+                        </div>
+                    </div>
+                </div>
                 <div class="panel">
                     <div class="panel-header">
                         <div class="panel-title">Log</div>

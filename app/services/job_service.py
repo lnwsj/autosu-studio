@@ -38,6 +38,7 @@ def _row_to_job(row: Any) -> JobOut:
         user_id=_gi("user_id", 0),
         mode=str(_g("mode", "autosu_only")),
         status=str(_g("status", "pending")),  # type: ignore[arg-type]
+        input_path=str(_g("input_path", "")),
         input_filename=str(_g("input_filename", "")),
         input_size=_gi("input_size", 0),
         progress_pct=_gi("progress_pct", 0),
@@ -191,6 +192,108 @@ def get_job_any(job_id: str) -> dict | None:
     conn = get_connection()
     row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     return row_to_dict(row) if row else None
+
+
+def get_cues(job_id: str, *, user_id: int | None = None) -> list[dict] | None:
+    """Read cues from the SRT sidecar in the job's output dir.
+
+    Returns: [{"index": 1, "start": 0.0, "end": 0.5, "text": "hello"}, ...]
+    Or None if no SRT file exists.
+    """
+    job = get_job(job_id, user_id=user_id)
+    if not job:
+        return None
+    # Find SRT file in output paths
+    srt_path = None
+    for p in job.output_paths or []:
+        if p.endswith(".srt"):
+            srt_path = p
+            break
+    if not srt_path or not Path(srt_path).exists():
+        return None
+    return parse_srt(Path(srt_path).read_text(encoding="utf-8"))
+
+
+def parse_srt(content: str) -> list[dict]:
+    """Parse SRT-format text into list of cues.
+
+    Each cue: {"index": int, "start": float (sec), "end": float (sec), "text": str}
+    """
+    import re
+    cues: list[dict] = []
+    blocks = re.split(r"\r?\n\r?\n", content.strip())
+    for blk in blocks:
+        lines = blk.strip().split("\n")
+        if len(lines) < 2:
+            continue
+        # First line: index (skip if not numeric)
+        try:
+            idx = int(lines[0].strip())
+        except ValueError:
+            # No index line — use position +1
+            idx = len(cues) + 1
+            timing_line = lines[0]
+            text_lines = lines[1:]
+        else:
+            timing_line = lines[1] if len(lines) > 1 else ""
+            text_lines = lines[2:]
+        # Parse timing "00:00:00,000 --> 00:00:01,000"
+        m = re.match(
+            r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})",
+            timing_line.strip(),
+        )
+        if not m:
+            continue
+        h, mn, s, ms, h2, mn2, s2, ms2 = (int(x) for x in m.groups())
+        start = h * 3600 + mn * 60 + s + ms / 1000.0
+        end = h2 * 3600 + mn2 * 60 + s2 + ms2 / 1000.0
+        text = "\n".join(text_lines).strip()
+        cues.append({"index": idx, "start": start, "end": end, "text": text})
+    return cues
+
+
+def format_srt(cues: list[dict]) -> str:
+    """Format a list of cues as SRT text."""
+    def fmt(sec: float) -> str:
+        h = int(sec // 3600)
+        m = int((sec % 3600) // 60)
+        s = int(sec % 60)
+        ms = int(round((sec - int(sec)) * 1000))
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+    out: list[str] = []
+    for i, c in enumerate(cues, 1):
+        out.append(str(i))
+        out.append(f"{fmt(c['start'])} --> {fmt(c['end'])}")
+        out.append(c.get("text", ""))
+        out.append("")
+    return "\n".join(out)
+
+
+def save_cues(job_id: str, cues: list[dict], *, user_id: int) -> bool:
+    """Overwrite the SRT sidecar with new cue text. Returns True on success."""
+    job = get_job(job_id, user_id=user_id)
+    if not job:
+        return False
+    srt_path = None
+    for p in job.output_paths or []:
+        if p.endswith(".srt"):
+            srt_path = p
+            break
+    if not srt_path:
+        return False
+    Path(srt_path).write_text(format_srt(cues), encoding="utf-8")
+    return True
+
+
+def get_srt_path(job_id: str, *, user_id: int | None = None) -> str | None:
+    """Return the absolute path to the job's SRT sidecar, or None."""
+    job = get_job(job_id, user_id=user_id)
+    if not job:
+        return None
+    for p in job.output_paths or []:
+        if p.endswith(".srt"):
+            return p
+    return None
 
 
 def get_events(job_id: str, *, limit: int = 200) -> list[dict]:

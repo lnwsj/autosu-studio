@@ -571,6 +571,10 @@ const JobDetail = {
       $('#jd-download').classList.toggle('hidden', j.status !== 'done' || !j.output_paths?.length);
       $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
       $('#jd-delete').classList.toggle('hidden', false);
+      // Cues panel + re-burn (only for done subtitle jobs)
+      const isDone = j.status === 'done' && (j.mode === 'autosu_only' || j.mode === 'autosu');
+      await JobDetail.loadCues(isDone);
+      await JobDetail.loadTemplates(isDone);
       // Events
       const ev = await api('GET', `/api/jobs/${id}/events?limit=300`);
       const box = $('#jd-events');
@@ -579,6 +583,127 @@ const JobDetail = {
     } catch (err) {
       toast(`Failed to load job: ${err.message}`, 'error');
     }
+  },
+  async loadCues(show) {
+    const panel = $('#jd-cues-panel');
+    const list = $('#jd-cues-list');
+    if (!show) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = '';
+    try {
+      const r = await api('GET', `/api/jobs/${JobDetail.currentJobId}/cues`);
+      JobDetail.cues = r.cues || [];
+      JobDetail.renderCues();
+    } catch (e) {
+      panel.style.display = 'none';
+    }
+  },
+  cues: [],
+  cuesDirty: false,
+  renderCues() {
+    const list = $('#jd-cues-list');
+    if (!JobDetail.cues.length) {
+      list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">No cues (job hasn\'t transcribed yet).</p>';
+      return;
+    }
+    list.innerHTML = JobDetail.cues.map((c, i) => `
+      <div class="cue-row" data-i="${i}">
+        <div class="cue-idx">#${c.index}</div>
+        <div class="cue-time">${c.start.toFixed(2)}s → ${c.end.toFixed(2)}s</div>
+        <div class="cue-text" data-i="${i}">${escapeHtml(c.text)}</div>
+        <div class="cue-actions">
+          <button class="btn btn-ghost" data-action="edit-cue" data-i="${i}">✏️</button>
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-action="edit-cue"]').forEach((b) => {
+      b.addEventListener('click', () => JobDetail.editCue(Number(b.dataset.i)));
+    });
+    list.querySelectorAll('.cue-text').forEach((t) => {
+      t.addEventListener('dblclick', () => JobDetail.editCue(Number(t.dataset.i)));
+    });
+  },
+  editCue(i) {
+    const c = JobDetail.cues[i];
+    if (!c) return;
+    const cell = list.querySelector(`.cue-text[data-i="${i}"]`);
+    if (!cell) return;
+    cell.innerHTML = `<textarea data-i="${i}">${escapeHtml(c.text)}</textarea>`;
+    const ta = cell.querySelector('textarea');
+    ta.focus();
+    ta.addEventListener('input', () => {
+      JobDetail.cues[i].text = ta.value;
+      JobDetail.cuesDirty = true;
+      $('#jd-save-cues').classList.remove('hidden');
+      $('#jd-cancel-edit').classList.remove('hidden');
+    });
+  },
+  async loadTemplates(show) {
+    const row = $('#jd-reburn-row');
+    if (!show) { row.style.display = 'none'; return; }
+    row.style.display = '';
+    if ($('#jd-reburn-template').options.length) return;
+    try {
+      const r = await api('GET', '/api/autosu/templates');
+      const sel = $('#jd-reburn-template');
+      sel.innerHTML = (r.templates || []).map((t) =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+    } catch (e) {
+      // ignore — re-burn won't work without templates
+    }
+  },
+  async reburn() {
+    const tpl = $('#jd-reburn-template').value;
+    if (!tpl) return;
+    try {
+      const r = await api('POST', `/api/jobs/${JobDetail.currentJobId}/reburn`, { subtitle_template_id: tpl });
+      toast(`Re-burn queued: ${r.job_id.slice(0, 8)}`, 'success');
+      location.hash = `#/jobs/${r.job_id}`;
+    } catch (e) {
+      toast('Re-burn failed: ' + e.message, 'error');
+    }
+  },
+  async saveCues() {
+    try {
+      await api('PUT', `/api/jobs/${JobDetail.currentJobId}/cues`, { cues: JobDetail.cues });
+      JobDetail.cuesDirty = false;
+      $('#jd-save-cues').classList.add('hidden');
+      $('#jd-cancel-edit').classList.add('hidden');
+      toast('Cues saved', 'success');
+    } catch (e) {
+      toast('Save failed: ' + e.message, 'error');
+    }
+  },
+  cancelEdit() {
+    if (!JobDetail.cuesDirty || confirm('Discard unsaved changes?')) {
+      JobDetail.cuesDirty = false;
+      $('#jd-save-cues').classList.add('hidden');
+      $('#jd-cancel-edit').classList.add('hidden');
+      JobDetail.renderCues();
+    }
+  },
+  async downloadSrt() {
+    const a = document.createElement('a');
+    a.href = `${API}/api/jobs/${JobDetail.currentJobId}/export.srt`;
+    try {
+      const r = await fetch(a.href, { headers: { Authorization: `Bearer ${Store.accessToken}` } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const blob = await r.blob();
+      triggerDownload(blob, `${JobDetail.currentJobId.slice(0, 8)}.srt`);
+    } catch (e) { toast('SRT download failed: ' + e.message, 'error'); }
+  },
+  async downloadVtt() {
+    const a = document.createElement('a');
+    a.href = `${API}/api/jobs/${JobDetail.currentJobId}/export.vtt`;
+    try {
+      const r = await fetch(a.href, { headers: { Authorization: `Bearer ${Store.accessToken}` } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const blob = await r.blob();
+      triggerDownload(blob, `${JobDetail.currentJobId.slice(0, 8)}.vtt`);
+    } catch (e) { toast('VTT download failed: ' + e.message, 'error'); }
   },
   appendEvent(e) {
     const box = $('#jd-events');
@@ -1426,6 +1551,17 @@ async function main() {
   $('#jd-download').addEventListener('click', () => JobDetail.download());
   $('#jd-cancel').addEventListener('click', () => JobDetail.cancel());
   $('#jd-delete').addEventListener('click', () => JobDetail.deleteJob());
+  // Cues editor + re-burn + export
+  const jdExportSrt = $('#jd-export-srt');
+  if (jdExportSrt) jdExportSrt.addEventListener('click', () => JobDetail.downloadSrt());
+  const jdExportVtt = $('#jd-export-vtt');
+  if (jdExportVtt) jdExportVtt.addEventListener('click', () => JobDetail.downloadVtt());
+  const jdSaveCues = $('#jd-save-cues');
+  if (jdSaveCues) jdSaveCues.addEventListener('click', () => JobDetail.saveCues());
+  const jdCancelEdit = $('#jd-cancel-edit');
+  if (jdCancelEdit) jdCancelEdit.addEventListener('click', () => JobDetail.cancelEdit());
+  const jdReburn = $('#jd-reburn-btn');
+  if (jdReburn) jdReburn.addEventListener('click', () => JobDetail.reburn());
   // Settings buttons
   $('#btn-save-profile').addEventListener('click', () => SettingsPage.saveProfile());
   $('#btn-save-autosu').addEventListener('click', () => SettingsPage.saveAutosu());
