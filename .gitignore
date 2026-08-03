@@ -1,0 +1,103 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== Virtual envs =====
+.venv/
+venv/
+env/
+ENV/
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ===== Secrets & runtime config =====
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+data/
+!data/.gitkeep
+outputs/
+uploads/
+models/
+
+# ===== Logs =====
+*.log
+logs/
+*.pid
+
+# ===== OS =====
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+ehthumbs.db
+Desktop.ini
+
+# ===== Misc =====
+*.swp
+*.bak
+*.tmp
+*.orig
+.cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ===== Build artifacts =====
+build/
+dist/
+*.egg
+
+# ===== Coverage =====
+.coverage
+htmlcov/
+coverage.xml
+
+# ===== Test artifacts =====
+.tox/
+.nox/
+
+# ===== AutoSu Studio specific =====
+# Runtime data (DB, uploads, outputs, cache, models)
+data/autosu.db
+data/autosu.db-*
+data/uploads/
+data/outputs/
+data/cache/
+data/triton_cache/
+data/*.json
+data/*.sqlite*
+data/*.db
+data/*.db-*
+!data/uploads/.gitkeep
+!data/outputs/.gitkeep
+
+# Root-level runtime configs (created by app on first run)
+autosu_settings.json
+*.local.json
+*.local.yaml
+*.local.yml
+
+# venv inside project
+.venv/
+
+# Backup files
+*.bak
+*.backup
+

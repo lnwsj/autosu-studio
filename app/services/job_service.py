@@ -1,0 +1,314 @@
+"""
+Job service — CRUD for jobs (only mode=autosu_only).
+"""
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from ..config import OUTPUT_DIR, UPLOAD_DIR
+from ..db import _utc_now, get_connection, jload, jdump, row_to_dict, transaction
+from ..models.job import JobOut, JobStatus
+
+
+def _row_to_job(row: Any) -> JobOut:
+    """Build a JobOut from a sqlite3.Row. Uses [] access for compatibility."""
+    def _g(key: str, default: Any = "") -> Any:
+        try:
+            v = row[key]
+        except (KeyError, IndexError):
+            return default
+        return v if v is not None else default
+
+    def _gi(key: str, default: int = 0) -> int:
+        try:
+            v = row[key]
+        except (KeyError, IndexError):
+            return default
+        try:
+            return int(v or 0)
+        except (TypeError, ValueError):
+            return default
+
+    return JobOut(
+        id=str(_g("id", "")),
+        user_id=_gi("user_id", 0),
+        mode=str(_g("mode", "autosu_only")),
+        status=str(_g("status", "pending")),  # type: ignore[arg-type]
+        input_filename=str(_g("input_filename", "")),
+        input_size=_gi("input_size", 0),
+        progress_pct=_gi("progress_pct", 0),
+        progress_msg=str(_g("progress_msg", "")),
+        error=str(_g("error", "")),
+        output_paths=jload(_g("output_paths", "[]"), default=[]),
+        total_outputs=_gi("total_outputs", 0),
+        total_output_bytes=_gi("total_output_bytes", 0),
+        settings=jload(_g("settings_json", "{}"), default={}),
+        created_at=str(_g("created_at", "")),
+        started_at=str(_g("started_at", "")),
+        finished_at=str(_g("finished_at", "")),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Create
+# ---------------------------------------------------------------------------
+def create_autosu_job(
+    *,
+    user_id: int,
+    input_path: str,
+    input_filename: str,
+    input_size: int,
+    settings: dict,
+) -> JobOut:
+    """Create a new autosu_only job (status=pending, will be picked up by worker)."""
+    job_id = str(uuid.uuid4())
+    now = _utc_now()
+    with transaction() as conn:
+        conn.execute(
+            "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
+            "input_size, settings_json, created_at) "
+            "VALUES (?, ?, 'autosu_only', 'pending', ?, ?, ?, ?, ?)",
+            (job_id, user_id, input_path, input_filename, input_size, jdump(settings), now),
+        )
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
+            (job_id, now, f"Job created: {input_filename} ({input_size} bytes)"),
+        )
+    job = get_job(job_id, user_id=user_id)
+    if not job:
+        raise RuntimeError(f"job {job_id} disappeared after insert")
+    return job
+
+
+# ---------------------------------------------------------------------------
+# Read
+# ---------------------------------------------------------------------------
+def list_jobs(
+    *,
+    user_id: int,
+    limit: int = 50,
+    status_filter: str | None = None,
+) -> tuple[list[JobOut], int]:
+    """List jobs for a user, newest first."""
+    conn = get_connection()
+    where = ["user_id = ?"]
+    args: list[Any] = [user_id]
+    if status_filter and status_filter != "*":
+        where.append("status = ?")
+        args.append(status_filter)
+    where_sql = " AND ".join(where)
+    rows = conn.execute(
+        f"SELECT * FROM jobs WHERE {where_sql} ORDER BY created_at DESC LIMIT ?",
+        (*args, limit),
+    ).fetchall()
+    total_row = conn.execute(
+        f"SELECT COUNT(*) AS c FROM jobs WHERE {where_sql}", tuple(args)
+    ).fetchone()
+    total = int(total_row["c"]) if total_row else 0
+    return [_row_to_job(r) for r in rows], total
+
+
+def get_job(job_id: str, *, user_id: int | None = None) -> JobOut | None:
+    conn = get_connection()
+    if user_id is None:
+        row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        ).fetchone()
+    if not row:
+        return None
+    return _row_to_job(row)
+
+
+def get_job_any(job_id: str) -> dict | None:
+    """Worker-side helper: fetch a job regardless of owner."""
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    return row_to_dict(row) if row else None
+
+
+def get_events(job_id: str, *, limit: int = 200) -> list[dict]:
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT id, ts, level, message FROM job_events WHERE job_id = ? "
+        "ORDER BY id ASC LIMIT ?",
+        (job_id, limit),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Update (worker-side)
+# ---------------------------------------------------------------------------
+def claim_pending_job() -> dict | None:
+    """Atomically claim the oldest pending job. Returns the row dict or None."""
+    now = _utc_now()
+    with transaction() as conn:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE status = 'pending' "
+            "ORDER BY created_at ASC LIMIT 1"
+        ).fetchone()
+        if not row:
+            return None
+        job_id = str(row["id"])
+        cur = conn.execute(
+            "UPDATE jobs SET status = 'running', started_at = ?, "
+            "progress_pct = 0, progress_msg = 'Picked up by worker' "
+            "WHERE id = ? AND status = 'pending'",
+            (now, job_id),
+        )
+        if cur.rowcount == 0:
+            return None
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
+            (job_id, now, "Job claimed by worker"),
+        )
+    return get_job_any(job_id)
+
+
+def update_progress(job_id: str, *, pct: int, msg: str) -> None:
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE jobs SET progress_pct = ?, progress_msg = ?, updated_at = ? WHERE id = ?",
+            (max(0, min(100, int(pct))), str(msg or ""), _utc_now(), job_id),
+        )
+
+
+def append_event(job_id: str, message: str, level: str = "info") -> None:
+    with transaction() as conn:
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, ?, ?)",
+            (job_id, _utc_now(), level, str(message)),
+        )
+
+
+def complete_job(
+    job_id: str,
+    *,
+    output_paths: list[str],
+    output_zip_path: str = "",
+    total_output_bytes: int = 0,
+) -> None:
+    now = _utc_now()
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE jobs SET status = 'done', progress_pct = 100, "
+            "progress_msg = 'Completed', output_paths = ?, output_zip_path = ?, "
+            "total_outputs = ?, total_output_bytes = ?, finished_at = ? "
+            "WHERE id = ?",
+            (
+                jdump(output_paths),
+                output_zip_path,
+                len(output_paths),
+                int(total_output_bytes),
+                now,
+                job_id,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
+            (job_id, now, f"Job done: {len(output_paths)} output(s)"),
+        )
+
+
+def fail_job(job_id: str, *, error: str) -> None:
+    now = _utc_now()
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE jobs SET status = 'error', error = ?, finished_at = ? WHERE id = ?",
+            (str(error)[:1000], now, job_id),
+        )
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'error', ?)",
+            (job_id, now, f"Job failed: {error}"[:1000]),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Cancel / Delete
+# ---------------------------------------------------------------------------
+def cancel_job(job_id: str, *, user_id: int) -> bool:
+    """Mark a pending/running job as cancelled. Returns True if it changed."""
+    now = _utc_now()
+    with transaction() as conn:
+        cur = conn.execute(
+            "UPDATE jobs SET status = 'cancelled', finished_at = ?, "
+            "error = 'Cancelled by user' "
+            "WHERE id = ? AND user_id = ? AND status IN ('pending', 'running')",
+            (now, job_id, user_id),
+        )
+        if cur.rowcount == 0:
+            return False
+        conn.execute(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'warn', ?)",
+            (job_id, now, "Job cancelled by user"),
+        )
+    return True
+
+
+def delete_job(job_id: str, *, user_id: int) -> tuple[bool, bool]:
+    """Delete a job and its files. Returns (deleted, cancelled)."""
+    job = get_job(job_id, user_id=user_id)
+    if not job:
+        return (False, False)
+    cancelled = False
+    if job.status in ("pending", "running"):
+        cancel_job(job_id, user_id=user_id)
+        cancelled = True
+    # delete files
+    for p in job.output_paths:
+        try:
+            Path(p).unlink(missing_ok=True)
+        except Exception:
+            pass
+    if job.output_paths:
+        # remove the job's output dir
+        if job.output_paths:
+            out_dir = Path(job.output_paths[0]).parent
+            try:
+                out_dir.rmdir()  # only if empty
+            except Exception:
+                pass
+    with transaction() as conn:
+        conn.execute("DELETE FROM jobs WHERE id = ? AND user_id = ?", (job_id, user_id))
+    return (True, cancelled)
+
+
+# ---------------------------------------------------------------------------
+# Stats (admin)
+# ---------------------------------------------------------------------------
+def count_jobs() -> int:
+    conn = get_connection()
+    row = conn.execute("SELECT COUNT(*) AS c FROM jobs").fetchone()
+    return int(row["c"]) if row else 0
+
+
+def count_by_status() -> dict[str, int]:
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT status, COUNT(*) AS c FROM jobs GROUP BY status"
+    ).fetchall()
+    return {str(r["status"]): int(r["c"]) for r in rows}
+
+
+__all__ = [
+    "create_autosu_job",
+    "list_jobs",
+    "get_job",
+    "get_job_any",
+    "get_events",
+    "claim_pending_job",
+    "update_progress",
+    "append_event",
+    "complete_job",
+    "fail_job",
+    "cancel_job",
+    "delete_job",
+    "count_jobs",
+    "count_by_status",
+]

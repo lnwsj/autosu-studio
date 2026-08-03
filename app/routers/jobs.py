@@ -1,0 +1,321 @@
+"""
+Jobs router — /api/jobs/{list, create, get, cancel, delete, events, download, output}
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Annotated, AsyncGenerator
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse, StreamingResponse
+
+from ..deps import get_current_user
+from ..models.job import (
+    JobCreateResponse,
+    JobDeleteResponse,
+    JobEventsResponse,
+    JobListResponse,
+    JobOut,
+)
+from ..services import job_service
+
+
+router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+
+
+@router.get("", response_model=JobListResponse)
+def list_jobs(
+    user: Annotated[dict, Depends(get_current_user)],
+    limit: int = Query(default=50, ge=1, le=200),
+    status: str | None = Query(default=None, description="Filter by status (or '*' for all)"),
+) -> JobListResponse:
+    jobs, total = job_service.list_jobs(
+        user_id=int(user["id"]),
+        limit=limit,
+        status_filter=status,
+    )
+    return JobListResponse(jobs=jobs, total=total)
+
+
+@router.post("", response_model=JobCreateResponse)
+def create_job(
+    payload: dict,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> JobCreateResponse:
+    """Create a new autosu_only job. Caller must have already uploaded the file
+    via /api/uploads/{upload_id}/complete (which returns input_path + filename)."""
+    required = ("input_path", "input_filename")
+    for key in required:
+        if not payload.get(key):
+            raise HTTPException(status_code=400, detail=f"missing required field: {key}")
+    input_path = str(payload["input_path"])
+    if not Path(input_path).exists():
+        raise HTTPException(status_code=400, detail=f"input file not found: {input_path}")
+    input_filename = str(payload["input_filename"])
+    input_size = int(payload.get("input_size", 0))
+    settings = dict(payload.get("settings") or {})
+    job = job_service.create_autosu_job(
+        user_id=int(user["id"]),
+        input_path=input_path,
+        input_filename=input_filename,
+        input_size=input_size,
+        settings=settings,
+    )
+    return JobCreateResponse(job=job)
+
+
+@router.get("/{job_id}", response_model=JobOut)
+def get_job(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> JobOut:
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+    return job
+
+
+@router.delete("/{job_id}", response_model=JobDeleteResponse)
+def delete_job(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> JobDeleteResponse:
+    deleted, cancelled = job_service.delete_job(job_id, user_id=int(user["id"]))
+    if not deleted:
+        raise HTTPException(status_code=404, detail="job not found")
+    msg_parts = []
+    if cancelled:
+        msg_parts.append("cancelled running job")
+    if deleted:
+        msg_parts.append("deleted job")
+    return JobDeleteResponse(
+        ok=True,
+        deleted=deleted,
+        cancelled=cancelled,
+        message="; ".join(msg_parts) or "done",
+    )
+
+
+@router.get("/{job_id}/events", response_model=JobEventsResponse)
+def get_events(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> JobEventsResponse:
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+    rows = job_service.get_events(job_id, limit=limit)
+    return JobEventsResponse(
+        job_id=job_id,
+        events=[
+            {
+                "id": int(r["id"]),
+                "ts": str(r["ts"]),
+                "level": str(r.get("level", "info")),
+                "message": str(r["message"]),
+            }
+            for r in rows
+        ],
+    )
+
+
+@router.get("/{job_id}/events/stream")
+async def stream_events(
+    job_id: str,
+    request: Request,
+    token: str | None = Query(default=None, description="JWT for EventSource (browsers can't set headers)"),
+) -> StreamingResponse:
+    """Server-Sent Events stream of live job progress.
+
+    Emits:
+    - "ping" every 15s (keeps the connection alive)
+    - "progress" when progress_pct changes
+    - "event" for new log events
+    - "done" / "error" when job finishes
+    - "cancelled" if job gets cancelled
+
+    Auth: prefer Authorization header; fall back to ?token= for EventSource.
+    """
+    from ..security import decode_access_token
+    from ..db import get_connection as _get_conn
+
+    user: dict | None = None
+    # 1. Authorization header (normal fetch/curl)
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        payload = decode_access_token(auth.split(" ", 1)[1].strip())
+        if payload:
+            uid = int(payload.get("sub", 0))
+            if uid:
+                conn = _get_conn()
+                row = conn.execute(
+                    "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
+                    "FROM users WHERE id = ?", (uid,),
+                ).fetchone()
+                if row and str(row["status"]).lower() != "suspended":
+                    user = dict(row)
+    # 2. ?token= query param (EventSource)
+    if not user and token:
+        payload = decode_access_token(token)
+        if payload:
+            uid = int(payload.get("sub", 0))
+            if uid:
+                conn = _get_conn()
+                row = conn.execute(
+                    "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
+                    "FROM users WHERE id = ?", (uid,),
+                ).fetchone()
+                if row and str(row["status"]).lower() != "suspended":
+                    user = dict(row)
+    if not user:
+        raise HTTPException(status_code=401, detail="unauthorized")
+    # Verify ownership
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+
+    async def event_gen() -> AsyncGenerator[bytes, None]:
+        last_pct = -1
+        last_event_id = 0
+        last_status = ""
+        try:
+            while True:
+                if await request.is_disconnected():
+                    return
+                j = job_service.get_job(job_id, user_id=int(user["id"]))
+                if not j:
+                    yield _sse("error", {"message": "job not found"})
+                    return
+                if j.progress_pct != last_pct:
+                    yield _sse(
+                        "progress",
+                        {
+                            "pct": j.progress_pct,
+                            "msg": j.progress_msg,
+                            "status": j.status,
+                        },
+                    )
+                    last_pct = j.progress_pct
+                # fetch events newer than last_event_id
+                evs = job_service.get_events(job_id, limit=50)
+                for ev in evs:
+                    ev_id = int(ev["id"])
+                    if ev_id > last_event_id:
+                        yield _sse(
+                            "event",
+                            {
+                                "id": ev_id,
+                                "ts": ev["ts"],
+                                "level": ev["level"],
+                                "message": ev["message"],
+                            },
+                        )
+                        last_event_id = ev_id
+                if j.status in ("done", "error", "cancelled") and j.status != last_status:
+                    yield _sse(
+                        "finished",
+                        {
+                            "status": j.status,
+                            "outputs": j.output_paths,
+                            "error": j.error,
+                        },
+                    )
+                    last_status = j.status
+                    return
+                last_status = j.status
+                yield _sse("ping", {"ts": int(time.time())})
+                await asyncio_sleep(1.0)
+        except asyncio_cancelled_error():
+            return
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
+
+
+def _sse(event: str, data: dict) -> bytes:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+import asyncio
+from asyncio import sleep as asyncio_sleep
+from asyncio import CancelledError as asyncio_cancelled_error
+
+
+@router.get("/{job_id}/download")
+def download_outputs(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> FileResponse:
+    """Download the job's outputs (zip if multiple, single MP4 if one)."""
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+    if job.status != "done":
+        raise HTTPException(status_code=409, detail=f"job status is {job.status}, not done")
+    if not job.output_paths:
+        raise HTTPException(status_code=404, detail="no output files")
+    if len(job.output_paths) == 1:
+        path = Path(job.output_paths[0])
+        if not path.exists():
+            raise HTTPException(status_code=410, detail="output file gone")
+        return FileResponse(
+            path=str(path),
+            media_type="video/mp4",
+            filename=path.name,
+        )
+    # Multiple files → zip on the fly
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in job.output_paths:
+            src = Path(p)
+            if not src.exists():
+                continue
+            zf.write(src, arcname=src.name)
+    buf.seek(0)
+    from fastapi.responses import Response
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="autosu-{job_id[:8]}.zip"',
+        },
+    )
+
+
+@router.get("/{job_id}/output/{name}")
+def download_single_output(
+    job_id: str,
+    name: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> FileResponse:
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+    for p in job.output_paths:
+        if Path(p).name == name:
+            path = Path(p)
+            if not path.exists():
+                raise HTTPException(status_code=410, detail="output file gone")
+            return FileResponse(
+                path=str(path),
+                media_type="video/mp4",
+                filename=name,
+            )
+    raise HTTPException(status_code=404, detail="output not found")

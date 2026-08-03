@@ -1,0 +1,27 @@
+[Unit]
+Description=AutoSu Studio — Membership + Subtitle
+After=network.target
+
+[Service]
+Type=simple
+User=autosu
+Group=autosu
+WorkingDirectory=/opt/autosu-studio
+EnvironmentFile=/opt/autosu-studio/.env
+ExecStart=/opt/autosu-studio/.venv/bin/python main.py
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/autosu-studio/data /opt/autosu-studio/models
+
+# Allow ffmpeg subprocess + CUDA
+PrivateDevices=false
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoSu Studio — Subtitles that pop</title>
+    <meta name="description" content="อัปโหลดวิดีโอ → เลือกสไตล์ซับ → ได้วิดีโอพร้อมซับอัตโนมัติ" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/static/app.css?v=20260803" />
+</head>
+<body>
+    <!-- Loading -->
+    <div id="app-loading" class="app-loading">
+        <div class="loading-spinner"></div>
+        <p>Loading AutoSu Studio…</p>
+    </div>
+
+    <!-- Auth screen (shown when not logged in) -->
+    <div id="auth-screen" class="auth-screen hidden">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <span class="auth-icon">🎬</span>
+                <h1>AutoSu Studio</h1>
+                <p class="auth-tagline">Subtitles that pop. Automatically.</p>
+            </div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Sign In</button>
+                <button class="auth-tab" data-tab="register">Register</button>
+            </div>
+            <form id="auth-form" class="auth-form" autocomplete="off">
+                <div class="auth-field" id="auth-display-name-field" style="display:none">
+                    <label for="auth-display-name">Display Name</label>
+                    <input id="auth-display-name" type="text" maxlength="80" autocomplete="name" />
+                </div>
+                <div class="auth-field">
+                    <label for="auth-email">Email</label>
+                    <input id="auth-email" type="email" required autocomplete="email" />
+                </div>
+                <div class="auth-field">
+                    <label for="auth-password">Password</label>
+                    <input id="auth-password" type="password" required minlength="8" autocomplete="current-password" />
+                </div>
+                <div class="auth-error" id="auth-error"></div>
+                <button type="submit" class="btn btn-primary btn-lg" id="auth-submit">Sign In</button>
+            </form>
+            <p class="auth-footer">
+                By continuing you agree to our terms. Built for creators. ❤️
+            </p>
+        </div>
+    </div>
+
+    <!-- Main app (shown when logged in) -->
+    <div id="app-shell" class="app-shell hidden">
+        <header class="app-header">
+            <div class="app-brand">
+                <span class="brand-icon">🎬</span>
+                <span class="brand-name">AutoSu Studio</span>
+            </div>
+            <nav class="app-nav">
+                <a class="nav-link" data-route="new" href="#/new">📤 New Job</a>
+                <a class="nav-link" data-route="jobs" href="#/jobs">📋 My Jobs</a>
+                <a class="nav-link" data-route="settings" href="#/settings">⚙️ Settings</a>
+                <a class="nav-link" data-route="developer" href="#/developer">🧑‍💻 Developer</a>
+            </nav>
+            <div class="app-user">
+                <span id="user-email" class="user-email"></span>
+                <button id="btn-theme" class="btn-icon" title="Toggle theme">🌓</button>
+                <button id="btn-logout" class="btn btn-ghost">Logout</button>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <!-- View: New Job -->
+            <section id="view-new" class="view hidden">
+                <div class="view-header">
+                    <h2>📤 New Subtitle Job</h2>
+                    <p class="view-sub">Upload → Pick a style → Get back a video with burned-in subtitles.</p>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">1. Upload Video</div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="dropzone" class="dropzone">
+                            <div class="dropzone-icon">📁</div>
+                            <div class="dropzone-text">Drop video here, or click to select</div>
+                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
+                            <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" hidden />
+                        </div>
+                        <div id="upload-progress" class="upload-progress hidden">
+                            <div class="upload-progress-label">
+                                <span id="upload-filename"></span>
+                                <span id="upload-pct">0%</span>
+                            </div>
+                            <div class="progress-bar"><div id="upload-bar" class="progress-bar-fill" style="width:0%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">2. Subtitle Style</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="template-picker" id="template-picker">
+                            <!-- populated by JS -->
+                        </div>
+                        <details class="advanced-toggle">
+                            <summary>⚙️ Advanced settings</summary>
+                            <div class="advanced-grid">
+                                <label>
+                                    <span>Model</span>
+                                    <select id="opt-model">
+                                        <option value="tiny">tiny (fastest)</option>
+                                        <option value="base">base</option>
+                                        <option value="small">small</option>
+                                        <option value="medium">medium</option>
+                                        <option value="large" selected>large (most accurate)</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Language</span>
+                                    <select id="opt-language">
+                                        <option value="th" selected>Thai</option>
+                                        <option value="en">English</option>
+                                        <option value="zh">Chinese</option>
+                                        <option value="ja">Japanese</option>
+                                        <option value="auto">Auto-detect</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Position</span>
+                                    <select id="opt-position">
+                                        <option value="top">Top</option>
+                                        <option value="middle" selected>Middle</option>
+                                        <option value="bottom">Bottom</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Max words/line</span>
+                                    <input id="opt-words" type="number" min="1" max="10" value="3" />
+                                </label>
+                                <label>
+                                    <span>Font color</span>
+                                    <input id="opt-font-color" type="color" value="#FFE84D" />
+                                </label>
+                                <label>
+                                    <span>AI spellfix (M2.7)</span>
+                                    <input id="opt-spellfix" type="checkbox" checked />
+                                </label>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body">
+                        <button id="btn-submit-job" class="btn btn-primary btn-lg" disabled>
+                            ▶ Start Processing
+                        </button>
+                        <p class="form-hint">Large models may take a few minutes on first run.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: My Jobs -->
+            <section id="view-jobs" class="view hidden">
+                <div class="view-header">
+                    <h2>📋 My Jobs</h2>
+                    <button id="btn-refresh-jobs" class="btn btn-ghost">↻ Refresh</button>
+                </div>
+                <div id="jobs-list" class="jobs-list">
+                    <div class="empty-state">No jobs yet. <a href="#/new">Create your first one →</a></div>
+                </div>
+            </section>
+
+            <!-- View: Job Detail (modal-like) -->
+            <section id="view-job-detail" class="view hidden">
+                <button class="btn btn-ghost" data-route="jobs" href="#/jobs">← Back to jobs</button>
+                <div class="view-header">
+                    <h2>Job <code id="jd-id"></code></h2>
+                    <span id="jd-status" class="badge"></span>
+                </div>
+                <div class="panel">
+                    <div class="panel-body">
+                        <div class="job-meta">
+                            <div><strong>File:</strong> <span id="jd-filename"></span></div>
+                            <div><strong>Size:</strong> <span id="jd-size"></span></div>
+                            <div><strong>Created:</strong> <span id="jd-created"></span></div>
+                            <div><strong>Started:</strong> <span id="jd-started"></span></div>
+                            <div><strong>Finished:</strong> <span id="jd-finished"></span></div>
+                        </div>
+                        <div class="job-progress" id="jd-progress">
+                            <div class="progress-bar"><div id="jd-bar" class="progress-bar-fill" style="width:0%"></div></div>
+                            <div id="jd-msg" class="job-progress-msg"></div>
+                        </div>
+                        <div class="job-actions">
+                            <button id="jd-download" class="btn btn-primary hidden">⬇ Download</button>
+                            <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
+                            <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Log</div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="jd-events" class="job-events"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Settings -->
+            <section id="view-settings" class="view hidden">
+                <div class="view-header">
+                    <h2>⚙️ Settings</h2>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Account</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row">
+                            <label>Email</label>
+                            <span id="settings-email"></span>
+                        </div>
+                        <div class="form-row">
+                            <label>Display Name</label>
+                            <input id="settings-display-name" type="text" maxlength="80" />
+                        </div>
+                        <div class="form-row">
+                            <label>Role</label>
+                            <span id="settings-role" class="badge"></span>
+                        </div>
+                        <div class="form-row">
+                            <label>Plan</label>
+                            <span id="settings-plan" class="badge"></span>
+                        </div>
+                        <button id="btn-save-profile" class="btn btn-primary">Save</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">AutoSu Defaults</div>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint">Default settings for new jobs. Override per-job on the New Job page.</p>
+                        <div id="settings-autosu"></div>
+                        <button id="btn-save-autosu" class="btn btn-primary">Save Settings</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Runtime</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="job-meta">
+                            <div><strong>FFmpeg:</strong> <span id="runtime-ffmpeg"></span></div>
+                            <div><strong>CUDA:</strong> <span id="runtime-cuda"></span></div>
+                            <div><strong>Model:</strong> <span id="runtime-model"></span></div>
+                            <div><strong>Engine:</strong> <span id="runtime-engine"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Developer (API tokens + code snippets) -->
+            <section id="view-developer" class="view hidden">
+                <div class="view-header">
+                    <h2>🧑‍💻 Developer</h2>
+                    <p class="view-sub">API tokens + ready-to-copy code snippets. Use the API to integrate AutoSu Studio into your own tools.</p>
+                </div>
+
+                <!-- 1. API base info -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">API Endpoint</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row">
+                            <label>Base URL</label>
+                            <code class="code-inline" id="api-base-url">…</code>
+                            <button class="btn btn-ghost btn-sm" data-copy="api-base-url">Copy</button>
+                        </div>
+                        <div class="form-row">
+                            <label>Auth header</label>
+                            <code class="code-inline">Authorization: Bearer &lt;token&gt;</code>
+                        </div>
+                        <p class="form-hint">All endpoints accept JSON. Send <code>Content-Type: application/json</code> on POST/PATCH.</p>
+                    </div>
+                </div>
+
+                <!-- 2. API tokens -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Personal Access Tokens</div>
+                        <button id="btn-create-token" class="btn btn-primary">+ New Token</button>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint">Use these to call the API from scripts. The plaintext is shown <strong>once</strong> at creation — copy it now.</p>
+                        <div id="token-list" class="token-list">
+                            <p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Code snippets -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Code Snippets</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="snippet-tabs" id="snippet-tabs">
+                            <button class="snippet-tab active" data-snip="curl">cURL</button>
+                            <button class="snippet-tab" data-snip="python">Python</button>
+                            <button class="snippet-tab" data-snip="js">JavaScript</button>
+                        </div>
+                        <div class="snippet-frame">
+                            <button class="btn btn-ghost btn-sm snippet-copy" id="snippet-copy">Copy</button>
+                            <pre><code id="snippet-code"></code></pre>
+                        </div>
+                        <p class="form-hint" style="margin-top:0.75rem;">End-to-end flow: <code>init upload</code> → <code>upload chunk</code> → <code>complete</code> (returns job_id) → poll <code>GET /api/jobs/{id}</code> until status is <code>done</code> or <code>error</code> → download from <code>output_zip_path</code>.</p>
+                    </div>
+                </div>
+
+                <!-- 4. Webhook placeholder -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Webhooks <span class="badge" style="background:var(--accent); color:#000; margin-left:0.5rem;">coming soon</span></div>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint">Soon you'll be able to register a webhook URL and we'll POST job-status updates there automatically. For now, poll <code>GET /api/jobs/{id}</code>.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script type="module" src="/static/app.js?v=20260803"></script>
+</body>
+</html>
