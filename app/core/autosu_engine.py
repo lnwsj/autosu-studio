@@ -26,20 +26,74 @@ except Exception:  # pragma: no cover
     def get_ffmpeg_path() -> str:  # type: ignore[no-redef]
         return "ffmpeg"
 
-    def _run_ffmpeg_cmd(cmd: list, log_func=None, cwd=None) -> tuple[bool, str]:  # type: ignore[no-redef]
+    def _run_ffmpeg_cmd(cmd: list, log_func=None, cwd=None, cancel_check=None) -> tuple[bool, str]:  # type: ignore[no-redef]
+        """Run ffmpeg with timeout + cancel check.
+
+        Strategy: use subprocess.run with a long timeout. If cancel fires
+        during execution, we send SIGKILL to the process group from a
+        watcher thread that polls cancel_check every 0.5s.
+        """
+        import threading as _thr
+        import os as _os
+        import signal as _sig
+
         timeout_sec = float(os.getenv("APP_AUTOSU_FFMPEG_TIMEOUT_SEC", "3600") or 3600)
-        result = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="ignore",
-            cwd=str(cwd) if cwd else None,
-            timeout=timeout_sec,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
-        )
-        return result.returncode == 0, str(result.stdout or "")
+        cancelled_early = False
+        result_holder: dict[str, Any] = {}
+
+        def _runner():
+            try:
+                result_holder["r"] = subprocess.run(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="ignore",
+                    cwd=str(cwd) if cwd else None,
+                    timeout=timeout_sec,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
+                )
+            except subprocess.TimeoutExpired as te:
+                result_holder["timeout"] = True
+                result_holder["out"] = (te.stdout.decode("utf-8", "ignore") if isinstance(te.stdout, bytes) else (te.stdout or ""))[-2000:]
+            except Exception as exc:
+                result_holder["exc"] = exc
+
+        t = _thr.Thread(target=_runner, daemon=True)
+        t.start()
+        # Poll for cancel
+        slice_sec = 0.5
+        while t.is_alive():
+            t.join(timeout=slice_sec)
+            if cancel_check and cancel_check():
+                cancelled_early = True
+                # Find the ffmpeg child and kill it
+                try:
+                    ppid = _os.getpid()
+                    ps = subprocess.run(
+                        ["pgrep", "-P", str(ppid), "ffmpeg"],
+                        capture_output=True, text=True, timeout=2,
+                    )
+                    for line in ps.stdout.strip().splitlines():
+                        try:
+                            pid = int(line.strip())
+                            _os.killpg(pid, _sig.SIGKILL)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
+                t.join(timeout=10)
+                break
+
+        r = result_holder.get("r")
+        if r is not None:
+            return r.returncode == 0 and not cancelled_early, str(r.stdout or "")
+        if result_holder.get("timeout"):
+            return False, f"[ffmpeg] timeout after {timeout_sec:.0f}s\n{(result_holder.get('out') or '')[-1500:]}"
+        if result_holder.get("exc"):
+            return False, f"[ffmpeg] exception: {result_holder['exc']}"
+        return (not cancelled_early), ""
 
 
 LogCallback = Callable[[str], None]
@@ -161,6 +215,73 @@ def _whisper_release_cached_models(keys: list[str], *, log: LogCallback, reason:
             except Exception as exc:
                 log(f"[AutoSu][WARN] torch.cuda.ipc_collect failed: {exc}")
     return released
+
+
+def autosu_release_all(*, log: LogCallback | None = None) -> dict[str, int]:
+    """Public hook: release ALL whisper models + clear CUDA + gc.
+
+    Returns a summary dict for logging.
+    """
+    log = log or _noop
+    keys = list(_WHISPER_MODEL_CACHE.keys())
+    released = _whisper_release_cached_models(keys, log=log, reason="manual")
+    try:
+        import gc as _gc
+        _gc.collect()
+    except Exception:
+        pass
+    try:
+        import torch as _t
+        if hasattr(_t, "cuda"):
+            _t.cuda.empty_cache()
+            if hasattr(_t.cuda, "ipc_collect"):
+                _t.cuda.ipc_collect()
+    except Exception:
+        pass
+    return {"whisper_released": released, "remaining_cached": len(_WHISPER_MODEL_CACHE)}
+
+
+def get_memory_stats() -> dict[str, Any]:
+    """Return current RAM + VRAM usage in MiB. Best-effort, no error."""
+    out: dict[str, Any] = {"ram_used_mib": None, "ram_total_mib": None, "vram_used_mib": None, "vram_total_mib": None}
+    # RAM
+    try:
+        import resource as _r
+        ru = _r.getrusage(_r.RUSAGE_SELF)
+        out["ram_used_mib"] = int(ru.ru_maxrss / 1024)  # KB -> MiB
+    except Exception:
+        pass
+    try:
+        with open("/proc/meminfo") as _f:
+            for _line in _f:
+                if _line.startswith("MemTotal:"):
+                    out["ram_total_mib"] = int(_line.split()[1]) // 1024
+                    break
+    except Exception:
+        pass
+    # VRAM (NVIDIA)
+    try:
+        import subprocess as _sp
+        _r = _sp.run(
+            ["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if _r.returncode == 0:
+            used, total = _r.stdout.strip().split(",")
+            out["vram_used_mib"] = int(used.strip())
+            out["vram_total_mib"] = int(total.strip())
+    except Exception:
+        pass
+    return out
+
+
+def _format_mem(stats: dict[str, Any]) -> str:
+    parts = []
+    if stats.get("ram_used_mib") is not None:
+        parts.append(f"RAM {stats['ram_used_mib']}MiB")
+    if stats.get("vram_used_mib") is not None:
+        parts.append(f"VRAM {stats['vram_used_mib']}/{stats.get('vram_total_mib', '?')}MiB")
+    return " | ".join(parts) if parts else "mem=?"
 
 
 def _whisper_enforce_cache_limit(*, keep_key: str, log: LogCallback) -> int:
@@ -1496,6 +1617,7 @@ def _run_ffmpeg_burn(
     initial_encoder: str,
     encoder_chain: list[str],
     log: LogCallback,
+    cancel_check=None,
 ) -> tuple[bool, str, str, bool, dict[str, Any]]:
     ffmpeg_exe = get_ffmpeg_path()
     ass_path: Path | None = None
@@ -1537,7 +1659,7 @@ def _run_ffmpeg_burn(
         ]
         log(f"[AutoSu] ffmpeg burn attempt encoder={enc}")
         try:
-            ok, output = _run_ffmpeg_cmd(cmd, log_func=log)
+            ok, output = _run_ffmpeg_cmd(cmd, log_func=log, cancel_check=cancel_check)
         except Exception as exc:
             if idx >= len(chain) - 1:
                 return False, str(exc), enc, (enc != _normalize_encoder_name(initial_encoder)), template_info
@@ -1547,6 +1669,8 @@ def _run_ffmpeg_burn(
             if output:
                 log("[AutoSu] ffmpeg burn finished")
             return True, "", enc, (enc != _normalize_encoder_name(initial_encoder)), template_info
+        if cancel_check and cancel_check():
+            return False, "cancelled during ffmpeg burn", enc, (enc != _normalize_encoder_name(initial_encoder)), template_info
         if idx < len(chain) - 1:
             log(f"[AutoSu][WARN] encoder failed={enc}, fallback next")
             continue
@@ -1632,6 +1756,7 @@ def run_autosu_on_outputs(
                 initial_encoder=initial_encoder,
                 encoder_chain=encoder_chain,
                 log=log,
+                cancel_check=cancelled,
             )
             item["used_encoder"] = used_encoder
             item["encoder_fallback_used"] = bool(encoder_fallback)

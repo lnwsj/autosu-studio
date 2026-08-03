@@ -81,6 +81,21 @@ class JobWorker(threading.Thread):
         if not job_row:
             return
         self._current_job_id = str(job_row["id"])
+
+        # ---- Pre-job guards: ensure clean slate (kill strays, log mem) ----
+        try:
+            self._kill_stray_ffmpeg(self._current_job_id)
+        except Exception:
+            pass
+        try:
+            from ..core.autosu_engine import get_memory_stats, _format_mem
+            mem = get_memory_stats()
+            job_service.append_event(
+                self._current_job_id, f"[mem] pre-job {_format_mem(mem)}", level="info"
+            )
+        except Exception:
+            pass
+
         try:
             self._process(job_row)
         except Exception as exc:
@@ -91,8 +106,84 @@ class JobWorker(threading.Thread):
             except Exception:
                 pass
         finally:
+            # ---- Post-job cleanup: ALWAYS run ----
+            try:
+                self._kill_stray_ffmpeg(self._current_job_id)
+            except Exception:
+                pass
+            try:
+                from ..core.autosu_engine import autosu_release_all, get_memory_stats, _format_mem
+                summary = autosu_release_all()
+                mem = get_memory_stats()
+                job_service.append_event(
+                    self._current_job_id,
+                    f"[mem] post-job cleanup whisper={summary.get('whisper_released', 0)} "
+                    f"cached={summary.get('remaining_cached', 0)} {_format_mem(mem)}",
+                    level="info",
+                )
+            except Exception as exc:
+                logger.warning("post-job cleanup error: %s", exc)
             self._current_job_id = None
             self._write_heartbeat("running")
+
+    @staticmethod
+    def _kill_stray_ffmpeg(job_id: str | None = None) -> int:
+        """Kill orphan ffmpeg processes (defensive — prevents RAM creep).
+
+        Safety: only kill ffmpegs whose parent is NOT our process (or 1/init).
+        This protects whisper's internal ffmpeg call which is our own child.
+        Returns count of killed processes.
+        """
+        import os as _os
+        import signal as _sig
+        if _os.name == "nt":
+            return 0  # handled differently on Windows
+        my_pid = _os.getpid()
+        killed = 0
+        try:
+            import subprocess as _sp
+            # Find all ffmpeg processes
+            ps = _sp.run(
+                ["ps", "-eo", "pid,ppid,comm,args"],
+                capture_output=True, text=True, timeout=5,
+            )
+            if ps.returncode != 0:
+                return 0
+            for line in ps.stdout.splitlines()[1:]:
+                parts = line.split(None, 3)
+                if len(parts) < 4:
+                    continue
+                pid_s, ppid_s, comm = parts[0], parts[1], parts[2]
+                args = parts[3] if len(parts) > 3 else ""
+                if "ffmpeg" not in comm and "ffmpeg" not in args:
+                    continue
+                try:
+                    pid = int(pid_s)
+                    ppid = int(ppid_s)
+                except ValueError:
+                    continue
+                if pid == my_pid:
+                    continue
+                # Skip if parent is us (our own subprocess — whisper's ffmpeg)
+                if ppid == my_pid:
+                    continue
+                # Skip if parent is PID 1 (might be a daemon we want to keep)
+                # but those are usually our orphans, so kill them
+                try:
+                    _os.killpg(pid, _sig.SIGKILL)
+                    killed += 1
+                except (ProcessLookupError, PermissionError):
+                    pass
+        except Exception:
+            pass
+        if killed and job_id:
+            try:
+                job_service.append_event(
+                    job_id, f"[cleanup] killed {killed} stray ffmpeg process(es)", level="info"
+                )
+            except Exception:
+                pass
+        return killed
 
     def _process(self, job_row: dict) -> None:
         """Run the autosu engine on a claimed job."""

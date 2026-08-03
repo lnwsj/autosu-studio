@@ -295,8 +295,12 @@ def _inject_hwaccel(cmd: list, log_func=None) -> list:
     return patched
 
 
-def run_cmd(cmd: list, log_func=None, cwd=None) -> Tuple[bool, str]:
-    """Run subprocess with a hard timeout and bounded output tail."""
+def run_cmd(cmd: list, log_func=None, cwd=None, cancel_check=None) -> Tuple[bool, str]:
+    """Run subprocess with a hard timeout and bounded output tail.
+
+    `cancel_check` is an optional callable returning True to abort early
+    (the ffmpeg process tree is SIGKILLed cleanly).
+    """
     try:
         cmd_to_run = _inject_hwaccel(cmd, log_func=log_func)
         timeout_sec = _get_ffmpeg_cmd_timeout_sec()
@@ -328,12 +332,27 @@ def run_cmd(cmd: list, log_func=None, cwd=None) -> Tuple[bool, str]:
             )
             reader.start()
             timed_out = False
+            cancelled_early = False
             try:
-                return_code = p.wait(timeout=timeout_sec)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                _kill_process_tree(p)
-                return_code = p.wait(timeout=10)
+                # Poll in small slices so we can react to cancel quickly
+                slice_sec = 0.5
+                elapsed = 0.0
+                while True:
+                    try:
+                        return_code = p.wait(timeout=slice_sec)
+                        break
+                    except subprocess.TimeoutExpired:
+                        elapsed += slice_sec
+                        if cancel_check and cancel_check():
+                            cancelled_early = True
+                            _kill_process_tree(p)
+                            return_code = p.wait(timeout=10)
+                            break
+                        if elapsed >= timeout_sec:
+                            timed_out = True
+                            _kill_process_tree(p)
+                            return_code = p.wait(timeout=10)
+                            break
             finally:
                 if p.stdout:
                     try:
@@ -354,6 +373,8 @@ def run_cmd(cmd: list, log_func=None, cwd=None) -> Tuple[bool, str]:
             prefix += f"; reader_error={state['reader_error']}"
         if timed_out and log_func:
             log_func(f"[ERROR] {prefix}")
+        if cancelled_early and log_func:
+            log_func(f"[ffmpeg] cancelled by job; killed process tree")
         if state.get("line_count", 0) > len(tail):
             out = (
                 f"{prefix}\n"
@@ -363,7 +384,7 @@ def run_cmd(cmd: list, log_func=None, cwd=None) -> Tuple[bool, str]:
             )
         elif timed_out:
             out = f"{prefix}\n{out}".strip()
-        return (return_code == 0 and not timed_out, out)
+        return (return_code == 0 and not timed_out and not cancelled_early, out)
     except FileNotFoundError as e:
         msg = f"ffmpeg/ffprobe not found: {e}"
         if log_func:

@@ -21,9 +21,9 @@ _TOTAL_WAITED = 0
 
 def get_ffmpeg_global_limit() -> int:
     try:
-        return max(1, min(64, int(os.getenv("APP_FFMPEG_GLOBAL_MAX", "3"))))
+        return max(1, min(64, int(os.getenv("APP_FFMPEG_GLOBAL_MAX", "1"))))
     except Exception:
-        return 3
+        return 1
 
 
 def get_ffmpeg_guard_snapshot() -> dict:
