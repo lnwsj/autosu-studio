@@ -57,6 +57,7 @@
                 <span class="brand-name">AutoSu Studio</span>
             </div>
             <nav class="app-nav">
+                <a class="nav-link" data-route="dashboard" href="#/dashboard">📊 Dashboard</a>
                 <a class="nav-link" data-route="new" href="#/new">📤 New Job</a>
                 <a class="nav-link" data-route="jobs" href="#/jobs">📋 My Jobs</a>
                 <a class="nav-link" data-route="history" href="#/history">📜 History</a>
@@ -72,6 +73,88 @@
         </header>
 
         <main class="app-main">
+            <!-- View: Dashboard (default landing for logged-in users) -->
+            <section id="view-dashboard" class="view hidden">
+                <div class="view-header">
+                    <h2>📊 Dashboard</h2>
+                    <p class="view-sub" id="dash-greeting">Welcome back.</p>
+                </div>
+
+                <!-- KPI cards -->
+                <div class="dash-kpis" id="dash-kpis">
+                    <div class="dash-kpi"><div class="dash-kpi-label">Total jobs</div><div class="dash-kpi-value" id="kpi-total">—</div><div class="dash-kpi-sub" id="kpi-total-sub"></div></div>
+                    <div class="dash-kpi kpi-ok"><div class="dash-kpi-label">Done</div><div class="dash-kpi-value" id="kpi-done">—</div><div class="dash-kpi-sub" id="kpi-done-sub"></div></div>
+                    <div class="dash-kpi kpi-err"><div class="dash-kpi-label">Errors</div><div class="dash-kpi-value" id="kpi-error">—</div><div class="dash-kpi-sub" id="kpi-error-sub"></div></div>
+                    <div class="dash-kpi kpi-info"><div class="dash-kpi-label">Output</div><div class="dash-kpi-value" id="kpi-output">—</div><div class="dash-kpi-sub" id="kpi-output-sub">files / bytes</div></div>
+                </div>
+
+                <!-- Quick actions -->
+                <div class="dash-actions">
+                    <a class="btn btn-primary" href="#/new">📤 New Subtitle Job</a>
+                    <a class="btn btn-ghost" href="#/normalize">🎚️ Normalize Video</a>
+                    <a class="btn btn-ghost" href="#/history">📜 Browse History</a>
+                </div>
+
+                <div class="dash-grid">
+                    <!-- Recent activity -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">🕐 Recent Activity</div>
+                            <a class="btn btn-ghost btn-sm" href="#/jobs">View all →</a>
+                        </div>
+                        <div class="panel-body">
+                            <div id="dash-recent" class="dash-recent">
+                                <p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Most used template -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">⭐ Your Most-Used Template</div>
+                        </div>
+                        <div class="panel-body" id="dash-template-card">
+                            <p class="form-hint" style="text-align:center; padding:1rem;">—</p>
+                        </div>
+                    </div>
+
+                    <!-- Activity windows (today/week/month) -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">📅 Activity</div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="dash-windows">
+                                <div class="dash-window"><span class="dash-window-label">Today</span><span class="dash-window-value" id="kpi-today">—</span></div>
+                                <div class="dash-window"><span class="dash-window-label">Last 7 days</span><span class="dash-window-value" id="kpi-week">—</span></div>
+                                <div class="dash-window"><span class="dash-window-label">Last 30 days</span><span class="dash-window-value" id="kpi-month">—</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin-only section (hidden for non-admin) -->
+                <div id="dash-admin" class="dash-admin hidden">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">🛡️ Admin Overview</div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="dash-kpis">
+                                <div class="dash-kpi kpi-info"><div class="dash-kpi-label">Users</div><div class="dash-kpi-value" id="admin-users">—</div></div>
+                                <div class="dash-kpi"><div class="dash-kpi-label">All jobs</div><div class="dash-kpi-value" id="admin-jobs">—</div></div>
+                                <div class="dash-kpi kpi-info"><div class="dash-kpi-label">Total output</div><div class="dash-kpi-value" id="admin-output">—</div></div>
+                            </div>
+                            <h4 style="margin-top:1rem;">Top users by jobs</h4>
+                            <div id="admin-top-users" class="admin-top-users">
+                                <p class="form-hint">Loading…</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- View: New Job -->
             <section id="view-new" class="view hidden">
                 <div class="view-header">

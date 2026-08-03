@@ -497,6 +497,152 @@ def count_by_status() -> dict[str, int]:
     return {str(r["status"]): int(r["c"]) for r in rows}
 
 
+def user_dashboard_stats(user_id: int) -> dict[str, Any]:
+    """Per-user dashboard metrics.
+
+    Returns:
+      - total_jobs, total_done, total_error, total_pending
+      - total_output_bytes (sum of done jobs)
+      - total_outputs (count of output files)
+      - today_jobs, week_jobs, month_jobs (new jobs created in period)
+      - most_used_template (top template_id in done jobs)
+      - most_recent_job (summary dict)
+    """
+    conn = get_connection()
+    by_status = conn.execute(
+        "SELECT status, COUNT(*) AS c FROM jobs WHERE user_id = ? GROUP BY status",
+        (user_id,),
+    ).fetchall()
+    status = {str(r["status"]): int(r["c"]) for r in by_status}
+    total = sum(status.values())
+    done = status.get("done", 0)
+    err = status.get("error", 0)
+    pend = status.get("pending", 0) + status.get("running", 0)
+
+    # Output bytes (from done jobs' settings_json output_paths not easy to compute
+    # without fetching each; we just use total_output_bytes column sum)
+    byte_row = conn.execute(
+        "SELECT COALESCE(SUM(total_output_bytes), 0) AS b, COALESCE(SUM(total_outputs), 0) AS n "
+        "FROM jobs WHERE user_id = ? AND status = 'done'",
+        (user_id,),
+    ).fetchone()
+    total_bytes = int(byte_row["b"] or 0) if byte_row else 0
+    total_outputs = int(byte_row["n"] or 0) if byte_row else 0
+
+    # Time-window counts (use Python-computed dates for backend-agnostic)
+    from datetime import datetime, timezone, timedelta
+    now_utc = datetime.now(timezone.utc)
+    today_iso = now_utc.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    week_iso = (now_utc - timedelta(days=7)).isoformat()
+    month_iso = (now_utc - timedelta(days=30)).isoformat()
+    today = conn.execute(
+        "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND created_at >= ?",
+        (user_id, today_iso),
+    ).fetchone()
+    week = conn.execute(
+        "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND created_at >= ?",
+        (user_id, week_iso),
+    ).fetchone()
+    month = conn.execute(
+        "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND created_at >= ?",
+        (user_id, month_iso),
+    ).fetchone()
+
+    # Most-used template (parse settings_json)
+    tpl_rows = conn.execute(
+        "SELECT settings_json FROM jobs WHERE user_id = ? AND status = 'done'",
+        (user_id,),
+    ).fetchall()
+    from collections import Counter
+    tpl_counter: Counter = Counter()
+    for r in tpl_rows:
+        try:
+            s = json.loads(str(r["settings_json"] or "{}"))
+            tid = s.get("subtitle_template_id") or "default"
+            tpl_counter[tid] += 1
+        except Exception:
+            pass
+    most_used = tpl_counter.most_common(1)[0][0] if tpl_counter else None
+
+    # Most recent job
+    recent_row = conn.execute(
+        "SELECT id, input_filename, status, created_at FROM jobs WHERE user_id = ? "
+        "ORDER BY created_at DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    most_recent = dict(recent_row) if recent_row else None
+
+    return {
+        "total_jobs": total,
+        "total_done": done,
+        "total_error": err,
+        "total_pending": pend,
+        "total_output_bytes": total_bytes,
+        "total_outputs": total_outputs,
+        "today_jobs": int(today["c"] or 0) if today else 0,
+        "week_jobs": int(week["c"] or 0) if week else 0,
+        "month_jobs": int(month["c"] or 0) if month else 0,
+        "most_used_template": most_used,
+        "most_recent_job": most_recent,
+    }
+
+
+def admin_dashboard_stats() -> dict[str, Any]:
+    """Admin-only: global stats (all users).
+
+    Returns:
+      - total_users, total_jobs
+      - status breakdown
+      - total_output_bytes
+      - top users by job count
+      - jobs by mode
+    """
+    conn = get_connection()
+    # Users count
+    u_row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
+    total_users = int(u_row["c"]) if u_row else 0
+    # Jobs by status
+    by_status_rows = conn.execute(
+        "SELECT status, COUNT(*) AS c FROM jobs GROUP BY status"
+    ).fetchall()
+    by_status = {str(r["status"]): int(r["c"]) for r in by_status_rows}
+    # Jobs by mode
+    by_mode_rows = conn.execute(
+        "SELECT mode, COUNT(*) AS c FROM jobs GROUP BY mode"
+    ).fetchall()
+    by_mode = {str(r["mode"]): int(r["c"]) for r in by_mode_rows}
+    # Total output bytes
+    byte_row = conn.execute(
+        "SELECT COALESCE(SUM(total_output_bytes), 0) AS b FROM jobs WHERE status = 'done'"
+    ).fetchone()
+    total_bytes = int(byte_row["b"] or 0) if byte_row else 0
+    # Top users
+    top_rows = conn.execute(
+        "SELECT u.email, u.display_name, COUNT(j.id) AS cnt, "
+        "       COALESCE(SUM(j.total_output_bytes), 0) AS bytes "
+        "FROM users u LEFT JOIN jobs j ON j.user_id = u.id "
+        "GROUP BY u.id ORDER BY cnt DESC LIMIT 5"
+    ).fetchall()
+    top_users = [
+        {
+            "email": str(r["email"]),
+            "display_name": str(r.get("display_name", "") or ""),
+            "job_count": int(r["cnt"] or 0),
+            "output_bytes": int(r["bytes"] or 0),
+        }
+        for r in top_rows
+    ]
+    total_jobs = sum(by_status.values())
+    return {
+        "total_users": total_users,
+        "total_jobs": total_jobs,
+        "by_status": by_status,
+        "by_mode": by_mode,
+        "total_output_bytes": total_bytes,
+        "top_users": top_users,
+    }
+
+
 __all__ = [
     "create_autosu_job",
     "list_jobs",
@@ -514,4 +660,6 @@ __all__ = [
     "rerun_job",
     "count_jobs",
     "count_by_status",
+    "user_dashboard_stats",
+    "admin_dashboard_stats",
 ]

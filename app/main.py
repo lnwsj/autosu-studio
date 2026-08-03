@@ -24,6 +24,7 @@ from .db import init_schema
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
 from .routers import autosu as autosu_router
+from .routers import dashboard as dashboard_router
 from .routers import health as health_router
 from .routers import jobs as jobs_router
 from .routers import normalize as normalize_router
@@ -143,6 +144,7 @@ app.include_router(uploads_router.router)
 app.include_router(jobs_router.router)
 app.include_router(api_tokens_router.router)
 app.include_router(normalize_router.router)
+app.include_router(dashboard_router.router)
 
 
 # ---------------------------------------------------------------------------
