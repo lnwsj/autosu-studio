@@ -26,6 +26,7 @@ from .routers import auth as auth_router
 from .routers import autosu as autosu_router
 from .routers import health as health_router
 from .routers import jobs as jobs_router
+from .routers import normalize as normalize_router
 from .routers import uploads as uploads_router
 from .workers.job_worker import JobWorker, recover_stale_jobs
 
@@ -141,6 +142,7 @@ app.include_router(autosu_router.router)
 app.include_router(uploads_router.router)
 app.include_router(jobs_router.router)
 app.include_router(api_tokens_router.router)
+app.include_router(normalize_router.router)
 
 
 # ---------------------------------------------------------------------------

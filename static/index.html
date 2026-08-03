@@ -60,6 +60,7 @@
                 <a class="nav-link" data-route="new" href="#/new">📤 New Job</a>
                 <a class="nav-link" data-route="jobs" href="#/jobs">📋 My Jobs</a>
                 <a class="nav-link" data-route="history" href="#/history">📜 History</a>
+                <a class="nav-link" data-route="normalize" href="#/normalize">🎚️ Normalize</a>
                 <a class="nav-link" data-route="settings" href="#/settings">⚙️ Settings</a>
                 <a class="nav-link" data-route="developer" href="#/developer">🧑‍💻 Developer</a>
             </nav>
@@ -263,6 +264,172 @@
                             <div><strong>Model:</strong> <span id="runtime-model"></span></div>
                             <div><strong>Engine:</strong> <span id="runtime-engine"></span></div>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Normalize (preprocess video before subtitle) -->
+            <section id="view-normalize" class="view hidden">
+                <div class="view-header">
+                    <h2>🎚️ Normalize Video</h2>
+                    <p class="view-sub">Clean & standardize videos for better subtitle results. Outputs MP4 ready for the New Job page.</p>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">1. Upload Video</div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="norm-dropzone" class="dropzone">
+                            <div class="dropzone-icon">📁</div>
+                            <div class="dropzone-text">Drop video here, or click to select</div>
+                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
+                            <input type="file" id="norm-file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" hidden />
+                        </div>
+                        <div id="norm-upload-progress" class="upload-progress hidden">
+                            <div class="upload-progress-label">
+                                <span id="norm-upload-filename"></span>
+                                <span id="norm-upload-pct">0%</span>
+                            </div>
+                            <div class="progress-bar"><div id="norm-upload-bar" class="progress-bar-fill" style="width:0%"></div></div>
+                        </div>
+                        <div id="norm-probe" class="hidden" style="margin-top:0.8rem;">
+                            <div class="form-hint" id="norm-probe-info"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header"><div class="panel-title">2. Settings</div></div>
+                    <div class="panel-body">
+                        <details open>
+                            <summary><strong>Video</strong></summary>
+                            <div class="advanced-grid" style="margin-top:0.6rem;">
+                                <label>
+                                    <span>Resolution</span>
+                                    <select id="norm-resolution">
+                                        <option value="">Keep original</option>
+                                        <option value="480p">480p</option>
+                                        <option value="720p" selected>720p</option>
+                                        <option value="1080p">1080p</option>
+                                        <option value="4k">4K (2160p)</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>FPS</span>
+                                    <select id="norm-fps">
+                                        <option value="">Keep original</option>
+                                        <option value="24">24</option>
+                                        <option value="25">25</option>
+                                        <option value="30" selected>30</option>
+                                        <option value="60">60</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Aspect ratio</span>
+                                    <select id="norm-aspect">
+                                        <option value="">Keep original</option>
+                                        <option value="16:9">16:9 (landscape)</option>
+                                        <option value="9:16">9:16 (vertical / Reels)</option>
+                                        <option value="1:1">1:1 (square)</option>
+                                        <option value="4:3">4:3</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Codec</span>
+                                    <select id="norm-codec">
+                                        <option value="libx264" selected>H.264 (libx264)</option>
+                                        <option value="h264_nvenc">H.264 (NVENC, GPU)</option>
+                                        <option value="libx265">H.265 (libx265)</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Quality (CRF)</span>
+                                    <input id="norm-crf" type="number" min="0" max="51" value="18" />
+                                </label>
+                            </div>
+                        </details>
+
+                        <details open>
+                            <summary><strong>Audio</strong></summary>
+                            <div class="advanced-grid" style="margin-top:0.6rem;">
+                                <label>
+                                    <span>Normalize loudness</span>
+                                    <select id="norm-lufs">
+                                        <option value="">Don't normalize</option>
+                                        <option value="-23" selected>-23 LUFS (broadcast)</option>
+                                        <option value="-16">-16 LUFS (podcast)</option>
+                                        <option value="-14">-14 LUFS (YouTube)</option>
+                                        <option value="-19">-19 LUFS (EBU R128)</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Sample rate</span>
+                                    <select id="norm-sample-rate">
+                                        <option value="">Keep original</option>
+                                        <option value="16000">16 kHz</option>
+                                        <option value="22050">22.05 kHz</option>
+                                        <option value="44100">44.1 kHz</option>
+                                        <option value="48000" selected>48 kHz</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Channels</span>
+                                    <select id="norm-channels">
+                                        <option value="">Keep original</option>
+                                        <option value="1">Mono (1)</option>
+                                        <option value="2" selected>Stereo (2)</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </details>
+
+                        <details>
+                            <summary><strong>Color (optional)</strong></summary>
+                            <div class="advanced-grid" style="margin-top:0.6rem;">
+                                <label>
+                                    <span>Auto color-correct</span>
+                                    <input id="norm-auto-color" type="checkbox" />
+                                </label>
+                                <label>
+                                    <span>Brightness (-1..1)</span>
+                                    <input id="norm-brightness" type="number" step="0.05" min="-1" max="1" value="0" />
+                                </label>
+                                <label>
+                                    <span>Contrast (0.5..2)</span>
+                                    <input id="norm-contrast" type="number" step="0.05" min="0.5" max="2" value="1" />
+                                </label>
+                                <label>
+                                    <span>Saturation (0..2)</span>
+                                    <input id="norm-saturation" type="number" step="0.05" min="0" max="2" value="1" />
+                                </label>
+                            </div>
+                        </details>
+
+                        <details>
+                            <summary><strong>Trim (optional)</strong></summary>
+                            <div class="advanced-grid" style="margin-top:0.6rem;">
+                                <label>
+                                    <span>Start (sec)</span>
+                                    <input id="norm-trim-start" type="number" min="0" step="0.1" value="0" />
+                                </label>
+                                <label>
+                                    <span>End (sec, blank = to end)</span>
+                                    <input id="norm-trim-end" type="number" min="0" step="0.1" placeholder="e.g. 60" />
+                                </label>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-body">
+                        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                            <button id="norm-preview" class="btn btn-ghost" disabled>👁 Preview (5s)</button>
+                            <button id="norm-run" class="btn btn-primary" disabled>▶ Run Normalize</button>
+                            <button id="norm-save-defaults" class="btn btn-ghost" style="margin-left:auto;">💾 Save as default</button>
+                        </div>
+                        <div id="norm-result" class="hidden" style="margin-top:0.8rem;"></div>
                     </div>
                 </div>
             </section>

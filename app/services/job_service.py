@@ -254,6 +254,7 @@ def complete_job(
     output_paths: list[str],
     output_zip_path: str = "",
     total_output_bytes: int = 0,
+    total_outputs: int | None = None,
 ) -> None:
     now = _utc_now()
     with transaction() as conn:
@@ -265,7 +266,7 @@ def complete_job(
             (
                 jdump(output_paths),
                 output_zip_path,
-                len(output_paths),
+                total_outputs if total_outputs is not None else len(output_paths),
                 int(total_output_bytes),
                 now,
                 job_id,

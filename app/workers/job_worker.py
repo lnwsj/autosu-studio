@@ -104,6 +104,91 @@ class JobWorker(threading.Thread):
         user_id = int(job_row["user_id"])
         input_path = str(job_row["input_path"])
         input_filename = str(job_row.get("input_filename", ""))
+        job_mode = str(job_row.get("mode", "autosu_only"))
+
+        # ---- Normalize-only job path ----
+        if job_mode == "normalize_only":
+            from ..core.normalize_engine import run_normalize
+            from ..core.normalize_settings import NormalizeSettings
+            # Read settings from job_row directly (overrides not parsed yet)
+            try:
+                _raw = job_row.get("settings_json", "{}") or "{}"
+                _ovr = json.loads(str(_raw)) if _raw else {}
+            except Exception:
+                _ovr = {}
+            try:
+                ns = NormalizeSettings.from_dict(_ovr or {})
+            except Exception as exc:
+                err = f"invalid normalize settings: {exc}"
+                job_service.append_event(job_id, err, level="error")
+                job_service.fail_job(job_id, error=err)
+                return
+            out_dir = OUTPUT_DIR / str(user_id) / job_id
+            out_dir.mkdir(parents=True, exist_ok=True)
+            out_path = out_dir / f"{Path(input_path).stem}.normalized.mp4"
+            job_service.append_event(job_id, f"Normalize start: {input_filename}")
+            job_service.update_progress(job_id, pct=10, msg="Probing input")
+
+            def _on_log_norm(msg: str) -> None:
+                job_service.append_event(job_id, msg)
+                m = (msg or "").lower()
+                cur = job_service.get_job(job_id, user_id=user_id)
+                pct = cur.progress_pct if cur else 0
+                if "pass1" in m or "loudnorm" in m:
+                    pct = max(pct, 40)
+                elif "running ffmpeg" in m:
+                    pct = max(pct, 60)
+                elif "ffmpeg failed" in m:
+                    pct = pct
+                job_service.update_progress(job_id, pct=pct, msg=msg)
+
+            try:
+                result = run_normalize(
+                    input_path=input_path,
+                    output_path=out_path,
+                    settings=ns,
+                    log=_on_log_norm,
+                )
+            except Exception as exc:
+                err = f"normalize crashed: {exc}\n{traceback.format_exc()[:1000]}"
+                job_service.append_event(job_id, err, level="error")
+                job_service.fail_job(job_id, error=err)
+                return
+
+            if not result.get("ok"):
+                err = (result.get("error") or "ffmpeg failed")[:1000]
+                job_service.append_event(job_id, f"Normalize failed: {err}", level="error")
+                job_service.fail_job(job_id, error=err)
+                return
+
+            outputs = [str(out_path)]
+            try:
+                # sidecar JSON
+                sidecar = out_path.with_suffix(".normalized.json")
+                sidecar.write_text(
+                    json.dumps({
+                        "settings": ns.to_dict(),
+                        "measurements": result.get("measurements", {}),
+                        "size_in_bytes": result.get("size_in_bytes", 0),
+                        "size_out_bytes": result.get("size_out_bytes", 0),
+                        "duration_sec": result.get("duration_sec", 0),
+                    }, indent=2, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                outputs.append(str(sidecar))
+            except Exception:
+                pass
+            job_service.complete_job(
+                job_id,
+                output_paths=outputs,
+                output_zip_path="",
+                total_outputs=len(outputs),
+                total_output_bytes=int(result.get("size_out_bytes", 0) or 0),
+            )
+            job_service.update_progress(job_id, pct=100, msg="Normalize done")
+            return
+
+        # settings override
         # settings override
         try:
             import json
