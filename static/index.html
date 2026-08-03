@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AutoSu Studio — Subtitles that pop</title>
+    <title data-i18n="app.name">AutoSu Studio</title>
     <meta name="description" content="อัปโหลดวิดีโอ → เลือกสไตล์ซับ → ได้วิดีโอพร้อมซับอัตโนมัติ" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/static/app.css?v=20260803" />
@@ -21,23 +21,23 @@
             <div class="auth-brand">
                 <span class="auth-icon">🎬</span>
                 <h1>AutoSu Studio</h1>
-                <p class="auth-tagline">Subtitles that pop. Automatically.</p>
+                <p class="auth-tagline"><span data-i18n="app.tagline">Subtitles that pop. Automatically.</span></p>
             </div>
             <div class="auth-tabs">
-                <button class="auth-tab active" data-tab="login">Sign In</button>
-                <button class="auth-tab" data-tab="register">Register</button>
+                <button class="auth-tab active" data-tab="login"><span data-i18n="auth.signin">Sign In</span></button>
+                <button class="auth-tab" data-tab="register"><span data-i18n="auth.register">Register</span></button>
             </div>
             <form id="auth-form" class="auth-form" autocomplete="off">
                 <div class="auth-field" id="auth-display-name-field" style="display:none">
-                    <label for="auth-display-name">Display Name</label>
+                    <label for="auth-display-name"><span data-i18n="auth.display_name">Display Name</span></label>
                     <input id="auth-display-name" type="text" maxlength="80" autocomplete="name" />
                 </div>
                 <div class="auth-field">
-                    <label for="auth-email">Email</label>
+                    <label for="auth-email"><span data-i18n="auth.email">Email</span></label>
                     <input id="auth-email" type="email" required autocomplete="email" />
                 </div>
                 <div class="auth-field">
-                    <label for="auth-password">Password</label>
+                    <label for="auth-password"><span data-i18n="auth.password">Password</span></label>
                     <input id="auth-password" type="password" required minlength="8" autocomplete="current-password" />
                 </div>
                 <div class="auth-error" id="auth-error"></div>
@@ -59,25 +59,69 @@
             <div class="app-brand">
                 <span class="brand-icon">🎬</span>
                 <span class="brand-name">AutoSu Studio</span>
-                <span class="brand-guest-pill hidden" id="guest-pill">👤 Guest</span>
+                <span class="brand-guest-pill hidden" id="guest-pill"><span data-i18n="guest.pill">👤 Guest</span></span>
             </div>
             <nav class="app-nav">
-                <a class="nav-link" data-route="dashboard" href="#/dashboard">📊 Dashboard</a>
-                <a class="nav-link" data-route="new" href="#/new">📤 New Job</a>
-                <a class="nav-link" data-route="jobs" href="#/jobs">📋 My Jobs</a>
-                <a class="nav-link" data-route="history" href="#/history">📜 History</a>
-                <a class="nav-link" data-route="normalize" href="#/normalize">🎚️ Normalize</a>
-                <a class="nav-link" data-route="settings" href="#/settings">⚙️ Settings</a>
-                <a class="nav-link" data-route="developer" href="#/developer">🧑‍💻 Developer</a>
+                <a class="nav-link" data-route="gallery" href="#/gallery"><span data-i18n="nav.gallery">🌟 Gallery</span></a>
+                <a class="nav-link" data-route="dashboard" href="#/dashboard"><span data-i18n="nav.dashboard">📊 Dashboard</span></a>
+                <a class="nav-link" data-route="new" href="#/new"><span data-i18n="nav.new">📤 New Job</span></a>
+                <a class="nav-link" data-route="jobs" href="#/jobs"><span data-i18n="nav.jobs">📋 My Jobs</span></a>
+                <a class="nav-link" data-route="history" href="#/history"><span data-i18n="history.title">📜 History</span></a>
+                <a class="nav-link" data-route="normalize" href="#/normalize"><span data-i18n="nav.normalize">🎚️ Normalize</span></a>
+                <a class="nav-link" data-route="settings" href="#/settings"><span data-i18n="settings.title">⚙️ Settings</span></a>
+                <a class="nav-link" data-route="developer" href="#/developer"><span data-i18n="developer.title">🧑‍💻 Developer</span></a>
             </nav>
             <div class="app-user">
                 <span id="user-email" class="user-email"></span>
+                <button id="btn-lang" class="btn-icon" data-i18n-title="lang.switch" title="🌐 TH/EN">🌐</button>
                 <button id="btn-theme" class="btn-icon" title="Toggle theme">🌓</button>
-                <button id="btn-logout" class="btn btn-ghost">Logout</button>
+                <button id="btn-logout" class="btn btn-ghost" data-i18n="auth.logout.label">Logout</button>
             </div>
         </header>
 
         <main class="app-main">
+            <!-- View: Public Gallery (no auth) -->
+            <section id="view-gallery" class="view hidden">
+                <div class="landing-hero">
+                    <h1 data-i18n="landing.hero.title">AutoSu Studio</h1>
+                    <p class="landing-tagline" data-i18n="landing.hero.tagline">AI Subtitles that pop. Automatically.</p>
+                    <p class="landing-desc" data-i18n="landing.hero.desc">Upload your video, pick a style, and get a burned-in subtitles file in minutes.</p>
+                    <div class="landing-cta">
+                        <button class="btn btn-primary btn-lg" id="landing-cta-primary" data-i18n="landing.hero.cta.primary">🚀 Start for Free</button>
+                        <a class="btn btn-ghost btn-lg" href="#/gallery" data-i18n="landing.hero.cta.secondary">See showcase →</a>
+                    </div>
+                </div>
+
+                <div class="landing-features">
+                    <div class="landing-feature">
+                        <div class="landing-feature-icon">🎨</div>
+                        <h3 data-i18n="landing.feature1.title">21 Subtitle Styles</h3>
+                        <p data-i18n="landing.feature1.desc">From vibrant yellow_pop to premium luxury_gold.</p>
+                    </div>
+                    <div class="landing-feature">
+                        <div class="landing-feature-icon">🤖</div>
+                        <h3 data-i18n="landing.feature2.title">Accurate AI Transcription</h3>
+                        <p data-i18n="landing.feature2.desc">Whisper + M3 spell-fix in multiple languages.</p>
+                    </div>
+                    <div class="landing-feature">
+                        <div class="landing-feature-icon">🔓</div>
+                        <h3 data-i18n="landing.feature3.title">No Signup Required</h3>
+                        <p data-i18n="landing.feature3.desc">Open and use immediately. Work shows in the public gallery.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title" data-i18n="landing.gallery.title">🌟 Latest Work</div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="gallery-grid" class="gallery-grid">
+                            <p class="form-hint" style="text-align:center; padding:1rem;" data-i18n="gallery.empty">No public jobs yet. Check back soon!</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- View: Dashboard (default landing for logged-in users) -->
             <section id="view-dashboard" class="view hidden">
                 <div class="view-header">
@@ -95,16 +139,16 @@
 
                 <!-- Quick actions -->
                 <div class="dash-actions">
-                    <a class="btn btn-primary" href="#/new">📤 New Subtitle Job</a>
-                    <a class="btn btn-ghost" href="#/normalize">🎚️ Normalize Video</a>
-                    <a class="btn btn-ghost" href="#/history">📜 Browse History</a>
+                    <a class="btn btn-primary" href="#/new"><span data-i18n="dashboard.cta.new">📤 New Subtitle Job</span></a>
+                    <a class="btn btn-ghost" href="#/normalize"><span data-i18n="dashboard.cta.normalize">🎚️ Normalize Video</span></a>
+                    <a class="btn btn-ghost" href="#/history"><span data-i18n="dashboard.cta.history">📜 Browse History</span></a>
                 </div>
 
                 <div class="dash-grid">
                     <!-- Recent activity -->
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="panel-title">🕐 Recent Activity</div>
+                            <div class="panel-title"><span data-i18n="dashboard.recent.title">🕐 Recent Activity</span></div>
                             <a class="btn btn-ghost btn-sm" href="#/jobs">View all →</a>
                         </div>
                         <div class="panel-body">
@@ -117,7 +161,7 @@
                     <!-- Most used template -->
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="panel-title">⭐ Your Most-Used Template</div>
+                            <div class="panel-title"><span data-i18n="dashboard.template.title">⭐ Your Most-Used Template</span></div>
                         </div>
                         <div class="panel-body" id="dash-template-card">
                             <p class="form-hint" style="text-align:center; padding:1rem;">—</p>
@@ -127,13 +171,13 @@
                     <!-- Activity windows (today/week/month) -->
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="panel-title">📅 Activity</div>
+                            <div class="panel-title"><span data-i18n="dashboard.windows.title">📅 Activity</span></div>
                         </div>
                         <div class="panel-body">
                             <div class="dash-windows">
-                                <div class="dash-window"><span class="dash-window-label">Today</span><span class="dash-window-value" id="kpi-today">—</span></div>
-                                <div class="dash-window"><span class="dash-window-label">Last 7 days</span><span class="dash-window-value" id="kpi-week">—</span></div>
-                                <div class="dash-window"><span class="dash-window-label">Last 30 days</span><span class="dash-window-value" id="kpi-month">—</span></div>
+                                <div class="dash-window"><span class="dash-window-label"><span data-i18n="dashboard.windows.today">Today</span></span><span class="dash-window-value" id="kpi-today">—</span></div>
+                                <div class="dash-window"><span class="dash-window-label"><span data-i18n="dashboard.windows.week">Last 7 days</span></span><span class="dash-window-value" id="kpi-week">—</span></div>
+                                <div class="dash-window"><span class="dash-window-label"><span data-i18n="dashboard.windows.month">Last 30 days</span></span><span class="dash-window-value" id="kpi-month">—</span></div>
                             </div>
                         </div>
                     </div>
@@ -143,7 +187,7 @@
                 <div id="dash-admin" class="dash-admin hidden">
                     <div class="panel">
                         <div class="panel-header">
-                            <div class="panel-title">🛡️ Admin Overview</div>
+                            <div class="panel-title"><span data-i18n="dashboard.admin.title">🛡️ Admin Overview</span></div>
                         </div>
                         <div class="panel-body">
                             <div class="dash-kpis">
@@ -151,7 +195,7 @@
                                 <div class="dash-kpi"><div class="dash-kpi-label">All jobs</div><div class="dash-kpi-value" id="admin-jobs">—</div></div>
                                 <div class="dash-kpi kpi-info"><div class="dash-kpi-label">Total output</div><div class="dash-kpi-value" id="admin-output">—</div></div>
                             </div>
-                            <h4 style="margin-top:1rem;">Top users by jobs</h4>
+                            <h4 style="margin-top:1rem;"><span data-i18n="dashboard.admin.top_users">Top users by jobs</span></h4>
                             <div id="admin-top-users" class="admin-top-users">
                                 <p class="form-hint">Loading…</p>
                             </div>
@@ -164,17 +208,17 @@
             <section id="view-new" class="view hidden">
                 <div class="view-header">
                     <h2>📤 New Subtitle Job</h2>
-                    <p class="view-sub">Upload → Pick a style → Get back a video with burned-in subtitles.</p>
+                    <p class="view-sub"><span data-i18n="newjob.hint">Upload → Pick a style → Get back a video with burned-in subtitles.</span></p>
                 </div>
 
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="panel-title">1. Upload Video</div>
+                        <div class="panel-title"><span data-i18n="newjob.step1">1. Upload Video</span></div>
                     </div>
                     <div class="panel-body">
                         <div id="dropzone" class="dropzone">
                             <div class="dropzone-icon">📁</div>
-                            <div class="dropzone-text">Drop one or more videos here, or click to select</div>
+                            <div class="dropzone-text"><span data-i18n="newjob.dz.text">Drop one or more videos here, or click to select</span></div>
                             <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm · max 500MB each · multi-file batch OK</div>
                             <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" multiple hidden />
                         </div>
@@ -184,14 +228,14 @@
 
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="panel-title">2. Subtitle Style</div>
+                        <div class="panel-title"><span data-i18n="newjob.step2">2. Subtitle Style</span></div>
                     </div>
                     <div class="panel-body">
                         <div class="template-picker" id="template-picker">
                             <!-- populated by JS -->
                         </div>
                         <details class="advanced-toggle">
-                            <summary>⚙️ Advanced settings</summary>
+                            <summary><span data-i18n="newjob.advanced">⚙️ Advanced settings</span></summary>
                             <div class="advanced-grid">
                                 <label>
                                     <span>Model</span>
@@ -243,7 +287,7 @@
                         <button id="btn-submit-job" class="btn btn-primary btn-lg" disabled>
                             ▶ Start Processing
                         </button>
-                        <p class="form-hint">Large models may take a few minutes on first run.</p>
+                        <p class="form-hint"><span data-i18n="newjob.start.hint">Large models may take a few minutes on first run.</span></p>
                     </div>
                 </div>
             </section>
@@ -283,8 +327,8 @@
                             <div id="jd-msg" class="job-progress-msg"></div>
                         </div>
                         <div class="job-actions">
-                            <button id="jd-download" class="btn btn-primary hidden">⬇ Download</button>
-                            <button id="jd-retry" class="btn btn-ghost hidden">🔁 Retry</button>
+                            <button id="jd-download" class="btn btn-primary hidden"><span data-i18n="job.download">⬇ Download</span></button>
+                            <button id="jd-retry" class="btn btn-ghost hidden"><span data-i18n="job.retry">🔁 Retry</span></button>
                             <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
                             <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
                         </div>
@@ -304,7 +348,7 @@
                         <div id="jd-reburn-row" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm);">
                             <span style="margin-right:0.5rem; font-size:0.85rem;">🔥 Re-burn with template:</span>
                             <select id="jd-reburn-template" style="min-width:160px;"></select>
-                            <button id="jd-reburn-btn" class="btn btn-primary btn-sm" style="margin-left:0.4rem;">Re-burn</button>
+                            <button id="jd-reburn-btn" class="btn btn-primary btn-sm" style="margin-left:0.4rem;"><span data-i18n="history.reburn">Re-burn</span></button>
                         </div>
                         <div id="jd-cues-list" class="cues-list">
                             <p class="form-hint" style="text-align:center; padding:1rem;">No cues (job hasn't transcribed yet, or no SRT file).</p>
@@ -389,7 +433,7 @@
                     <div class="panel-body">
                         <div id="norm-dropzone" class="dropzone">
                             <div class="dropzone-icon">📁</div>
-                            <div class="dropzone-text">Drop video here, or click to select</div>
+                            <div class="dropzone-text"><span data-i18n="newjob.dz.text">Drop video here, or click to select</span></div>
                             <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
                             <input type="file" id="norm-file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" hidden />
                         </div>
@@ -696,6 +740,7 @@
         <div id="toast-container" class="toast-container"></div>
     </div>
 
+    <script src="/static/i18n.js?v=20260803"></script>
     <script type="module" src="/static/app.js?v=20260803"></script>
 </body>
 </html>
