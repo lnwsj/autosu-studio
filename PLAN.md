@@ -372,10 +372,21 @@ returning 404. The fix is to put `proxy_set_header Upgrade $http_upgrade`
 `location /`. See `deploy/nginx/freesub.cutdee.com.ssl.conf` for
 reference.
 
-### Sprint 2 (next week) ← STARTING NOW
-4. Template preview (5s sample videos × 21)
-5. Compare before/after (job detail)
-6. Smart preflight (warn before queue)
+### Sprint 2 (next week) ← IN PROGRESS (commit b8242a0)
+4. ✅ Template preview (5s sample videos × 21) — `/api/subtitle/preview/{id}` with disk cache
+5. Compare before/after (job detail) — TODO
+6. Smart preflight (warn before queue) — TODO
+
+**Template preview UX:** Each of the 21 template cards now has a small
+"▶ Preview" button. Click → modal with autoplay video showing a 5s
+test-pattern demo with the chosen template applied. First call ~1s,
+cached calls <100ms. The user's current font color is honored.
+
+**Why a test pattern instead of real video?** A 5s `testsrc2` clip
+(colorful moving test pattern from ffmpeg's lavfi) gives users a
+neutral but interesting background that shows the template clearly,
+without requiring a real video clip. Stored at `data/preview/demo.mp4`
+(1.2MB).
 
 ### Sprint 3
 7. Subtitle Wizard (7-step flow)
