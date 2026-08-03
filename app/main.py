@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .config import settings
+from .config import DATA_DIR, settings
 from .db import init_schema
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
@@ -29,6 +29,7 @@ from .routers import gallery as gallery_router
 from .routers import health as health_router
 from .routers import jobs as jobs_router
 from .routers import normalize as normalize_router
+from .routers import preview as preview_router
 from .routers import uploads as uploads_router
 from .routers import ws as ws_router
 from .workers.job_worker import JobWorker, recover_stale_jobs
@@ -149,6 +150,7 @@ app.include_router(normalize_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(ws_router.router)
 app.include_router(gallery_router.router)
+app.include_router(preview_router.router)
 
 
 # ---------------------------------------------------------------------------
@@ -170,3 +172,8 @@ def root_index() -> FileResponse:
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Preview static — generated template preview MP4s (cached forever)
+PREVIEW_DIR = DATA_DIR / "preview"
+PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/preview", StaticFiles(directory=str(PREVIEW_DIR)), name="preview")

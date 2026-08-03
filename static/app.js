@@ -591,13 +591,23 @@ const NewJobPage = {
         <div class="template-sample sample-${t.sample_class}">Aa</div>
         <div class="template-name">${escapeHtml(t.name)}</div>
         <div class="template-id">${escapeHtml(t.id)}</div>
+        <button class="btn btn-ghost btn-tiny btn-preview-tpl" data-id="${escapeHtml(t.id)}" type="button" title="Watch 5-second preview" data-i18n-title="newjob.preview">▶ Preview</button>
       `;
       card.title = t.description;
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (ev) => {
+        if (ev.target.closest('.btn-preview-tpl')) return; // preview button handles its own click
         Store.selectedTemplate = t.id;
         $$('.template-card', grid).forEach((c) => c.classList.toggle('selected', c.dataset.id === t.id));
         NewJobPage.refreshSubmit();
       });
+      // Preview button — open modal
+      const previewBtn = card.querySelector('.btn-preview-tpl');
+      if (previewBtn) {
+        previewBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openTemplatePreview(t.id, t.name);
+        });
+      }
       grid.appendChild(card);
     }
   },
@@ -2154,3 +2164,82 @@ async function main() {
 }
 
 document.addEventListener('DOMContentLoaded', main);
+
+// ---------------------------------------------------------------------------
+// TEMPLATE PREVIEW MODAL — Sprint 2 feature
+// ---------------------------------------------------------------------------
+let _previewModalEl = null;
+
+function ensurePreviewModal() {
+  if (_previewModalEl) return _previewModalEl;
+  const div = document.createElement('div');
+  div.id = 'tpl-preview-modal';
+  div.className = 'modal-backdrop hidden';
+  div.innerHTML = `
+    <div class="modal-box tpl-preview-box">
+      <div class="modal-header">
+        <h3 id="tpl-preview-title">Template Preview</h3>
+        <button class="btn btn-ghost btn-close-preview" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="tpl-preview-body">
+        <div class="tpl-preview-loading">Loading preview…</div>
+      </div>
+      <div class="modal-footer">
+        <span class="tpl-preview-meta" id="tpl-preview-meta"></span>
+        <button class="btn btn-ghost btn-close-preview" type="button" data-i18n="common.close">Close</button>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+  // Close handlers
+  div.addEventListener('click', (e) => {
+    if (e.target === div || e.target.classList.contains('btn-close-preview')) {
+      closeTemplatePreview();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !div.classList.contains('hidden')) closeTemplatePreview();
+  });
+  _previewModalEl = div;
+  return div;
+}
+
+function openTemplatePreview(templateId, templateName) {
+  const modal = ensurePreviewModal();
+  const body = modal.querySelector('#tpl-preview-body');
+  const title = modal.querySelector('#tpl-preview-title');
+  const meta = modal.querySelector('#tpl-preview-meta');
+  title.textContent = `▶ ${templateName} — Preview`;
+  body.innerHTML = '<div class="tpl-preview-loading">⏳ Rendering 5s preview…</div>';
+  meta.textContent = '';
+  modal.classList.remove('hidden');
+  // Use the current font color if available
+  const fontColor = $('#opt-font-color')?.value || null;
+  const url = new URL('/api/subtitle/preview/' + encodeURIComponent(templateId), location.origin);
+  if (fontColor) url.searchParams.set('font_color', fontColor);
+  fetch(url, { headers: { Authorization: `Bearer ${Store.accessToken}` } })
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.detail) throw new Error(data.detail);
+      const fullUrl = data.url.startsWith('http') ? data.url : location.origin + data.url;
+      body.innerHTML = `
+        <video class="tpl-preview-video" controls autoplay loop muted playsinline>
+          <source src="${escapeHtml(fullUrl)}" type="video/mp4" />
+        </video>
+        <p class="tpl-preview-note">Sample: 5s test pattern with "${escapeHtml(templateName)}" template applied</p>
+      `;
+      meta.textContent = `${(data.size_bytes/1024).toFixed(0)} KB · ${data.cached ? 'cached' : 'first render: ' + data.render_ms + 'ms'}`;
+    })
+    .catch((err) => {
+      body.innerHTML = `<div class="tpl-preview-error">❌ ${escapeHtml(err.message || String(err))}</div>`;
+    });
+}
+
+function closeTemplatePreview() {
+  if (!_previewModalEl) return;
+  _previewModalEl.classList.add('hidden');
+  const body = _previewModalEl.querySelector('#tpl-preview-body');
+  if (body) body.innerHTML = '<div class="tpl-preview-loading">Loading preview…</div>';
+  // Stop any playing video
+  const v = _previewModalEl.querySelector('video');
+  if (v) v.pause();
+}

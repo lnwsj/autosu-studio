@@ -1,6 +1,6 @@
 # AutoSu Studio — Master Plan v1.0
 
-> **Created:** 2026-08-04 · **Status:** Draft · **Owner:** Mavis
+> **Created:** 2026-08-04 · **Updated:** 2026-08-04 · **Status:** Active
 > **Scope:** UI/UX + Backend architecture overhaul to make AutoSu Studio
 > production-grade, faster, smarter, and more delightful than the current v0.4.
 
@@ -357,12 +357,22 @@ Existing "New Job" page becomes a "Quick mode" (1-step for power users).
 
 ## 5. Recommended Sprint Plan
 
-### Sprint 1 (this week)
-1. Real-time progress (WebSocket)
-2. Drag-and-drop upload
-3. Cancel + Retry buttons that work
+### Sprint 1 (this week) ✅ DONE (commit 87de95f + fix 05e3dca)
+1. ✅ Real-time progress (WebSocket) — incl. nginx WS proxy fix
+2. ✅ Drag-and-drop multi-file upload (queue with per-file progress)
+3. ✅ Cancel + Retry buttons that work
 
-### Sprint 2 (next week)
+**WebSocket nginx gotcha (saved in memory!):**
+A separate `location ~ ^/(api/)?ws/` block matched the WS URL but
+*stripped the upgrade*. uvicorn was logging the request as
+`"GET /ws/jobs/{id}"` instead of `"WebSocket /ws/jobs/{id}"` and
+returning 404. The fix is to put `proxy_set_header Upgrade $http_upgrade`
++ `proxy_set_header Connection $connection_upgrade` (where
+`$connection_upgrade` comes from a `map` directive) inside the catch-all
+`location /`. See `deploy/nginx/freesub.cutdee.com.ssl.conf` for
+reference.
+
+### Sprint 2 (next week) ← STARTING NOW
 4. Template preview (5s sample videos × 21)
 5. Compare before/after (job detail)
 6. Smart preflight (warn before queue)
