@@ -44,6 +44,21 @@ def login(payload: UserLogin) -> TokenPair:
     return TokenPair(**result)
 
 
+@router.post("/guest", response_model=TokenPair)
+def guest_login() -> TokenPair:
+    """Instantly create (or reuse) a guest account — no email/password needed.
+
+    Returns the same TokenPair as login. Client should store the access_token
+    just like a normal session. The user has role='guest' in the database and
+    is fully functional (can create jobs, list them, etc.).
+    """
+    try:
+        result = auth_service.guest_or_existing()
+    except AuthError as e:
+        raise _raise_auth_error(e)
+    return TokenPair(**result)
+
+
 @router.post("/refresh", response_model=AccessTokenResponse)
 def refresh(payload: RefreshRequest) -> AccessTokenResponse:
     try:

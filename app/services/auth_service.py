@@ -112,6 +112,59 @@ def register(payload: UserCreate) -> dict:
     }
 
 
+def create_guest_user() -> dict:
+    """Create an anonymous guest user. Returns TokenPair dict.
+
+    Guest user:
+      - email: guest_<short_uuid>@anonymous.local
+      - password: random 32-byte secret (kept in DB, no plaintext)
+      - display_name: "Guest <short_id>"
+      - role: 'guest' (admin can identify in DB)
+      - plan: 'free' (no limits beyond normal free)
+    """
+    import secrets as _secrets
+    short_id = _secrets.token_hex(4)  # 8 hex chars
+    email = f"guest_{short_id}@anonymous.local"
+    display_name = f"Guest {short_id[:4].upper()}"
+    random_pw = _secrets.token_urlsafe(32)
+    pwd_hash = hash_password(random_pw)
+    now = _utc_now()
+    with transaction() as conn:
+        cur = conn.execute(
+            "INSERT INTO users (email, password_hash, display_name, role, plan, status, created_at, updated_at) "
+            "VALUES (?, ?, ?, 'guest', 'free', 'active', ?, ?)",
+            (email.lower(), pwd_hash, display_name, now, now),
+        )
+        user_id = int(cur.lastrowid)
+    user = _user_by_id(user_id)
+    if not user:
+        raise AuthError("guest_creation_failed", 500)
+    tokens = _issue_token_pair(user)
+    return {
+        "user": _row_to_public(user).model_dump(),
+        **tokens,
+    }
+
+
+def guest_or_existing() -> dict:
+    """Idempotent guest: if `DEFAULT_GUEST_EMAIL` exists, log in as them;
+    else create. This makes /api/auth/guest stable across the session.
+    """
+    from ..config import settings as _settings
+    email = (getattr(_settings, "default_guest_email", "") or "").lower()
+    if not email:
+        return create_guest_user()
+    existing = _user_by_email(email)
+    if existing:
+        # Re-issue tokens (no password check; guest email is server-controlled)
+        tokens = _issue_token_pair(existing)
+        return {
+            "user": _row_to_public(existing).model_dump(),
+            **tokens,
+        }
+    return create_guest_user()
+
+
 def login(email: str, password: str) -> dict:
     """Verify credentials. Returns TokenPair dict on success."""
     user = _user_by_email(email)

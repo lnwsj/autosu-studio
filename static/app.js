@@ -160,8 +160,9 @@ const Auth = {
     return data;
   },
   async logout() {
+    const wasGuest = Store.user?.role === 'guest' || (Store.user?.email || '').includes('@anonymous.local');
     try {
-      if (Store.refreshToken) {
+      if (Store.refreshToken && !wasGuest) {
         await api('POST', '/api/auth/logout', { refresh_token: Store.refreshToken }, { noAuth: true });
       }
     } catch {}
@@ -169,6 +170,17 @@ const Auth = {
     Store.accessToken = null;
     Store.refreshToken = null;
     localStorage.removeItem(LS_KEY);
+    if (wasGuest) {
+      // For guest, signing out = creating a fresh guest (no real "logout")
+      try {
+        const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
+        Auth.setSession(data);
+        await afterLogin();
+        return;
+      } catch (err) {
+        console.warn('re-guest failed:', err);
+      }
+    }
     showAuthScreen();
   },
   async refreshMe() {
@@ -279,6 +291,19 @@ function showApp() {
   $('#app-shell').classList.remove('hidden');
   $('#app-loading').classList.add('hidden');
   $('#user-email').textContent = Store.user?.email || '';
+  // Show guest pill if user is anonymous
+  const pill = $('#guest-pill');
+  if (pill) {
+    const isGuest = (Store.user?.email || '').includes('@anonymous.local') || Store.user?.role === 'guest';
+    pill.classList.toggle('hidden', !isGuest);
+  }
+  // Hide Logout button for guest (they can just keep using the site)
+  const logoutBtn = $('#btn-logout');
+  if (logoutBtn && Store.user?.role === 'guest') {
+    logoutBtn.textContent = '🚪 Sign up';
+  } else if (logoutBtn) {
+    logoutBtn.textContent = 'Logout';
+  }
   Router.go();
 }
 
@@ -293,6 +318,25 @@ function setupAuthScreen() {
     $('#auth-form').reset();
   };
   $$('.auth-tab').forEach((t) => t.addEventListener('click', () => setMode(t.dataset.tab)));
+  // Guest button: instant anon access
+  const guestBtn = $('#auth-guest');
+  if (guestBtn) {
+    guestBtn.addEventListener('click', async () => {
+      guestBtn.disabled = true;
+      guestBtn.textContent = '⏳ Creating…';
+      $('#auth-error').textContent = '';
+      try {
+        const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
+        Auth.setSession(data);
+        toast('Welcome, guest! Your jobs are saved.', 'success');
+        await afterLogin();
+      } catch (err) {
+        $('#auth-error').textContent = err.message || 'Guest login failed';
+        guestBtn.disabled = false;
+        guestBtn.textContent = '🚀 Continue as Guest — no signup';
+      }
+    });
+  }
   $('#auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('#auth-email').value.trim();
@@ -1776,7 +1820,15 @@ async function main() {
   if (Store.accessToken && Store.user) {
     await afterLogin();
   } else {
-    showAuthScreen();
+    // Auto-guest on first visit (no signup needed)
+    try {
+      const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
+      Auth.setSession(data);
+      await afterLogin();
+    } catch (err) {
+      console.warn('Auto-guest failed; showing login screen:', err);
+      showAuthScreen();
+    }
   }
 }
 

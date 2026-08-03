@@ -43,6 +43,10 @@
                 <div class="auth-error" id="auth-error"></div>
                 <button type="submit" class="btn btn-primary btn-lg" id="auth-submit">Sign In</button>
             </form>
+            <div class="auth-divider"><span>or</span></div>
+            <button type="button" class="btn btn-ghost btn-lg btn-block" id="auth-guest">
+                🚀 Continue as Guest — no signup
+            </button>
             <p class="auth-footer">
                 By continuing you agree to our terms. Built for creators. ❤️
             </p>
@@ -55,6 +59,7 @@
             <div class="app-brand">
                 <span class="brand-icon">🎬</span>
                 <span class="brand-name">AutoSu Studio</span>
+                <span class="brand-guest-pill hidden" id="guest-pill">👤 Guest</span>
             </div>
             <nav class="app-nav">
                 <a class="nav-link" data-route="dashboard" href="#/dashboard">📊 Dashboard</a>
