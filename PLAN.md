@@ -372,15 +372,24 @@ returning 404. The fix is to put `proxy_set_header Upgrade $http_upgrade`
 `location /`. See `deploy/nginx/freesub.cutdee.com.ssl.conf` for
 reference.
 
-### Sprint 2 (next week) ← IN PROGRESS (commit b8242a0)
+### Sprint 2 (next week) ← IN PROGRESS (commits b8242a0, df374f3, f41ba32)
 4. ✅ Template preview (5s sample videos × 21) — `/api/subtitle/preview/{id}` with disk cache
-5. Compare before/after (job detail) — TODO
-6. Smart preflight (warn before queue) — TODO
+5. ✅ Compare before/after (job detail) — split-screen player with sync playback
+6. ✅ Smart preflight (warn before queue) — `/api/preflight` + `/api/preflight/warn`
 
 **Template preview UX:** Each of the 21 template cards now has a small
 "▶ Preview" button. Click → modal with autoplay video showing a 5s
 test-pattern demo with the chosen template applied. First call ~1s,
 cached calls <100ms. The user's current font color is honored.
+
+**Compare before/after UX:** New "Compare Before / After" panel on the
+job detail page. Side-by-side or stacked layout, "Play Both" button
+syncs playback, scrubbing on one updates the other. 3 layout options.
+
+**Smart preflight UX:** When user picks a file, model, or toggles
+spellfix, a preflight panel shows ETA + VRAM status + warnings. Hard
+errors (e.g. large model + only 3.9GB VRAM free) block the submit
+button. Soft warnings show in yellow. "All clear" is a green check.
 
 **Why a test pattern instead of real video?** A 5s `testsrc2` clip
 (colorful moving test pattern from ffmpeg's lavfi) gives users a
