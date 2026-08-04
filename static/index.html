@@ -208,12 +208,51 @@
             <section id="view-new" class="view hidden">
                 <div class="view-header">
                     <h2>📤 New Subtitle Job</h2>
-                    <p class="view-sub"><span data-i18n="newjob.hint">Upload → Pick a style → Get back a video with burned-in subtitles.</span></p>
+                    <p class="view-sub"><span data-i18n="newjob.hint">Upload → AI suggests → Pick style → Configure → Submit. 7 steps, takes ~30 seconds.</span></p>
                 </div>
 
-                <div class="panel">
+                <!-- Wizard progress stepper -->
+                <div class="wizard-stepper" id="wizard-stepper">
+                    <button class="wizard-step active" data-step="1" type="button" title="Upload">
+                        <span class="wizard-num">1</span>
+                        <span class="wizard-label">Upload</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="2" type="button" title="AI Analysis" disabled>
+                        <span class="wizard-num">2</span>
+                        <span class="wizard-label">AI Analysis</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="3" type="button" title="Pick Style" disabled>
+                        <span class="wizard-num">3</span>
+                        <span class="wizard-label">Style</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="4" type="button" title="Subtitle Text" disabled>
+                        <span class="wizard-num">4</span>
+                        <span class="wizard-label">Text</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="5" type="button" title="Model" disabled>
+                        <span class="wizard-num">5</span>
+                        <span class="wizard-label">Model</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="6" type="button" title="Preflight" disabled>
+                        <span class="wizard-num">6</span>
+                        <span class="wizard-label">Preflight</span>
+                    </button>
+                    <span class="wizard-arrow">→</span>
+                    <button class="wizard-step" data-step="7" type="button" title="Submit" disabled>
+                        <span class="wizard-num">7</span>
+                        <span class="wizard-label">Submit</span>
+                    </button>
+                </div>
+
+                <!-- Step 1: Upload -->
+                <div class="panel" data-wizard-panel="1">
                     <div class="panel-header">
-                        <div class="panel-title"><span data-i18n="newjob.step1">1. Upload Video</span></div>
+                        <div class="panel-title"><span class="wizard-badge">1</span> <span data-i18n="newjob.step1">Upload Video</span></div>
                     </div>
                     <div class="panel-body">
                         <div id="dropzone" class="dropzone">
@@ -223,22 +262,21 @@
                             <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" multiple hidden />
                         </div>
                         <div id="upload-queue" class="upload-queue"></div>
+                        <div class="wizard-nav">
+                            <span class="wizard-hint" id="wizard-hint-1">Add a video to continue</span>
+                            <button class="btn btn-primary wizard-next" data-from="1" type="button" disabled>Next: AI Analysis →</button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="panel">
+                <!-- Step 2: AI Analysis -->
+                <div class="panel" data-wizard-panel="2" style="display:none;">
                     <div class="panel-header">
-                        <div class="panel-title"><span data-i18n="newjob.step2">2. Subtitle Style</span></div>
+                        <div class="panel-title"><span class="wizard-badge">2</span> 🤖 AI Analysis</div>
                     </div>
                     <div class="panel-body">
-                        <div id="preflight-panel" class="preflight-panel hidden">
-                            <div class="preflight-summary">
-                                <span class="preflight-eta" id="preflight-eta">⏱ Estimating…</span>
-                                <span class="preflight-system" id="preflight-system"></span>
-                            </div>
-                            <div class="preflight-warnings" id="preflight-warnings"></div>
-                        </div>
-                        <div id="ai-suggest-panel" class="ai-suggest-panel hidden">
+                        <p class="form-hint" style="margin-top:0;">M3 analyzes your video metadata to recommend templates that fit your content best.</p>
+                        <div id="ai-suggest-panel" class="ai-suggest-panel">
                             <div class="ai-suggest-header">
                                 <span class="ai-suggest-title">🤖 AI Suggestions</span>
                                 <span class="ai-suggest-source" id="ai-suggest-source"></span>
@@ -247,62 +285,175 @@
                                 <!-- populated by JS -->
                             </div>
                         </div>
-                        <div class="template-picker" id="template-picker">
-                            <!-- populated by JS -->
+                        <div class="wizard-nav">
+                            <button class="btn btn-ghost wizard-prev" data-from="2" type="button">← Back</button>
+                            <button class="btn btn-primary wizard-next" data-from="2" type="button">Next: Pick Style →</button>
                         </div>
-                        <details class="advanced-toggle">
-                            <summary><span data-i18n="newjob.advanced">⚙️ Advanced settings</span></summary>
-                            <div class="advanced-grid">
-                                <label>
-                                    <span>Model</span>
-                                    <select id="opt-model">
-                                        <option value="tiny">tiny (fastest)</option>
-                                        <option value="base">base</option>
-                                        <option value="small">small</option>
-                                        <option value="medium">medium</option>
-                                        <option value="large" selected>large (most accurate)</option>
-                                    </select>
-                                </label>
-                                <label>
-                                    <span>Language</span>
-                                    <select id="opt-language">
-                                        <option value="th" selected>Thai</option>
-                                        <option value="en">English</option>
-                                        <option value="zh">Chinese</option>
-                                        <option value="ja">Japanese</option>
-                                        <option value="auto">Auto-detect</option>
-                                    </select>
-                                </label>
-                                <label>
-                                    <span>Position</span>
-                                    <select id="opt-position">
-                                        <option value="top">Top</option>
-                                        <option value="middle" selected>Middle</option>
-                                        <option value="bottom">Bottom</option>
-                                    </select>
-                                </label>
-                                <label>
-                                    <span>Max words/line</span>
-                                    <input id="opt-words" type="number" min="1" max="10" value="3" />
-                                </label>
-                                <label>
-                                    <span>Font color</span>
-                                    <input id="opt-font-color" type="color" value="#FFE84D" />
-                                </label>
-                                <label>
-                                    <span>AI spellfix (M2.7)</span>
-                                    <input id="opt-spellfix" type="checkbox" checked />
-                                </label>
-                            </div>
-                        </details>
                     </div>
                 </div>
 
-                <div class="panel">
+                <!-- Step 3: Pick Style (template picker) -->
+                <div class="panel" data-wizard-panel="3" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title"><span class="wizard-badge">3</span> Pick Subtitle Style</div>
+                    </div>
                     <div class="panel-body">
-                        <button id="btn-submit-job" class="btn btn-primary btn-lg" disabled>
-                            ▶ Start Processing
-                        </button>
+                        <p class="form-hint" style="margin-top:0;">Click a template to select. Click <strong>Preview</strong> to see a 5s sample.</p>
+                        <div class="template-picker" id="template-picker">
+                            <!-- populated by JS -->
+                        </div>
+                        <div class="wizard-nav">
+                            <button class="btn btn-ghost wizard-prev" data-from="3" type="button">← Back</button>
+                            <button class="btn btn-primary wizard-next" data-from="3" type="button">Next: Text Settings →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Text Settings -->
+                <div class="panel" data-wizard-panel="4" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title"><span class="wizard-badge">4</span> Subtitle Text</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="advanced-grid">
+                            <label>
+                                <span>Language</span>
+                                <select id="opt-language">
+                                    <option value="th" selected>Thai (ภาษาไทย)</option>
+                                    <option value="en">English</option>
+                                    <option value="zh">Chinese (中文)</option>
+                                    <option value="ja">Japanese (日本語)</option>
+                                    <option value="auto">Auto-detect</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Position</span>
+                                <select id="opt-position">
+                                    <option value="top">Top</option>
+                                    <option value="middle" selected>Middle</option>
+                                    <option value="bottom">Bottom</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Max words/line</span>
+                                <input id="opt-words" type="number" min="1" max="10" value="3" />
+                            </label>
+                            <label>
+                                <span>Font color</span>
+                                <input id="opt-font-color" type="color" value="#FFE84D" />
+                            </label>
+                        </div>
+                        <div class="wizard-nav">
+                            <button class="btn btn-ghost wizard-prev" data-from="4" type="button">← Back</button>
+                            <button class="btn btn-primary wizard-next" data-from="4" type="button">Next: Model →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Model -->
+                <div class="panel" data-wizard-panel="5" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title"><span class="wizard-badge">5</span> Whisper Model</div>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint" style="margin-top:0;">Larger = more accurate, but slower + needs more VRAM. Preflight will warn you.</p>
+                        <div class="model-grid">
+                            <label class="model-card">
+                                <input type="radio" name="opt-model-radio" value="tiny" />
+                                <div class="model-card-body">
+                                    <div class="model-name">⚡ tiny</div>
+                                    <div class="model-meta">~400MB VRAM · 32x realtime</div>
+                                    <div class="model-desc">Quick drafts, test only</div>
+                                </div>
+                            </label>
+                            <label class="model-card">
+                                <input type="radio" name="opt-model-radio" value="base" />
+                                <div class="model-card-body">
+                                    <div class="model-name">🔵 base</div>
+                                    <div class="model-meta">~800MB VRAM · 16x realtime</div>
+                                    <div class="model-desc">Casual content</div>
+                                </div>
+                            </label>
+                            <label class="model-card">
+                                <input type="radio" name="opt-model-radio" value="small" />
+                                <div class="model-card-body">
+                                    <div class="model-name">🟢 small</div>
+                                    <div class="model-meta">~1.5GB VRAM · 6x realtime</div>
+                                    <div class="model-desc">Recommended for most</div>
+                                </div>
+                            </label>
+                            <label class="model-card">
+                                <input type="radio" name="opt-model-radio" value="medium" />
+                                <div class="model-card-body">
+                                    <div class="model-name">🟡 medium</div>
+                                    <div class="model-meta">~3GB VRAM · 2x realtime</div>
+                                    <div class="model-desc">Better accuracy</div>
+                                </div>
+                            </label>
+                            <label class="model-card">
+                                <input type="radio" name="opt-model-radio" value="large" checked />
+                                <div class="model-card-body">
+                                    <div class="model-name">🔴 large</div>
+                                    <div class="model-meta">~4.5GB VRAM · 1x realtime</div>
+                                    <div class="model-desc">Best accuracy</div>
+                                </div>
+                            </label>
+                        </div>
+                        <!-- Keep original select for backend compat -->
+                        <select id="opt-model" style="display:none;">
+                            <option value="tiny">tiny</option>
+                            <option value="base">base</option>
+                            <option value="small">small</option>
+                            <option value="medium">medium</option>
+                            <option value="large" selected>large</option>
+                        </select>
+                        <label class="spellfix-toggle" style="margin-top:1rem;">
+                            <input id="opt-spellfix" type="checkbox" checked />
+                            <span>AI spellfix (M3) — fixes common ASR errors</span>
+                        </label>
+                        <div class="wizard-nav">
+                            <button class="btn btn-ghost wizard-prev" data-from="5" type="button">← Back</button>
+                            <button class="btn btn-primary wizard-next" data-from="5" type="button">Next: Preflight →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 6: Preflight -->
+                <div class="panel" data-wizard-panel="6" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title"><span class="wizard-badge">6</span> 🔍 Preflight Check</div>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint" style="margin-top:0;">Checking your config against current system resources (VRAM, disk, model size).</p>
+                        <div id="preflight-panel" class="preflight-panel">
+                            <div class="preflight-summary">
+                                <span class="preflight-eta" id="preflight-eta">⏱ Estimating…</span>
+                                <span class="preflight-system" id="preflight-system"></span>
+                            </div>
+                            <div class="preflight-warnings" id="preflight-warnings"></div>
+                        </div>
+                        <div class="wizard-nav">
+                            <button class="btn btn-ghost wizard-prev" data-from="6" type="button">← Back</button>
+                            <button class="btn btn-primary wizard-next" data-from="6" type="button">Next: Submit →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 7: Submit -->
+                <div class="panel" data-wizard-panel="7" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title"><span class="wizard-badge">7</span> 🚀 Submit Job</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="submit-summary" id="wizard-summary">
+                            <!-- populated by JS -->
+                        </div>
+                        <div class="wizard-nav wizard-nav-final">
+                            <button class="btn btn-ghost wizard-prev" data-from="7" type="button">← Back</button>
+                            <button id="btn-submit-job" class="btn btn-primary btn-lg" disabled>
+                                ▶ Start Processing
+                            </button>
+                        </div>
                         <p class="form-hint"><span data-i18n="newjob.start.hint">Large models may take a few minutes on first run.</span></p>
                     </div>
                 </div>
