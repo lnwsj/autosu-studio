@@ -440,6 +440,7 @@ const NewJobPage = {
     NewJobPage.renderQueue();
     NewJobPage.refreshSubmit();
     NewJobPage.checkPreflight();
+    NewJobPage.checkAiSuggest();
     // Auto-start upload of just-added item if it's the first (UX: drop → uploads)
     if (NewJobPage.queue.length === 1 && item.status === 'pending') {
       NewJobPage.startUpload(0);
@@ -561,6 +562,78 @@ const NewJobPage = {
     if (ok) NewJobPage.checkPreflight();
   },
   preflight: { last: null, hasError: false },
+  aiSuggest: { last: null, loading: false, lastKey: '' },
+  async checkAiSuggest() {
+    // Use the first pending file
+    const target = NewJobPage.queue.find((q) => q.status === 'pending' || q.status === 'done');
+    if (!target || !target.file) {
+      $('#ai-suggest-panel').classList.add('hidden');
+      return;
+    }
+    const key = `${target.file.name}|${target.file.size}`;
+    if (NewJobPage.aiSuggest.lastKey === key && NewJobPage.aiSuggest.last) {
+      NewJobPage.renderAiSuggest(NewJobPage.aiSuggest.last);
+      return;
+    }
+    const panel = $('#ai-suggest-panel');
+    const grid = $('#ai-suggest-grid');
+    const source = $('#ai-suggest-source');
+    panel.classList.remove('hidden');
+    grid.innerHTML = '<div class="ai-suggest-loading">⏳ Asking AI for suggestions…</div>';
+    source.textContent = '';
+    NewJobPage.aiSuggest.loading = true;
+    try {
+      const r = await api('POST', '/api/autosu/suggest-templates', {
+        filename: target.file.name,
+        file_size_bytes: target.file.size,
+        duration_sec: 0,  // unknown until probe
+        language: $('#opt-language')?.value || 'auto',
+      });
+      NewJobPage.aiSuggest.last = r;
+      NewJobPage.aiSuggest.lastKey = key;
+      NewJobPage.renderAiSuggest(r);
+    } catch (err) {
+      console.warn('AI suggest failed:', err);
+      grid.innerHTML = '<div class="ai-suggest-error">❌ ' + escapeHtml(err.message) + '</div>';
+    } finally {
+      NewJobPage.aiSuggest.loading = false;
+    }
+  },
+  renderAiSuggest(r) {
+    const panel = $('#ai-suggest-panel');
+    const grid = $('#ai-suggest-grid');
+    const source = $('#ai-suggest-source');
+    panel.classList.remove('hidden');
+    source.textContent = r.source === 'ai' ? '✨ AI-powered (M3)' : '🧠 Smart fallback';
+    grid.innerHTML = '';
+    for (const s of r.suggestions || []) {
+      const card = document.createElement('div');
+      card.className = 'ai-suggest-card';
+      card.dataset.id = s.template_id;
+      card.innerHTML = `
+        <div class="ai-suggest-sample sample-${escapeHtml(s.sample_class)}">Aa</div>
+        <div class="ai-suggest-name">${escapeHtml(s.name)}</div>
+        <div class="ai-suggest-reason">${escapeHtml(s.reason)}</div>
+        <button class="btn btn-primary btn-sm ai-suggest-apply" data-id="${escapeHtml(s.template_id)}" type="button">Use this</button>
+      `;
+      grid.appendChild(card);
+    }
+    // Bind apply buttons
+    grid.querySelectorAll('.ai-suggest-apply').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const tid = btn.dataset.id;
+        Store.selectedTemplate = tid;
+        // Update picker UI
+        $$('.template-card').forEach((c) => c.classList.toggle('selected', c.dataset.id === tid));
+        // Highlight this card briefly
+        grid.querySelectorAll('.ai-suggest-card').forEach((c) => c.classList.remove('applied'));
+        card.classList.add('applied');
+        toast(`✨ Applied: ${tid}`, 'success');
+        NewJobPage.refreshSubmit();
+      });
+    });
+  },
   async checkPreflight() {
     // Pick the first pending file in queue
     const target = NewJobPage.queue.find((q) => q.status === 'pending' || q.status === 'done');
