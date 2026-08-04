@@ -334,6 +334,35 @@
                         </div>
                     </div>
                 </div>
+                <div class="panel" id="jd-compare-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title">🔍 Compare Before / After</div>
+                        <div style="display:flex; gap:0.4rem; align-items:center;">
+                            <div class="compare-layout-picker">
+                                <button class="btn btn-ghost btn-sm cmp-layout-btn active" data-layout="side" title="Side by side">⫼</button>
+                                <button class="btn btn-ghost btn-sm cmp-layout-btn" data-layout="stack" title="Top / Bottom">⫶</button>
+                                <button class="btn btn-ghost btn-sm cmp-layout-btn" data-layout="diff" title="Overlay">⨂</button>
+                            </div>
+                            <button id="jd-compare-play" class="btn btn-primary btn-sm">▶ Play Both</button>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="jd-compare-view" class="cmp-view cmp-side">
+                            <div class="cmp-pane">
+                                <div class="cmp-label">Before (original)</div>
+                                <video id="jd-compare-before" class="cmp-video" controls playsinline preload="metadata"></video>
+                            </div>
+                            <div class="cmp-pane">
+                                <div class="cmp-label">After (with subtitles)</div>
+                                <video id="jd-compare-after" class="cmp-video" controls playsinline preload="metadata"></video>
+                            </div>
+                        </div>
+                        <p class="form-hint" style="text-align:center; margin-top:0.5rem;" id="jd-compare-hint">
+                            Click <strong>▶ Play Both</strong> to sync playback. The blue dot in the timeline shows the playhead.
+                        </p>
+                    </div>
+                </div>
+
                 <div class="panel" id="jd-cues-panel" style="display:none;">
                     <div class="panel-header">
                         <div class="panel-title">📝 Cues (subtitle lines)</div>

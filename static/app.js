@@ -127,8 +127,9 @@ const Auth = {
       if (raw) {
         const data = JSON.parse(raw);
         Store.user = data.user || null;
-        Store.accessToken = data.accessToken || null;
-        Store.refreshToken = data.refreshToken || null;
+        // Support both naming conventions (API returns access_token, some legacy uses accessToken)
+        Store.accessToken = data.access_token || data.accessToken || null;
+        Store.refreshToken = data.refresh_token || data.refreshToken || null;
       }
     } catch {}
   },
@@ -812,6 +813,8 @@ const JobDetail = {
       const isDone = j.status === 'done' && (j.mode === 'autosu_only' || j.mode === 'autosu');
       await JobDetail.loadCues(isDone);
       await JobDetail.loadTemplates(isDone);
+      // Compare before/after (only for done jobs with both input + output)
+      JobDetail.loadCompare(j);
       // Events
       const ev = await api('GET', `/api/jobs/${id}/events?limit=300`);
       const box = $('#jd-events');
@@ -941,6 +944,86 @@ const JobDetail = {
       const blob = await r.blob();
       triggerDownload(blob, `${JobDetail.currentJobId.slice(0, 8)}.vtt`);
     } catch (e) { toast('VTT download failed: ' + e.message, 'error'); }
+  },
+  compareLayout: 'side',
+  comparePlaying: false,
+  compareBinding: false,
+  async loadCompare(j) {
+    const panel = $('#jd-compare-panel');
+    if (!panel) return;
+    // Need: job is done + has input_path + has at least one .mp4 output
+    const isSubtitleDone = j.status === 'done'
+      && (j.mode === 'autosu_only' || j.mode === 'autosu')
+      && Array.isArray(j.output_paths) && j.output_paths.length > 0
+      && j.input_path;
+    if (!isSubtitleDone) { panel.style.display = 'none'; return; }
+    // Find the first .mp4 in output_paths
+    const outMp4 = j.output_paths.find((p) => /\.mp4$/i.test(p));
+    if (!outMp4) { panel.style.display = 'none'; return; }
+    panel.style.display = '';
+    // Set src on both videos — fetch a temp download URL
+    const before = document.getElementById('jd-compare-before');
+    const after = document.getElementById('jd-compare-after');
+    if (!before || !after) return;
+    const beforeUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent((j.input_path.split('/').pop()))}`;
+    const afterUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent(outMp4.split('/').pop())}`;
+    // Avoid reloading same video when user just clicks refresh
+    if (before.src !== beforeUrl) { before.src = beforeUrl; before.load(); }
+    if (after.src !== afterUrl) { after.src = afterUrl; after.load(); }
+    // Layout switcher
+    if (!JobDetail.compareBinding) {
+      JobDetail.compareBinding = true;
+      $$('.cmp-layout-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          $$('.cmp-layout-btn').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          JobDetail.compareLayout = b.dataset.layout;
+          const view = $('#jd-compare-view');
+          view.classList.remove('cmp-side', 'cmp-stack', 'cmp-diff');
+          view.classList.add(`cmp-${JobDetail.compareLayout}`);
+        });
+      });
+      // Sync play/pause
+      const playBtn = $('#jd-compare-play');
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          if (before.paused || after.paused) {
+            // Sync to earliest loaded position
+            const t = Math.min(before.currentTime || 0, after.currentTime || 0);
+            before.currentTime = t; after.currentTime = t;
+            const p = before.play();
+            const p2 = after.play();
+            if (p && p.catch) p.catch(() => {});
+            if (p2 && p2.catch) p2.catch(() => {});
+            playBtn.textContent = '⏸ Pause Both';
+            JobDetail.comparePlaying = true;
+          } else {
+            before.pause(); after.pause();
+            playBtn.textContent = '▶ Play Both';
+            JobDetail.comparePlaying = false;
+          }
+        });
+      }
+      // Auto-pause other when one ends
+      before.addEventListener('play', () => { if (after.paused) after.play().catch(() => {}); });
+      after.addEventListener('play', () => { if (before.paused) before.play().catch(() => {}); });
+      before.addEventListener('pause', () => { if (!after.paused) after.pause(); });
+      after.addEventListener('pause', () => { if (!before.paused) before.pause(); });
+      // Keep times in sync when one scrubs
+      let isSyncing = false;
+      const syncTime = (src, dst) => {
+        if (isSyncing) return;
+        if (Math.abs(src.currentTime - dst.currentTime) > 0.15) {
+          isSyncing = true;
+          dst.currentTime = src.currentTime;
+          setTimeout(() => { isSyncing = false; }, 50);
+        }
+      };
+      before.addEventListener('seeked', () => syncTime(before, after));
+      after.addEventListener('seeked', () => syncTime(after, before));
+      before.addEventListener('timeupdate', () => syncTime(before, after));
+      after.addEventListener('timeupdate', () => syncTime(after, before));
+    }
   },
   appendEvent(e) {
     const box = $('#jd-events');

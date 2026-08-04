@@ -1362,3 +1362,50 @@ input[type="date"].hidden { display: none; }
 .tpl-preview-error { padding: 2rem 1rem; text-align: center; color: #f44; }
 .tpl-preview-note { font-size: 0.8rem; opacity: 0.6; text-align: center; margin: 0.5rem 0 0; }
 .tpl-preview-meta { font-size: 0.8rem; opacity: 0.7; }
+
+/* =====================================================================
+   COMPARE BEFORE/AFTER — Sprint 2
+   ===================================================================== */
+.cmp-view { display: grid; gap: 0.5rem; }
+.cmp-view.cmp-side  { grid-template-columns: 1fr 1fr; }
+.cmp-view.cmp-stack { grid-template-columns: 1fr; }
+.cmp-view.cmp-diff  { grid-template-columns: 1fr; }
+.cmp-pane { position: relative; }
+.cmp-label {
+  position: absolute; top: 0.5rem; left: 0.5rem;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  z-index: 2;
+  pointer-events: none;
+}
+.cmp-video {
+  width: 100%;
+  border-radius: var(--radius-sm, 6px);
+  background: #000;
+  display: block;
+  max-height: 480px;
+}
+.cmp-view.cmp-stack .cmp-video { max-height: 360px; }
+.cmp-view.cmp-diff .cmp-video {
+  position: relative;
+  /* Overlay mode: stack them on top of each other with mix-blend */
+}
+.cmp-view.cmp-diff .cmp-pane:first-child { display: none; }
+.cmp-view.cmp-diff .cmp-pane:last-child::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: rgba(255, 0, 0, 0.4);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.compare-layout-picker { display: flex; gap: 0.15rem; background: rgba(0,0,0,0.05); border-radius: 6px; padding: 0.1rem; }
+.compare-layout-picker .btn { padding: 0.2rem 0.5rem; min-width: 32px; }
+.compare-layout-picker .btn.active { background: var(--accent, #3a7afe); color: #fff; }
+
+@media (max-width: 768px) {
+  .cmp-view.cmp-side { grid-template-columns: 1fr; }
+}
