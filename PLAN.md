@@ -372,10 +372,15 @@ returning 404. The fix is to put `proxy_set_header Upgrade $http_upgrade`
 `location /`. See `deploy/nginx/freesub.cutdee.com.ssl.conf` for
 reference.
 
-### Sprint 2 (next week) ← IN PROGRESS (commits b8242a0, df374f3, f41ba32)
+### Sprint 2 (next week) ✅ DONE (commits b8242a0, df374f3, f41ba32)
 4. ✅ Template preview (5s sample videos × 21) — `/api/subtitle/preview/{id}` with disk cache
 5. ✅ Compare before/after (job detail) — split-screen player with sync playback
 6. ✅ Smart preflight (warn before queue) — `/api/preflight` + `/api/preflight/warn`
+
+### Sprint 3 (current) ✅ DONE (commits 828b58d, 698a77a)
+7. ✅ Subtitle Wizard (7-step flow) — wizard-stepper + 7 panels
+8. ✅ AI template picker — `/api/autosu/suggest-templates` (M3-powered)
+9. Keyboard shortcuts — DEFERRED to Sprint 4 (nice-to-have, not blocking)
 
 **Template preview UX:** Each of the 21 template cards now has a small
 "▶ Preview" button. Click → modal with autoplay video showing a 5s
@@ -391,11 +396,16 @@ spellfix, a preflight panel shows ETA + VRAM status + warnings. Hard
 errors (e.g. large model + only 3.9GB VRAM free) block the submit
 button. Soft warnings show in yellow. "All clear" is a green check.
 
-**Why a test pattern instead of real video?** A 5s `testsrc2` clip
-(colorful moving test pattern from ffmpeg's lavfi) gives users a
-neutral but interesting background that shows the template clearly,
-without requiring a real video clip. Stored at `data/preview/demo.mp4`
-(1.2MB).
+**Subtitle Wizard UX:** New Job page restructured into 7-step wizard:
+Upload → AI Analysis → Style → Text → Model → Preflight → Submit.
+Top stepper shows progress (green = done, indigo = current, dim = future).
+Click any completed step to jump back. Step 5 uses visual model cards
+with VRAM/speed meta. Step 7 shows a clean summary card.
+
+**AI Template Picker UX:** When user adds a file, M3 (or heuristic fallback)
+suggests 3 templates with 8-15 word reasoning. Purple gradient panel
+above template picker. One click to apply. Source badge: '✨ AI-powered
+(M3)' or '🧠 Smart fallback'. 4.3s response time from M3.
 
 ### Sprint 3
 7. Subtitle Wizard (7-step flow)
