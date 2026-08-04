@@ -550,7 +550,7 @@ const NewJobPage = {
       model_name: $('#opt-model').value,
       language: $('#opt-language').value,
       position: $('#opt-position').value,
-      max_words_per_line: parseInt($('#opt-words').value, 10) || 3,
+      max_words_per_line: parseInt($('#opt-words').value, 10) || 4,
       font_color: $('#opt-font-color').value,
       ai_spellfix_before_burn: $('#opt-spellfix').checked,
     };
@@ -2482,7 +2482,7 @@ const Wizard = {
     const target = NewJobPage.queue.find((q) => q.status === 'pending' || q.status === 'done');
     const lang = $('#opt-language')?.value || 'auto';
     const pos = $('#opt-position')?.value || 'middle';
-    const words = $('#opt-words')?.value || '3';
+    const words = $('#opt-words')?.value || '4';
     const color = $('#opt-font-color')?.value || '#FFFFFF';
     const model = $('#opt-model')?.value || 'large';
     const spellfix = $('#opt-spellfix')?.checked ?? true;

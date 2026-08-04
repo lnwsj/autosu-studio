@@ -1498,6 +1498,16 @@ def _extract_cues_pathumma(
         max_syllables = max(1, int(getattr(settings, "max_syllables_per_line", 1) or 1))
 
         detected_language = lang
+        # Group chunks into readable cues (max_words_per_line per cue).
+        # Without grouping, newmm tokens are 1-3 chars each, flashing too fast
+        # (e.g. 108 tokens across 27s = 0.25s/token — unreadable).
+        block = max(1, int(getattr(settings, "max_words_per_line", 3) or 3))
+        # Min display time per cue (sec) — keep readable even for short chunks.
+        min_cue_dur = max(0.3, min(2.0, 0.5))
+        log(
+            f"[AutoSu] pathumma grouping: max_words_per_line={block} "
+            f"min_cue_dur={min_cue_dur}s"
+        )
         for seg in segments:
             text = str(seg.get("text") or "").strip()
             if not text:
@@ -1508,15 +1518,33 @@ def _extract_cues_pathumma(
             if not chunks:
                 chunks = [text]
             seg_dur = max(0.1, end - start)
-            chunk_dur = seg_dur / max(1, len(chunks))
+            n = len(chunks)
+            # Assign each chunk an even time slot, then group every `block` slots.
+            chunk_timing: list[tuple[float, float, str]] = []
+            slot = seg_dur / max(1, n)
             for i, chunk in enumerate(chunks):
-                chunk_start = start + i * chunk_dur
-                chunk_end = start + (i + 1) * chunk_dur
-                cues.append((chunk_start, chunk_end, chunk))
+                cs = start + i * slot
+                ce = start + (i + 1) * slot
+                # Pad short chunks up to min_cue_dur (but never past the next chunk's start).
+                if (ce - cs) < min_cue_dur and i < n - 1:
+                    ce = min(start + (i + 1) * slot, cs + min_cue_dur)
+                chunk_timing.append((cs, ce, chunk))
+            # Group every `block` chunks into one cue.
+            for i in range(0, n, block):
+                grp = chunk_timing[i : i + block]
+                if not grp:
+                    continue
+                g_start = grp[0][0]
+                g_end = grp[-1][1]
+                if (g_end - g_start) < min_cue_dur:
+                    g_end = g_start + min_cue_dur
+                g_text = " ".join(t for _, _, t in grp).strip()
+                if g_text:
+                    cues.append((g_start, g_end, g_text))
         if not cues:
             log("[AutoSu] pathumma: no cues produced")
             return [], "pathumma segments had no usable text"
-        log(f"[AutoSu] pathumma: {len(cues)} cues produced")
+        log(f"[AutoSu] pathumma: {len(cues)} cues produced (grouped from {n} chunks)")
         return cues, ""
     except Exception as chunk_exc:
         import traceback as _tb

@@ -420,6 +420,7 @@ above template picker. One click to apply. Source badge: '✨ AI-powered
 14. ✅ i18n TH+EN for Pathumma model
 15. ✅ Critical bug fix: `_extract_cues_pathumma` returned `(cues, detected_language)` instead of `(cues, "")` — caused `err="th"` and immediate burn skip
 16. ✅ pythainlp `word_tokenize("newmm")` for Thai tokenization (dict corpus not bundled)
+17. ✅ Pathumma cue grouping — group `max_words_per_line` chunks per cue with min 0.5s display (was 108 cues × 0.25s = unreadable; now 24 cues × 1.16s with default 4)
 
 ### Sprint 5
 14. PWA + i18n skeleton
