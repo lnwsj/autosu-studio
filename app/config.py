@@ -67,11 +67,16 @@ class Settings(BaseSettings):
     forced_video_encoder: str = Field(default="")  # e.g. "h264_nvenc"
 
     # ---- Whisper / autosu_engine ----
-    whisper_model: str = Field(default="large")  # tiny|base|small|medium|large
+    whisper_model: str = Field(default="large")  # tiny|base|small|medium|large|pathumma
     whisper_models_dir: Path = Field(default=APP_DIR / "models" / "whisper")
     whisper_unload_after_run: bool = Field(default=True)
     whisper_cache_max_models: int = Field(default=2)
     whisper_idle_unload_seconds: float = Field(default=300.0)
+
+    # ---- Pathumma (Thai-specialized Whisper large-v3) ----
+    # Sprint 4: replaces "large" for Thai content. Uses HF transformers + safetensors.
+    # Same speed (~0.27x RTF), much better Thai accuracy, smaller download (2.9GB).
+    pathumma_models_dir: Path = Field(default=APP_DIR / "models" / "pathumma")
 
     # ---- Spellfix (M3 — OpenAI-compatible by default) ----
     # M3 (MiniMax-M3) is the latest M-series model: 1M context, agentic reasoning,

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import json
@@ -325,6 +325,166 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     _WHISPER_MODEL_CACHE[key] = (model, now)
     _whisper_enforce_cache_limit(keep_key=key, log=log)
     return model, False
+
+
+# ----------------------------------------------------------------------------
+# Pathumma (Thai-specialized Whisper large-v3 via HuggingFace transformers)
+# Sprint 4: parallel cache to openai-whisper. Same pattern (cached + idle unload).
+# ----------------------------------------------------------------------------
+_PATHUMMA_MODEL_CACHE: dict[str, tuple[Any, float]] = {}
+_PATHUMMA_LAST_SWEEP_MONOTONIC: float = 0.0
+
+
+def _pathumma_release_cached_models(keys: list[str], *, log: LogCallback, reason: str) -> int:
+    released = 0
+    for key in keys:
+        entry = _PATHUMMA_MODEL_CACHE.pop(key, None)
+        if entry is None:
+            continue
+        model, _ = entry
+        try:
+            del model
+        except Exception:
+            pass
+        released += 1
+        log(f"[AutoSu] pathumma model unloaded reason={reason} key={key}")
+    if released:
+        try:
+            import torch as _torch
+            if _torch.cuda.is_available():
+                _torch.cuda.empty_cache()
+        except Exception:
+            pass
+        try:
+            import gc as _gc
+            _gc.collect()
+        except Exception:
+            pass
+    return released
+
+
+def _get_pathumma_model_cached(model_dir: str, device: str, log: LogCallback) -> tuple[Any, Any, bool]:
+    """Return cached Pathumma (model, processor) tuple, else load + cache.
+
+    Returns ((model, processor), was_cached).
+    Pathumma uses HF transformers (not openai-whisper) — load with AutoModelForSpeechSeq2Seq.
+    """
+    global _PATHUMMA_LAST_SWEEP_MONOTONIC
+    key = f"pathumma@{model_dir}@{device}"
+    now = time.monotonic()
+    entry = _PATHUMMA_MODEL_CACHE.get(key)
+    if entry is not None:
+        cached, _ = entry
+        _PATHUMMA_MODEL_CACHE[key] = (cached, now)
+        return cached, True
+    log(f"[AutoSu] loading pathumma model dir={model_dir} device={device}")
+    import torch  # local
+    from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq
+    processor = AutoProcessor.from_pretrained(model_dir)
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(
+        model_dir,
+        device_map=device,
+        torch_dtype=torch.float16,
+    )
+    model.eval()
+    _PATHUMMA_MODEL_CACHE[key] = ((model, processor), now)
+    log(f"[AutoSu] pathumma loaded ok ({sum(p.numel() for p in model.parameters())/1e9:.2f}B params)")
+    return (model, processor), False
+
+
+def _pathumma_transcribe(
+    model,
+    processor,
+    audio_path: Path,
+    language: str,
+    log: LogCallback,
+) -> dict[str, Any]:
+    """Transcribe audio with Pathumma via HF transformers.
+
+    Returns dict with 'segments' (list of {start, end, text, words?}) and 'language'.
+    Mirrors openai-whisper's transcribe() return shape for engine compatibility.
+    Uses forced_decoder_ids for Thai (avoids newer transformers validation issues).
+    """
+    import torch  # local
+    import soundfile as _sf
+    import librosa as _lib
+    import subprocess as _sp
+    import tempfile as _tmp
+    import os as _os
+
+    # Pathumma (HF transformers) cannot decode mp4/m4a directly.
+    # Convert to 16kHz mono WAV first via ffmpeg.
+    audio_path_str = str(audio_path)
+    if not audio_path_str.lower().endswith((".wav", ".flac", ".ogg", ".mp3")):
+        tmp_wav = _os.path.join(_tmp.gettempdir(), f"pathumma_{_os.getpid()}_{int(time.time())}.wav")
+        ffmpeg_bin = _os.environ.get("AUTOSU_FFMPEG_BIN") or "ffmpeg"
+        cmd_ff = [ffmpeg_bin, "-y", "-i", audio_path_str, "-ar", "16000", "-ac", "1", "-f", "wav", tmp_wav]
+        log(f"[AutoSu] pathumma ffmpeg convert to {tmp_wav}")
+        try:
+            _sp.run(cmd_ff, check=True, capture_output=True, timeout=120)
+            audio_path_str = tmp_wav
+        except Exception as conv_exc:
+            return {"text": "", "language": language, "segments": [], "error": f"ffmpeg convert failed: {conv_exc}; stderr={getattr(conv_exc, "stderr", b"").decode("utf-8", errors="replace")[-500:] if hasattr(conv_exc, "stderr") else "none"}"}
+
+    audio, sr = _sf.read(audio_path_str)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    if sr != 16000:
+        audio = _lib.resample(audio, orig_sr=sr, target_sr=16000)
+
+    # Pad/trim to 30s chunks (Whisper limit)
+    chunk_size = 16000 * 30
+    if len(audio) > chunk_size:
+        audio = audio[:chunk_size]
+
+    input_features = processor.feature_extractor(
+        audio, sampling_rate=16000, return_tensors="pt"
+    ).input_features.to("cuda", dtype=torch.float16)
+
+    # Build decoder prompt manually: <|startoftranscript|> <|th|> <|transcribe|> <|notimestamps|>
+    # Pathumma's generation_config has forced_decoder_ids in some checkpoints; fall back to manual.
+    tok = processor.tokenizer
+    try:
+        forced_decoder_ids = tok.get_decoder_prompt_ids(language=language or "th", task="transcribe")
+    except Exception:
+        forced_decoder_ids = None
+
+    if forced_decoder_ids:
+        # Set on generation_config (legacy path that still works in newer transformers)
+        model.generation_config.forced_decoder_ids = forced_decoder_ids
+        generate_kwargs: dict[str, Any] = {"max_new_tokens": 440}
+    else:
+        # Manual decoder_input_ids fallback
+        start_id = tok.convert_tokens_to_ids("<|startoftranscript|>")
+        lang_id = tok.convert_tokens_to_ids(f"<|{language or 'th'}|>")
+        trans_id = tok.convert_tokens_to_ids("<|transcribe|>")
+        no_ts_id = tok.convert_tokens_to_ids("<|notimestamps|>")
+        decoder_input_ids = torch.tensor(
+            [[start_id, lang_id, trans_id, no_ts_id]],
+            dtype=torch.long,
+            device="cuda",
+        )
+        generate_kwargs = {
+            "decoder_input_ids": decoder_input_ids,
+            "max_new_tokens": 440,
+        }
+
+    log(f"[AutoSu] pathumma transcribe audio={audio_path.name} dur={len(audio)/16000:.1f}s lang={language}")
+    t0 = time.monotonic()
+    with torch.no_grad():
+        predicted_ids = model.generate(input_features, **generate_kwargs)
+    elapsed = time.monotonic() - t0
+    text = processor.batch_decode(predicted_ids, skip_special_tokens=True)[0].strip()
+    log(f"[AutoSu] pathumma done in {elapsed:.1f}s len={len(text)}")
+
+    # Pathumma doesn't return word_timestamps via this path — return segment-level
+    # so engine can fall back to segment-level timing (same as Thai segment-mode).
+    return {
+        "text": text,
+        "language": language or "th",
+        "segments": [{"start": 0.0, "end": float(len(audio) / 16000), "text": text}],
+        "model": "pathumma",
+    }
 
 
 def _whisper_sweep_idle_models(now: float, *, log: LogCallback) -> None:
@@ -837,26 +997,31 @@ def _thai_segment_chunks(text: str, settings: AutoSuSettings, log: LogCallback) 
     max_words = max(1, int(getattr(settings, "max_words_per_line", 4) or 4))
 
     try:
-        from pythainlp.tokenize import syllable_tokenize, word_tokenize  # type: ignore
+        from pythainlp.tokenize import word_tokenize  # type: ignore
+        syllable_tokenize = None  # type: ignore[assignment]  # skipped — corpus not bundled, downloads blocked by ProtectHome
     except Exception as exc:
         syllable_tokenize = None  # type: ignore[assignment]
         word_tokenize = None  # type: ignore[assignment]
         log(f"[AutoSu][WARN] pythainlp unavailable ({exc}); fallback tokenization enabled")
 
-    # Primary path: Thai syllable tokenize, grouped by max_syllables_per_line.
-    if callable(syllable_tokenize):
+    # Primary path: Thai word tokenize (newmm), grouped by max_syllables_per_line.
+    # Skip syllable_tokenize("dict") because the syllable_dict_thailand corpus is
+    # not bundled with pythainlp and ProtectHome blocks the download path.
+    if callable(word_tokenize):
         try:
             try:
-                raw_syllables = syllable_tokenize(normalized, engine="dict")
+                words = word_tokenize(normalized, engine="newmm")
             except TypeError:
-                raw_syllables = syllable_tokenize(normalized)
-            syllables = [_normalize_text(tok) for tok in raw_syllables]
-            syllables = [tok for tok in syllables if tok]
-            grouped = _group_tokens(syllables, max_syllables, joiner="")
+                words = word_tokenize(normalized)
+            words = [_normalize_text(tok) for tok in words]
+            words = [tok for tok in words if tok]
+            # Approximate syllable-sized chunks from Thai words so UI line settings
+            # still affect output granularity.
+            grouped = _approx_syllable_chunks_from_words(words, max_syllables=max_syllables)
             if grouped:
                 return grouped
-        except Exception:
-            pass
+        except Exception as exc:
+            log(f"[AutoSu][WARN] word_tokenize(newmm) failed: {exc}")
 
     # Fallback path with Thai word tokenize.
     if callable(word_tokenize):
@@ -1283,6 +1448,82 @@ def _apply_minimax_spellfix(cues: list[tuple[float, float, str]], settings: Auto
     return fixed
 
 
+def _extract_cues_pathumma(
+    input_video: Path,
+    settings: AutoSuSettings,
+    device: str,
+    log: LogCallback,
+) -> tuple[list[tuple[float, float, str]], str]:
+    """Sprint 4: Transcribe using Pathumma (Thai-specialized Whisper large-v3 via HF transformers).
+
+    Returns (cues, detected_language) in the same format as _extract_cues.
+    Pathumma returns segment-level only (no word timestamps via this code path),
+    so we always use segment-level cue mode.
+    """
+    try:
+        import torch
+    except Exception as exc:
+        return [], f"python-torch not available: {exc}"
+
+    # Use global app settings (per-job AutoSuSettings dataclass lacks pathumma_models_dir).
+    from ..config import settings as _app_settings
+    pathumma_dir = getattr(settings, "pathumma_models_dir", None) or _app_settings.pathumma_models_dir
+    if not pathumma_dir.exists():
+        return [], (
+            f"Pathumma model dir not found: {pathumma_dir}. "
+            "Download with: huggingface_hub snapshot_download('nectec/Pathumma-whisper-th-large-v3', local_dir=str(pathumma_dir))"
+        )
+
+    lang = "th" if settings.language in ("th", "auto", "") else settings.language
+
+    (model, processor), was_cached = _get_pathumma_model_cached(
+        str(pathumma_dir), device, log
+    )
+    try:
+        result = _pathumma_transcribe(model, processor, input_video, lang, log)
+        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get("text",""))} segs={len(result.get("segments",[]))} err={str(result.get("error",""))[:200]}")
+        segments = list(result.get("segments") or [])
+        if not segments:
+            return [], f"pathumma produced no segments text={result.get("text","")[:100]!r} err={str(result.get("error",""))[:200]}"
+
+        # Pathumma is Thai-tuned -- always use segment-level cues (no word_timestamps).
+        log("[AutoSu] subtitle timing mode=segment (pathumma segment-level only)")
+
+        cues: list[tuple[float, float, str]] = []
+        max_words = max(1, int(settings.max_words_per_line or 4))
+        karaoke_enabled = _is_karaoke_template(settings)
+        if karaoke_enabled:
+            max_words = min(3, max_words)
+            log(f"[AutoSu] karaoke_highlight enabled: ASS kf, max_units_per_line={max_words}")
+        max_syllables = max(1, int(getattr(settings, "max_syllables_per_line", 1) or 1))
+
+        detected_language = lang
+        for seg in segments:
+            text = str(seg.get("text") or "").strip()
+            if not text:
+                continue
+            start = float(seg.get("start") or 0.0)
+            end = float(seg.get("end") or start + 0.1)
+            chunks = _thai_segment_chunks(text, settings, log)
+            if not chunks:
+                chunks = [text]
+            seg_dur = max(0.1, end - start)
+            chunk_dur = seg_dur / max(1, len(chunks))
+            for i, chunk in enumerate(chunks):
+                chunk_start = start + i * chunk_dur
+                chunk_end = start + (i + 1) * chunk_dur
+                cues.append((chunk_start, chunk_end, chunk))
+        if not cues:
+            log("[AutoSu] pathumma: no cues produced")
+            return [], "pathumma segments had no usable text"
+        log(f"[AutoSu] pathumma: {len(cues)} cues produced")
+        return cues, ""
+    except Exception as chunk_exc:
+        import traceback as _tb
+        log(f"[AutoSu] pathumma cue chunking failed: {chunk_exc}\n{_tb.format_exc()[:2000]}")
+        return [], f"pathumma cue chunking failed: {chunk_exc}"
+
+
 def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback) -> tuple[list[tuple[float, float, str]], str]:
     # whisper is imported lazily inside _get_whisper_model_cached.
     try:
@@ -1293,7 +1534,7 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
     model_dir = APP_DIR / "models" / "whisper"
     model_dir.mkdir(parents=True, exist_ok=True)
     model_name = str(settings.model_name or "large").strip().lower() or "large"
-    if model_name not in {"tiny", "base", "small", "medium", "large"}:
+    if model_name not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
         model_name = "large"
     # GPU required: no CPU fallback (prevents OOM from slow CPU + memory leak)
     device = "cuda" if torch.cuda.is_available() else None
@@ -1303,7 +1544,11 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
             "Set APP_SUBTITLE_PIPELINE_ENABLED=false to disable subtitle jobs, "
             "or run on a GPU-enabled server."
         )
-    # Cached model: load once, reuse across requests (singleton + idle-unload)
+    # Pathumma branch (Sprint 4): Thai-specialized Whisper large-v3 via HF transformers.
+    if model_name == "pathumma":
+        return _extract_cues_pathumma(input_video, settings, device, log)
+
+    # Cached openai-whisper model: load once, reuse across requests.
     # torch is imported lazily inside _get_whisper_model_cached.
     model, was_cached = _get_whisper_model_cached(model_name, device, log)
     try:
@@ -1781,8 +2026,10 @@ def run_autosu_on_outputs(
                 if sidecar.exists():
                     generated_outputs.append(str(sidecar))
         except Exception as exc:
+            import traceback as _tb2
             item["error"] = str(exc)
             errors.append(f"{src.name}: {exc}")
+            log(f"[AutoSu] pathumma burn failed: {exc}\n{_tb2.format_exc()[:2000]}")
         items.append(item)
 
     succeeded = sum(1 for item in items if item.get("ok"))

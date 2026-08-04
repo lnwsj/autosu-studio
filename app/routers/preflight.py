@@ -35,6 +35,9 @@ WHISPER_VRAM_MB = {
     "large": 4500,
     "large-v2": 4500,
     "large-v3": 4500,
+    # Sprint 4: Pathumma (Thai-specialized Whisper large-v3, HF transformers fp16)
+    # 1.55B params, ~2.3GB VRAM, same speed (RTF 0.27x)
+    "pathumma": 2300,
 }
 
 

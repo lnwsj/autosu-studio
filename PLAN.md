@@ -408,15 +408,24 @@ above template picker. One click to apply. Source badge: '✨ AI-powered
 (M3)' or '🧠 Smart fallback'. 4.3s response time from M3.
 
 ### Sprint 3
-7. Subtitle Wizard (7-step flow)
-8. Keyboard shortcuts
-9. AI template picker (basic)
+7. Subtitle Wizard (7-step flow) — ✅ done (commit 698a77a)
+8. Keyboard shortcuts — DEFERRED
+9. AI template picker (basic) — ✅ done (commit 828b58d)
 
-### Sprint 4
-10. PWA + i18n skeleton
-11. Email notifications
-12. Webhooks
-13. More export formats (TTML, STL)
+### Sprint 4 — Pathumma Thai ASR
+10. ✅ Pathumma Whisper large-v3 integration (1.54B params, 2.3GB VRAM)
+11. ✅ Benchmark vs Typhoon: Pathumma wins on broken chars (0 vs 12-21), CER slightly better (62.3% vs 62.7%)
+12. ✅ Frontend model card with 🇹🇭 purple gradient
+13. ✅ M3 spellfix integration
+14. ✅ i18n TH+EN for Pathumma model
+15. ✅ Critical bug fix: `_extract_cues_pathumma` returned `(cues, detected_language)` instead of `(cues, "")` — caused `err="th"` and immediate burn skip
+16. ✅ pythainlp `word_tokenize("newmm")` for Thai tokenization (dict corpus not bundled)
+
+### Sprint 5
+14. PWA + i18n skeleton
+15. Email notifications
+16. Webhooks
+17. More export formats (TTML, STL)
 
 ### Sprint 5
 14. Cue editor v2 (waveform, seek)
