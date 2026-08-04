@@ -414,7 +414,10 @@ const NewJobPage = {
     });
     // Settings overrides
     ['opt-model', 'opt-language', 'opt-position', 'opt-words', 'opt-font-color', 'opt-spellfix'].forEach((id) => {
-      $(`#${id}`).addEventListener('change', NewJobPage.refreshSubmit);
+      $(`#${id}`).addEventListener('change', () => {
+        NewJobPage.refreshSubmit();
+        NewJobPage.checkPreflight();
+      });
     });
     // Submit
     $('#btn-submit-job').addEventListener('click', NewJobPage.submit);
@@ -436,6 +439,7 @@ const NewJobPage = {
     NewJobPage.queue.push(item);
     NewJobPage.renderQueue();
     NewJobPage.refreshSubmit();
+    NewJobPage.checkPreflight();
     // Auto-start upload of just-added item if it's the first (UX: drop → uploads)
     if (NewJobPage.queue.length === 1 && item.status === 'pending') {
       NewJobPage.startUpload(0);
@@ -553,6 +557,79 @@ const NewJobPage = {
   refreshSubmit() {
     const ok = NewJobPage.queue.length > 0 && NewJobPage.queue.some((q) => q.status === 'done');
     $('#btn-submit-job').disabled = !ok;
+    // Trigger preflight check
+    if (ok) NewJobPage.checkPreflight();
+  },
+  preflight: { last: null, hasError: false },
+  async checkPreflight() {
+    // Pick the first pending file in queue
+    const target = NewJobPage.queue.find((q) => q.status === 'pending' || q.status === 'done');
+    if (!target || !target.file) {
+      $('#preflight-panel').classList.add('hidden');
+      return;
+    }
+    const settings = NewJobPage.collectSettings();
+    const payload = {
+      model_name: settings.model_name,
+      file_size_bytes: target.file.size,
+      duration_sec: 0, // we don't know duration until probe — use 0 (will assume avg)
+      ai_spellfix: settings.ai_spellfix_before_burn,
+    };
+    try {
+      const r = await api('POST', '/api/preflight/warn', payload);
+      NewJobPage.preflight.last = r;
+      NewJobPage.renderPreflight(r, target.file.size);
+    } catch (err) {
+      console.warn('Preflight check failed:', err);
+      $('#preflight-panel').classList.add('hidden');
+    }
+  },
+  renderPreflight(r, fileSize) {
+    const panel = $('#preflight-panel');
+    const eta = $('#preflight-eta');
+    const system = $('#preflight-system');
+    const warns = $('#preflight-warnings');
+    panel.classList.remove('hidden');
+    // ETA
+    const totalSec = r.estimates.total_sec;
+    let etaText = '';
+    if (totalSec >= 3600) etaText = `⏱ ~${Math.round(totalSec / 60)} min`;
+    else if (totalSec >= 60) etaText = `⏱ ~${Math.round(totalSec / 60)} min ${totalSec % 60}s`;
+    else etaText = `⏱ ~${totalSec}s`;
+    eta.textContent = etaText;
+    eta.className = 'preflight-eta';
+    // System
+    const vramFree = r.vram_free_mb || 0;
+    const modelVram = r.model.vram_mb;
+    const systemText = `GPU: ${vramFree}MB free / ${modelVram}MB needed for ${r.model.name}`;
+    system.textContent = systemText;
+    // Warnings
+    warns.innerHTML = '';
+    NewJobPage.preflight.hasError = false;
+    if (!r.warnings.length) {
+      const div = document.createElement('div');
+      div.className = 'preflight-ok';
+      div.innerHTML = '✅ All clear — job should run smoothly';
+      warns.appendChild(div);
+    } else {
+      for (const w of r.warnings) {
+        const div = document.createElement('div');
+        div.className = `preflight-warn preflight-${w.level}`;
+        const icon = w.level === 'error' ? '❌' : w.level === 'warn' ? '⚠️' : 'ℹ️';
+        div.innerHTML = `<span class="pw-icon">${icon}</span><span class="pw-msg">${escapeHtml(w.message)}</span>`;
+        warns.appendChild(div);
+        if (w.level === 'error') NewJobPage.preflight.hasError = true;
+      }
+    }
+    // Block submit if any error
+    const submitBtn = $('#btn-submit-job');
+    if (NewJobPage.preflight.hasError) {
+      submitBtn.disabled = true;
+      submitBtn.title = 'Resolve errors above before starting';
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.title = '';
+    }
   },
   async submit() {
     // Upload all pending files in queue

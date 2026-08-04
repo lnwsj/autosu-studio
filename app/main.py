@@ -29,6 +29,7 @@ from .routers import gallery as gallery_router
 from .routers import health as health_router
 from .routers import jobs as jobs_router
 from .routers import normalize as normalize_router
+from .routers import preflight as preflight_router
 from .routers import preview as preview_router
 from .routers import uploads as uploads_router
 from .routers import ws as ws_router
@@ -151,6 +152,7 @@ app.include_router(dashboard_router.router)
 app.include_router(ws_router.router)
 app.include_router(gallery_router.router)
 app.include_router(preview_router.router)
+app.include_router(preflight_router.router)
 
 
 # ---------------------------------------------------------------------------
