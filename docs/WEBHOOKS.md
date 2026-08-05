@@ -1,7 +1,7 @@
 # 🔔 Webhooks Specification
 
 > **Audience:** API users, integrators, anyone building automated workflows.
-> **Status:** 🚧 **Sprint 5 feature** (not yet implemented)
+> **Status:** ✅ **Shipped in Sprint 5** (commit `3fc5cdb`)
 > **Last updated:** 2026-08-05
 
 ---
@@ -26,41 +26,46 @@ Webhooks allow your application to receive **real-time HTTP callbacks** when eve
 
 ### Why webhooks instead of polling?
 
-- **Real-time** — no 1-second polling lag
+- **Real-time** — no polling lag; trigger fires within ~50 ms of the state change
 - **Efficient** — 1 callback vs 60 polls/min
-- **Reliable** — no missed events (with retries)
-- **Standard** — works with any HTTP endpoint
+- **Reliable** — automatic retry with exponential backoff
+- **Standard** — works with any HTTPS endpoint
+- **Signed** — HMAC-SHA256 so you know it really came from us
 
 ### Use cases
 
 - **CI/CD:** Trigger next pipeline stage when job done
-- **Notifications:** Send email/SMS when user's job completes
-- **Analytics:** Push events to your analytics platform
-- **Storage:** Copy output to S3 when job done
+- **Notifications:** Send email/SMS/LINE when user's job completes
+- **Analytics:** Push events to Segment / Mixpanel
+- **Storage:** Auto-copy output to S3 when job done
 - **Approval workflow:** Notify reviewer when job is ready
 
 ---
 
 ## Webhook Events
 
-### Currently planned
+### Currently shipped (5)
 
-| Event | When | Payload includes |
+| Event | When | Fires from |
 |---|---|---|
-| `job.created` | Job submitted | `job_id`, `user_id`, `filename` |
-| `job.started` | Worker starts processing | `job_id`, `started_at` |
-| `job.progress` | Progress update (10% increments) | `job_id`, `progress_pct`, `progress_msg` |
-| `job.done` | Job completed successfully | `job_id`, `output_urls`, `duration_sec` |
-| `job.error` | Job failed | `job_id`, `error`, `failed_at` |
-| `job.cancelled` | User cancelled | `job_id`, `cancelled_at` |
-| `user.created` | New user signup | `user_id`, `email` |
-| `user.deleted` | User deleted account | `user_id` |
+| `job.created`   | Job enqueued (after upload + complete). | `app/routers/uploads.py`, `app/routers/normalize.py` |
+| `job.started`   | Worker claims job (pending → running). | `app/services/job_service.py::claim_pending_job` |
+| `job.done`      | Engine finished successfully. | `app/services/job_service.py::complete_job` |
+| `job.error`     | Engine failed (with error message). | `app/services/job_service.py::fail_job` |
+| `job.cancelled` | User cancelled the job. | `app/services/job_service.py::cancel_job` |
+
+### Synthetic (test only)
+
+| Event | When |
+|---|---|
+| `webhook.ping` | Triggered by `POST /api/me/webhooks/{id}/test`. Has no `job` object — payload is `{event, delivered_at, message}`. |
 
 ### Future (Sprint 6+)
 
+- `job.progress` — every 10% increment (currently delivered via WebSocket, not webhook)
 - `job.deleted` — manual delete
 - `token.created` / `token.revoked` — PAT lifecycle
-- `webhook.test` — manual test
+- `user.created` / `user.deleted` — account events
 
 ---
 
@@ -68,35 +73,50 @@ Webhooks allow your application to receive **real-time HTTP callbacks** when eve
 
 ### Common envelope
 
-Every webhook has the same structure:
+Every webhook delivery has the same top-level structure:
 
 ```json
 {
   "event": "job.done",
-  "timestamp": "2026-08-05T14:23:45.123Z",
-  "delivery_id": "del_abc123def456",
-  "data": {
-    // Event-specific payload (see below)
+  "delivered_at": "2026-08-05T14:23:45.123456+00:00",
+  "job": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "user_id": 158,
+    "mode": "autosu_only",
+    "status": "done",
+    "input_filename": "my_video.mp4",
+    "input_size": 12345678,
+    "progress_pct": 100,
+    "error": "",
+    "output_paths": [".../my_video.autosu.mp4", ".../my_video.autosu.srt", ".../my_video.autosu.ass"],
+    "total_outputs": 3,
+    "total_output_bytes": 8765432,
+    "created_at": "2026-08-05T14:20:00.000000+00:00",
+    "finished_at": "2026-08-05T14:23:45.000000+00:00"
   }
 }
 ```
+
+> Note: the `job` object is the actual row from the `jobs` table — same
+> fields you'd get from `GET /api/jobs/{id}`. See
+> [`app/services/job_service.py::_build_payload`](../app/services/webhook_service.py)
+> for the exact mapping.
 
 ### `job.created`
 
 ```json
 {
   "event": "job.created",
-  "timestamp": "2026-08-05T14:20:00.000Z",
-  "delivery_id": "del_001",
-  "data": {
-    "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "delivered_at": "2026-08-05T14:20:00.000Z",
+  "job": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
     "user_id": 158,
-    "filename": "my_video.mp4",
-    "size_bytes": 12345678,
-    "settings": {
-      "model_name": "pathumma",
-      "template_id": "yellow_pop"
-    }
+    "mode": "autosu_only",
+    "status": "pending",
+    "input_filename": "my_video.mp4",
+    "input_size": 12345678,
+    "progress_pct": 0,
+    "created_at": "2026-08-05T14:20:00.000Z"
   }
 }
 ```
@@ -106,26 +126,12 @@ Every webhook has the same structure:
 ```json
 {
   "event": "job.started",
-  "timestamp": "2026-08-05T14:20:05.000Z",
-  "delivery_id": "del_002",
-  "data": {
-    "job_id": "550e8400-e29b-41d4-a716-446655440000",
-    "started_at": "2026-08-05T14:20:05.000Z"
-  }
-}
-```
-
-### `job.progress`
-
-```json
-{
-  "event": "job.progress",
-  "timestamp": "2026-08-05T14:20:30.000Z",
-  "delivery_id": "del_003",
-  "data": {
-    "job_id": "550e8400-e29b-41d4-a716-446655440000",
-    "progress_pct": 30,
-    "progress_msg": "ASR in progress..."
+  "delivered_at": "2026-08-05T14:20:05.000Z",
+  "job": {
+    "id": "550e8400-...",
+    "status": "running",
+    "started_at": "2026-08-05T14:20:05.000Z",
+    "progress_pct": 0
   }
 }
 ```
@@ -135,62 +141,74 @@ Every webhook has the same structure:
 ```json
 {
   "event": "job.done",
-  "timestamp": "2026-08-05T14:21:00.000Z",
-  "delivery_id": "del_004",
-  "data": {
-    "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "delivered_at": "2026-08-05T14:23:45.000Z",
+  "job": {
+    "id": "550e8400-...",
     "status": "done",
-    "duration_sec": 60,
-    "output_files": [
-      {
-        "filename": "my_video.autosu.mp4",
-        "size_bytes": 8765432,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.mp4"
-      },
-      {
-        "filename": "my_video.autosu.srt",
-        "size_bytes": 1234,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.srt"
-      },
-      {
-        "filename": "my_video.autosu.ass",
-        "size_bytes": 2345,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.ass"
-      }
-    ]
+    "progress_pct": 100,
+    "input_filename": "my_video.mp4",
+    "input_size": 12345678,
+    "output_paths": [
+      "/data/outputs/158/550e8400.../my_video.autosu.mp4",
+      "/data/outputs/158/550e8400.../my_video.autosu.srt",
+      "/data/outputs/158/550e8400.../my_video.autosu.ass"
+    ],
+    "total_outputs": 3,
+    "total_output_bytes": 8765432,
+    "finished_at": "2026-08-05T14:23:45.000Z"
   }
 }
 ```
+
+> 📥 **Download URLs**: paths are server-local. Construct a download URL via:
+> ```
+> GET {API_BASE}/api/jobs/{job_id}/download          # single MP4
+> GET {API_BASE}/api/jobs/{job_id}/output/{name}     # specific file
+> ```
 
 ### `job.error`
 
 ```json
 {
   "event": "job.error",
-  "timestamp": "2026-08-05T14:21:00.000Z",
-  "delivery_id": "del_005",
-  "data": {
-    "job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "delivered_at": "2026-08-05T14:23:45.000Z",
+  "job": {
+    "id": "550e8400-...",
+    "status": "error",
+    "progress_pct": 65,
     "error": "ffmpeg returned non-zero: Format not recognised",
-    "failed_at": "2026-08-05T14:21:00.000Z"
+    "finished_at": "2026-08-05T14:23:45.000Z"
   }
 }
 ```
 
-### `user.created` (future)
+### `job.cancelled`
 
 ```json
 {
-  "event": "user.created",
-  "timestamp": "2026-08-05T14:00:00.000Z",
-  "delivery_id": "del_010",
-  "data": {
-    "user_id": 200,
-    "email": "newuser@example.com",
-    "created_at": "2026-08-05T14:00:00.000Z"
+  "event": "job.cancelled",
+  "delivered_at": "2026-08-05T14:23:45.000Z",
+  "job": {
+    "id": "550e8400-...",
+    "status": "cancelled",
+    "error": "Cancelled by user",
+    "finished_at": "2026-08-05T14:23:45.000Z"
   }
 }
 ```
+
+### `webhook.ping` (test)
+
+```json
+{
+  "event": "webhook.ping",
+  "delivered_at": "2026-08-05T14:23:45.000Z",
+  "message": "This is a test delivery from AutoSu Studio."
+}
+```
+
+No `job` field — use this to verify your endpoint can receive and verify
+signed deliveries before going live.
 
 ---
 
@@ -198,73 +216,58 @@ Every webhook has the same structure:
 
 ### Why sign?
 
-To verify the webhook is from AutoSu Studio (not an attacker).
+To verify the webhook is from AutoSu Studio (not an attacker spoofing
+the request from your network).
 
 ### How it works
 
-1. AutoSu Studio generates a **secret** per webhook (`whsec_...`)
+1. When you create a webhook, AutoSu Studio generates a **secret** (43 url-safe random chars, prefixed `whsec_`).
 2. On each event, AutoSu Studio signs the body with HMAC-SHA256:
    ```
-   signature = HMAC-SHA256(secret, body)
+   signature = HMAC-SHA256(secret_string, raw_request_body_bytes)
    ```
-3. Signature is sent in header: `X-AutoSu-Signature: sha256=abc123...`
-4. Your endpoint verifies the signature
+3. Signature is sent in header: `X-AutoSu-Signature: sha256=<hex>`
+4. Your endpoint verifies the signature **before** trusting the payload.
 
-### Headers sent
+### Headers sent on every delivery
 
 ```
 POST /your-webhook-url HTTP/1.1
 Content-Type: application/json
-User-Agent: AutoSu-Webhook/1.0
+User-Agent: AutoSu-Webhooks/1.0
 X-AutoSu-Event: job.done
-X-AutoSu-Delivery: del_abc123def456
-X-AutoSu-Signature: sha256=abc123def456...
-X-AutoSu-Timestamp: 2026-08-05T14:21:00.000Z
+X-AutoSu-Delivery: 5a3b1c7e8f9d0a1b2c3d4e5f6789abcd   # UUID per attempt
+X-AutoSu-Signature: sha256=1b4f0e8d7c6b5a4938273645... # HMAC of body
+X-AutoSu-Timestamp: 1722979893                          # Unix epoch seconds
 ```
+
+> ⚠️ **The signed body is the raw bytes off the socket.** Do not
+> re-serialize JSON before hashing — key order, whitespace, and
+> unicode escapes will differ and verification will fail.
 
 ### Verify (Python example)
 
 ```python
-import hmac
 import hashlib
-from flask import request, abort
+import hmac
 
-@app.route("/webhook/autosu", methods=["POST"])
-def handle_webhook():
-    # 1. Get signature from header
-    signature = request.headers.get("X-AutoSu-Signature", "")
-    if not signature.startswith("sha256="):
-        abort(400, "Invalid signature format")
-    
-    received_sig = signature.split("=", 1)[1]
-    
-    # 2. Get raw body (not parsed JSON)
-    body = request.get_data()
-    
-    # 3. Get your webhook secret (from DB / config)
-    secret = "whsec_..."  # Set when you created the webhook
-    
-    # 4. Compute expected signature
-    expected_sig = hmac.new(
+WEBHOOK_SECRET = "whsec_..."  # from create response
+
+def verify_autosu_signature(secret: str, raw_body: bytes, sig_header: str) -> bool:
+    if not sig_header or not sig_header.startswith("sha256="):
+        return False
+    expected = "sha256=" + hmac.new(
         secret.encode("utf-8"),
-        body,
-        hashlib.sha256
+        raw_body,
+        hashlib.sha256,
     ).hexdigest()
-    
-    # 5. Compare (constant time!)
-    if not hmac.compare_digest(received_sig, expected_sig):
-        abort(401, "Invalid signature")
-    
-    # 6. Parse JSON and process
-    event = request.get_json()
-    
-    if event["event"] == "job.done":
-        handle_job_done(event["data"])
-    elif event["event"] == "job.error":
-        handle_job_error(event["data"])
-    
-    # 7. Return 200 (or 202 for async)
-    return "", 200
+    return hmac.compare_digest(expected, sig_header)
+
+# In your handler:
+raw = request.get_data()  # bytes — Flask, use request.body in FastAPI
+sig = request.headers.get("X-AutoSu-Signature", "")
+if not verify_autosu_signature(WEBHOOK_SECRET, raw, sig):
+    abort(401, "Invalid signature")
 ```
 
 ### Verify (Node.js example)
@@ -272,69 +275,109 @@ def handle_webhook():
 ```javascript
 const crypto = require('crypto');
 const express = require('express');
-
 const app = express();
 
-// IMPORTANT: raw body for signature verification
-app.post('/webhook/autosu', 
-  express.raw({ type: 'application/json' }),
-  (req, res) => {
-    const signature = req.headers['x-autosu-signature'];
-    if (!signature || !signature.startsWith('sha256=')) {
-      return res.status(400).send('Invalid signature format');
-    }
-    
-    const receivedSig = signature.split('=')[1];
-    const body = req.body;  // Buffer (raw)
-    const secret = process.env.AUTOSU_WEBHOOK_SECRET;
-    
-    const expectedSig = crypto
-      .createHmac('sha256', secret)
-      .update(body)
-      .digest('hex');
-    
-    if (!crypto.timingSafeEqual(
-      Buffer.from(receivedSig),
-      Buffer.from(expectedSig)
-    )) {
-      return res.status(401).send('Invalid signature');
-    }
-    
-    const event = JSON.parse(body.toString());
-    
-    if (event.event === 'job.done') {
-      handleJobDone(event.data);
-    } else if (event.event === 'job.error') {
-      handleJobError(event.data);
-    }
-    
-    res.status(200).send();
+// IMPORTANT: raw body parser for the webhook route (BEFORE json middleware)
+app.use('/webhook/autosu', express.raw({ type: '*/*' }));
+
+const SECRET = process.env.AUTOSU_WEBHOOK_SECRET;
+
+app.post('/webhook/autosu', (req, res) => {
+  const sig = req.headers['x-autosu-signature'] || '';
+  if (!sig.startsWith('sha256=')) return res.status(400).send('bad sig format');
+
+  const raw = req.body; // Buffer (because of express.raw above)
+  const expected = 'sha256=' + crypto
+    .createHmac('sha256', SECRET)
+    .update(raw)
+    .digest('hex');
+
+  if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
+    return res.status(401).send('Invalid signature');
   }
-);
+
+  const event = JSON.parse(raw.toString());
+  // ... handle event.event ...
+  res.status(200).send();
+});
+```
+
+### Verify (Go example)
+
+```go
+import (
+    "crypto/hmac"
+    "crypto/sha256"
+    "crypto/subtle"
+    "encoding/hex"
+    "io"
+    "net/http"
+    "strings"
+)
+
+func verify(secret string, body []byte, sig string) bool {
+    if !strings.HasPrefix(sig, "sha256=") {
+        return false
+    }
+    mac := hmac.New(sha256.New, []byte(secret))
+    mac.Write(body)
+    expected := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+    return subtle.ConstantTimeCompare([]byte(expected), []byte(sig)) == 1
+}
+
+func handle(w http.ResponseWriter, r *http.Request) {
+    body, _ := io.ReadAll(r.Body)
+    sig := r.Header.Get("X-AutoSu-Signature")
+    if !verify(os.Getenv("AUTOSU_WEBHOOK_SECRET"), body, sig) {
+        http.Error(w, "bad sig", http.StatusUnauthorized); return
+    }
+    // ... handle event ...
+}
+```
+
+### Verify (PHP example)
+
+```php
+$secret = getenv('AUTOSU_WEBHOOK_SECRET');
+$body   = file_get_contents('php://input');
+$sig    = $_SERVER['HTTP_X_AUTOSU_SIGNATURE'] ?? '';
+
+if (!str_starts_with($sig, 'sha256=')) { http_response_code(401); exit; }
+$expected = 'sha256=' . hash_hmac('sha256', $body, $secret);
+if (!hash_equals($expected, $sig))      { http_response_code(401); exit; }
+
+$event = json_decode($body, true);
+// ... handle ...
+echo '{"ok":true}';
 ```
 
 ### Timestamp verification (replay protection)
 
-To prevent replay attacks, also verify the timestamp:
+To prevent replay attacks, also verify the `X-AutoSu-Timestamp` (Unix epoch seconds):
 
 ```python
 import time
-
-# Get timestamp from header
-timestamp = request.headers.get("X-AutoSu-Timestamp")  # ISO 8601
-event_time = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-now = datetime.now(timezone.utc)
-
-# Reject if older than 5 minutes
-if (now - event_time).total_seconds() > 300:
-    abort(401, "Timestamp too old")
+ts_str = request.headers.get("X-AutoSu-Timestamp")
+ts = int(ts_str)
+if abs(time.time() - ts) > 300:  # 5-minute window
+    abort(401, "Timestamp too old (replay?)")
 ```
 
 ### Why timing-safe comparison?
 
-`hmac.compare_digest()` (Python) and `crypto.timingSafeEqual()` (Node) prevent **timing attacks** where an attacker measures how long comparison takes to guess the signature byte-by-byte.
+`hmac.compare_digest()` (Python), `crypto.timingSafeEqual()` (Node), `subtle.ConstantTimeCompare` (Go), and `hash_equals()` (PHP ≥ 7.0) prevent **timing attacks** where an attacker measures how long comparison takes to guess the signature byte-by-byte.
 
 ❌ **NEVER** use `==` for signature comparison!
+
+### Idempotency
+
+Every delivery has a unique `X-AutoSu-Delivery` UUID. Your handler should be **idempotent** — the same event may be retried (different delivery ID each time, same event). Track delivery IDs you've already processed:
+
+```python
+if redis.exists(f"wh:autosu:{delivery_id}"):
+    return {"ok": True, "dedup": True}
+redis.setex(f"wh:autosu:{delivery_id}", 86400, "1")  # remember 24h
+```
 
 ---
 
@@ -343,128 +386,155 @@ if (now - event_time).total_seconds() > 300:
 ### When do we retry?
 
 We retry if:
-- ✅ Your endpoint returns 5xx (server error)
-- ✅ Timeout (>10s)
-- ✅ Network error (DNS, connection refused)
+- ✅ Your endpoint returns **5xx** (server error)
+- ✅ **Timeout** (>10s by default; tune via `APP_WEBHOOK_TIMEOUT_SEC` env)
+- ✅ **Network error** (DNS failure, connection refused, TCP reset)
 
 We **don't** retry if:
-- ❌ 4xx response (except 408, 429)
-- ❌ Invalid signature (you should fix this, not us retry)
-- ❌ Malformed JSON (your bug)
+- ❌ **2xx** response — success, stop
+- ❌ **4xx** response (except 408 Request Timeout, 429 Too Many Requests) — permanent, fix your endpoint
+- ❌ Your endpoint is unreachable for the entire retry budget
 
 ### Retry schedule
 
-Exponential backoff:
+Exponential backoff (env-tunable via `APP_WEBHOOK_BACKOFF_BASE_SEC` and `APP_WEBHOOK_MAX_RETRIES`):
 
-| Attempt | Delay | Total time |
+| Attempt | Delay before | Total time elapsed |
 |---|---|---|
-| 1 | (initial) | 0s |
-| 2 | 30s | 30s |
-| 3 | 5 min | 5.5 min |
-| 4 | 30 min | 36 min |
-| 5 | 2 hours | 2.5 hours |
-| 6 | 8 hours | 10.5 hours |
-| 7 | 24 hours | 34.5 hours |
-| 8 | (final) | 34.5 hours |
+| 1 | (immediate) | 0s |
+| 2 | 1.0s | ~1s |
+| 3 | 2.0s | ~3s |
+| 4 | 4.0s | ~7s |
 
-After 8 attempts, the webhook is marked as **failed** and we stop trying.
+After 3 retries (4 total attempts), the delivery is marked as **failed** and logged in `webhook_deliveries`. We do **not** currently offer manual replay — if you need a delivery we couldn't make, re-trigger the event by re-queuing the job via `POST /api/jobs/{id}/rerun`.
 
-### Manual replay
+> **Why only 3 retries?** Our backend runs in-process and is single-worker
+> by default. Long retry tails would tie up worker threads and starve
+> the job queue. For higher delivery guarantees, plan to deploy with
+> Redis pub/sub + a dedicated delivery worker (see
+> [ADR-007](adr/007-in-process-pubsub-not-redis.md)).
 
-If you missed a delivery (e.g., your endpoint was down for hours):
+### Per-attempt audit log
+
+Every attempt — success or failure — is recorded in `webhook_deliveries` (last 100 per webhook). View via:
 
 ```bash
-# List failed deliveries
-curl https://freesub.cutdee.com/api/webhooks/deliveries?status=failed \
-  -H "Authorization: Bearer <pat>"
-
-# Replay
-curl -X POST https://freesub.cutdee.com/api/webhooks/deliveries/del_001/replay \
-  -H "Authorization: Bearer <pat>"
+GET /api/me/webhooks/{id}/deliveries?limit=50
 ```
 
-### Idempotency
-
-We include a unique `delivery_id` per delivery. Your handler should be **idempotent** (safe to process the same delivery multiple times):
-
-```python
-# Use delivery_id to dedupe
-delivery_id = event["delivery_id"]
-
-if redis.exists(f"webhook:processed:{delivery_id}"):
-    return  # Already processed
-
-# Process
-handle_event(event)
-
-# Mark as processed
-redis.setex(f"webhook:processed:{delivery_id}", 86400, "1")
+```json
+[
+  {
+    "id": 4321,
+    "event_type": "job.done",
+    "job_id": "550e8400-...",
+    "status_code": 200,
+    "attempt": 1,
+    "error": "",
+    "delivered_at": "2026-08-05T14:23:45.500Z",
+    "created_at": "2026-08-05T14:23:45.460Z"
+  },
+  {
+    "id": 4320,
+    "event_type": "job.done",
+    "job_id": "550e8400-...",
+    "status_code": 502,
+    "attempt": 3,
+    "error": "http 502",
+    "delivered_at": "",
+    "created_at": "2026-08-05T14:23:45.480Z"
+  }
+]
 ```
+
+The parent webhook's `last_triggered_at` and `last_status` columns reflect the most recent attempt — handy for at-a-glance health checks.
 
 ---
 
 ## Managing Webhooks
 
+All endpoints require JWT (`Authorization: Bearer <jwt>`) or PAT (`Authorization: Bearer asu_<43+ chars>`).
+
 ### Create a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/webhooks \
-  -H "Authorization: Bearer <pat>" \
+curl -X POST https://freesub.cutdee.com/api/me/webhooks \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://your-app.com/webhooks/autosu",
-    "events": ["job.done", "job.error"]
+    "events": ["job.done", "job.error"],
+    "description": "Production pipeline integration"
   }'
 ```
 
-**Response:**
+**Response (201):**
 
 ```json
 {
   "id": 1,
   "url": "https://your-app.com/webhooks/autosu",
   "events": ["job.done", "job.error"],
-  "secret": "whsec_a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+  "active": true,
+  "description": "Production pipeline integration",
   "created_at": "2026-08-05T14:00:00.000Z",
-  "last_triggered_at": null
+  "last_triggered_at": "",
+  "last_status": 0,
+  "secret": "whsec_Tj7dXm9pK3sLqY2bZc4fG6hN1vR5wA8e"
 }
 ```
 
-> ⚠️ **Save the `secret`!** It's only shown once. Store it securely (env var, secret manager).
+> ⚠️ **Save the `secret`!** It's only shown in the create response.
+> Store it in env vars / secrets manager. There is no way to retrieve
+> it later — you'll have to revoke and re-create if you lose it.
+
+Use `events: "*"` (or `["*"]`) to subscribe to all events.
 
 ### List webhooks
 
 ```bash
-curl https://freesub.cutdee.com/api/webhooks \
-  -H "Authorization: Bearer <pat>"
+curl https://freesub.cutdee.com/api/me/webhooks \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+The list response never includes `secret`.
+
+### View one
+
+```bash
+curl https://freesub.cutdee.com/api/me/webhooks/1 \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Update a webhook
 
 ```bash
-curl -X PATCH https://freesub.cutdee.com/api/webhooks/1 \
-  -H "Authorization: Bearer <pat>" \
+curl -X PATCH https://freesub.cutdee.com/api/me/webhooks/1 \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "events": ["job.done", "job.error", "job.started"]
-  }'
+  -d '{"active": false, "events": ["job.done"]}'
 ```
+
+All fields optional: `url`, `events`, `active`, `description`.
 
 ### Delete a webhook
 
 ```bash
-curl -X DELETE https://freesub.cutdee.com/api/webhooks/1 \
-  -H "Authorization: Bearer <pat>"
+curl -X DELETE https://freesub.cutdee.com/api/me/webhooks/1 \
+  -H "Authorization: Bearer $TOKEN"
 ```
+
+Cascades to all `webhook_deliveries` rows for this webhook.
 
 ### Test a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/webhooks/1/test \
-  -H "Authorization: Bearer <pat>"
+curl -X POST https://freesub.cutdee.com/api/me/webhooks/1/test \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-Sends a `webhook.test` event to your URL.
+Asynchronous — returns `202` immediately. Fires a `webhook.ping` event;
+check `GET /api/me/webhooks/1/deliveries` in a few seconds for the result.
 
 ---
 
@@ -477,94 +547,44 @@ Use a tunnel to receive webhooks locally:
 ```bash
 # Option 1: ngrok
 ngrok http 8080
-# Copy the https URL: https://abc123.ngrok.io
+# Use the https URL it gives you
 
 # Option 2: smee.io (free, no signup)
 curl -X POST https://smee.io/new
-# Returns URL: https://smee.io/abc123
+# Returns: https://smee.io/abc123
 
-# Option 3: webhook.site (web UI)
-# Open https://webhook.site, copy URL
-```
-
-### Test endpoint (Python)
-
-```python
-# scripts/test_webhook_receiver.py
-from flask import Flask, request, jsonify
-import hmac
-import hashlib
-import json
-
-app = Flask(__name__)
-
-# In production, load from env / secret store
-WEBHOOK_SECRET = "whsec_..."
-
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    # 1. Verify signature
-    sig_header = request.headers.get("X-AutoSu-Signature", "")
-    if not sig_header.startswith("sha256="):
-        return jsonify({"error": "bad sig"}), 400
-    
-    received = sig_header.split("=", 1)[1]
-    body = request.get_data()
-    
-    expected = hmac.new(
-        WEBHOOK_SECRET.encode(),
-        body,
-        hashlib.sha256
-    ).hexdigest()
-    
-    if not hmac.compare_digest(received, expected):
-        return jsonify({"error": "invalid sig"}), 401
-    
-    # 2. Parse event
-    event = json.loads(body)
-    print(f"[{event['timestamp']}] {event['event']}: {event['data']}")
-    
-    # 3. Process
-    if event["event"] == "job.done":
-        download_outputs(event["data"]["job_id"])
-    
-    return "", 200
-
-def download_outputs(job_id):
-    # Your logic
-    print(f"Downloading outputs for {job_id}")
-
-if __name__ == "__main__":
-    app.run(port=8080, debug=True)
+# Option 3: webhook.site
+# Open https://webhook.site, copy the URL
 ```
 
 ### Production endpoint (Python + FastAPI)
 
 ```python
-# app/routers/webhooks_receiver.py
-from fastapi import FastAPI, Request, HTTPException
-import hmac, hashlib, json
+from fastapi import FastAPI, Header, HTTPException, Request
+import hmac, hashlib
 
 app = FastAPI()
+WEBHOOK_SECRET = "whsec_..."  # from create response
 
 @app.post("/webhook/autosu")
-async def handle(request: Request):
+async def handle(
+    request: Request,
+    x_autosu_signature: str = Header(...),
+    x_autosu_delivery: str = Header(...),
+    x_autosu_event: str = Header(...),
+):
     body = await request.body()
-    sig = request.headers.get("X-AutoSu-Signature", "")
-    
-    if not verify_signature(body, sig, MY_SECRET):
+    expected = "sha256=" + hmac.new(
+        WEBHOOK_SECRET.encode(), body, hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, x_autosu_signature):
         raise HTTPException(401, "Invalid signature")
     
-    event = json.loads(body)
-    # Process...
-    return {"status": "ok"}
-
-def verify_signature(body: bytes, sig_header: str, secret: str) -> bool:
-    if not sig_header.startswith("sha256="):
-        return False
-    received = sig_header.split("=", 1)[1]
-    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(received, expected)
+    event = await request.json()
+    if event["event"] == "job.done":
+        # Trigger your downstream pipeline
+        ...
+    return {"ok": True}
 ```
 
 ---
@@ -573,21 +593,23 @@ def verify_signature(body: bytes, sig_header: str, secret: str) -> bool:
 
 ### For receivers
 
-1. **Respond fast** — < 5s. Return 200 immediately, process async.
+1. **Respond fast** — < 5s. Return 200/202 immediately, process async.
 2. **Verify signatures** — always. Never trust unauthenticated webhooks.
-3. **Be idempotent** — use `delivery_id` to dedupe.
+3. **Be idempotent** — use `X-AutoSu-Delivery` to dedupe.
 4. **Handle retries** — expect the same event 2-3 times.
-5. **Log everything** — for debugging.
+5. **Log everything** — for debugging failed deliveries.
 6. **Use HTTPS** — never HTTP for webhooks.
-7. **Monitor** — alert on high failure rates.
+7. **Monitor** — alert on high failure rates via `GET /api/me/webhooks/{id}/deliveries`.
+8. **Filter events** — subscribe to only what you need (e.g. `["job.done"]`) to reduce noise.
 
 ### For senders (us)
 
 1. **Sign all webhooks** — HMAC-SHA256.
-2. **Include timestamp** — for replay protection.
-3. **Retry on failure** — with backoff.
-4. **Don't block** — fire-and-forget (async).
-5. **Document events** — version the spec.
+2. **Include timestamp** — Unix epoch, for replay protection.
+3. **Retry on transient failure** — with exponential backoff.
+4. **Don't block** — fire-and-forget (background thread per delivery).
+5. **Audit every attempt** — `webhook_deliveries` table, last 100 per webhook.
+6. **Document events** — this spec.
 
 ---
 
@@ -609,7 +631,7 @@ jobs:
       - name: Download output
         run: |
           curl -L -o output.mp4 \
-            "https://freesub.cutdee.com/api/jobs/${{ github.event.client_payload.job_id }}/download/output.mp4" \
+            "https://freesub.cutdee.com/api/jobs/${{ github.event.client_payload.job_id }}/output/my_video.autosu.mp4" \
             -H "Authorization: Bearer ${{ secrets.AUTOSU_PAT }}"
       
       - name: Upload to S3
@@ -624,59 +646,66 @@ jobs:
 ### Email notification when job done
 
 ```python
-# Your webhook receiver
-@app.route("/webhook/autosu", methods=["POST"])
-def handle():
-    event = request.get_json()
-    
+@app.post("/webhook/autosu")
+async def handle(request: Request, ...):
+    # ... verify signature ...
+    event = await request.json()
     if event["event"] == "job.done":
-        job = event["data"]
-        user = get_user(job["user_id"])
-        send_email(
-            to=user["email"],
+        job = event["job"]
+        await send_email(
+            to=user.email,
             subject="✅ Your video is ready!",
             body=f"""
-            <h1>Hi {user['name']}!</h1>
+            <h1>Hi {user.name}!</h1>
             <p>Your video is ready:</p>
-            <p><a href="https://freesub.cutdee.com/jobs/{job['job_id']}">View & Download</a></p>
+            <p><a href="https://freesub.cutdee.com/jobs/{job['id']}">View & Download</a></p>
             """,
         )
-    
-    return "", 200
+    return {"ok": True}
 ```
 
 ### Slack notification on error
 
 ```python
-@app.route("/webhook/autosu", methods=["POST"])
-def handle():
-    event = request.get_json()
-    
+@app.post("/webhook/autosu")
+async def handle(request: Request, ...):
+    # ... verify signature ...
+    event = await request.json()
     if event["event"] == "job.error":
-        error = event["data"]
-        send_slack(
-            channel="#errors",
-            text=f"❌ Job {error['job_id']} failed: {error['error']}",
+        await slack_post(
+            channel="#autosu-errors",
+            text=f"❌ Job `{event['job']['id']}` failed: {event['job']['error']}",
         )
-    
-    return "", 200
+    return {"ok": True}
 ```
 
-### Analytics: push events to Segment
+### Auto-upload to YouTube on job.done (n8n-style)
+
+1. In AutoSu, create a webhook subscribed to `job.done` only.
+2. In your backend, when you receive `job.done`:
+   - Hit `GET /api/jobs/{job_id}/output/{filename}` to download the MP4.
+   - Upload to YouTube via their Data API.
+   - Store the video ID back to your DB.
 
 ```python
-@app.route("/webhook/autosu", methods=["POST"])
-def handle():
-    event = request.get_json()
-    
-    segment.track(
-        user_id=f"autosu-{event['data']['user_id']}",
-        event=event["event"],
-        properties=event["data"],
-    )
-    
-    return "", 200
+if event["event"] == "job.done":
+    job_id = event["job"]["id"]
+    filename = Path(event["job"]["input_filename"]).stem + ".autosu.mp4"
+    download_url = f"{API_BASE}/api/jobs/{job_id}/output/{filename}"
+    video_bytes = requests.get(download_url, headers={"Authorization": f"Bearer {TOKEN}"}).content
+    upload_to_youtube(video_bytes, title=event["job"]["input_filename"])
 ```
+
+### n8n setup
+
+1. Create a **Webhook** node in n8n (POST).
+2. Copy the **Production URL**.
+3. Paste into AutoSu's "+ New Webhook" form.
+4. Click **Test** — n8n receives the `webhook.ping` event.
+5. Add a **Crypto** node: `HMAC SHA-256` with the webhook secret as the
+   secret and the raw request body as the value.
+6. Compare against the `X-AutoSu-Signature` header (strip the `sha256=` prefix).
+7. Route based on the `event` field — n8n has a built-in **Switch** node.
 
 ---
 
@@ -687,32 +716,65 @@ def handle():
 | Your response | What we do |
 |---|---|
 | **200, 201, 202, 204** | Success, no retry |
-| **4xx (except 408, 429)** | Permanent failure, no retry (your bug) |
-| **408, 429** | Temporary failure, retry |
+| **408 Request Timeout** | Temporary failure, retry |
+| **429 Too Many Requests** | Temporary failure, retry |
+| **Other 4xx** (400, 401, 403, 404, 410, …) | Permanent failure, no retry (fix your endpoint) |
 | **5xx** | Server error, retry |
-| **Timeout (>10s)** | Retry |
+| **Network error / timeout (>10s)** | Retry |
 
 ### Tip: Return 202 for async
 
-If your handler does heavy work, return 202 immediately and process in background:
+If your handler does heavy work, return `202` immediately and process in background:
 
 ```python
-@app.route("/webhook", methods=["POST"])
-def handle():
+@app.post("/webhook")
+async def handle():
     # Verify sig
     verify_sig(request)
-    
     # Queue for async processing
-    queue.put(request.get_json())
-    
-    return "", 202  # Accepted, will process
+    await queue.put(await request.json())
+    # Ack immediately
+    return Response(status_code=202)
 ```
+
+---
+
+## Operational notes
+
+- **Delivery is in-process.** Currently, delivery threads are bound to
+  the worker that received the state change. If we run multiple uvicorn
+  workers in the future, deliveries will be load-balanced across them.
+  For high-throughput scenarios, plan to swap the in-process dispatch
+  for Redis pub/sub (see [ADR-007](adr/007-in-process-pubsub-not-redis.md)).
+- **Rate limit at the receiver.** We send at most 4 attempts per event
+  (initial + 3 retries). 1000 jobs shouldn't generate more than ~4000
+  HTTP calls in 30 seconds. Make sure your endpoint can handle that, or
+  use a queue (see the 202 trick above).
+- **HTTPS required.** We do not allow `http://` URLs in production
+  to protect against eavesdropping of the signature. Localhost is
+  allowed for testing with ngrok/smee/etc.
+- **No SSRF protection on local URLs.** We don't block `127.0.0.1`,
+  `localhost`, or RFC1918 ranges. If your webhook URL is internal,
+  ensure your own network policy allows it.
+- **No manual replay endpoint** in v1. If you need a missed event,
+  re-queue the job via `POST /api/jobs/{id}/rerun`.
+
+---
+
+## Versioning
+
+- This is **Webhooks v1** — payload schema is stable.
+- Future breaking changes will be communicated via:
+  - A new `X-AutoSu-Webhook-Version` header (added before any breaking change)
+  - The CHANGELOG.md entry
+  - At least 60 days of overlap (old + new versions both delivered)
+- Watch the GitHub releases page for announcements.
 
 ---
 
 ## Related Documents
 
+- **[API.md](API.md)** — full REST API reference (auto-generated via Swagger)
+- **[SECURITY_AUDIT.md](SECURITY_AUDIT.md)** — signature verification details
 - **[RECIPES/add-router.md](RECIPES/add-router.md)** — how to add the webhooks API
-- **[SECURITY_AUDIT.md](SECURITY_AUDIT.md)** — signature verification
-- **[API.md](API.md)** — full API reference
-- **[GLOSSARY.md](../GLOSSARY.md)** — webhook terms
+- **[adr/](../adr/)** — architectural decisions (in-process worker, dual DB, etc.)
