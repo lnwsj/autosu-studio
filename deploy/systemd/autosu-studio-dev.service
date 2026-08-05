@@ -1,0 +1,23 @@
+[Unit]
+Description=AutoSu Studio DEV — port 44441
+After=network.target
+
+[Service]
+Type=simple
+User=sj88
+Group=sj88
+WorkingDirectory=/opt/autosu-studio-dev
+EnvironmentFile=/opt/autosu-studio-dev/.env
+ExecStart=/opt/autosu-studio-dev/.venv/bin/python main.py
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Dev only — relax hardening to allow writes from burn step
+# (No ProtectHome / ProtectSystem so /home/sj88 stays writable)
+
+# Allow ffmpeg subprocess + CUDA
+PrivateDevices=false
+
+[Install]
+WantedBy=multi-user.target
