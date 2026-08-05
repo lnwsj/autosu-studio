@@ -48,6 +48,24 @@ https://freesub.cutdee.com
 12. [Security](#security)
 13. [License](#license)
 
+## 📚 Documentation Index
+
+| Document | Purpose | Audience |
+|---|---|---|
+| **[README.md](README.md)** | Quick start + handoff | Everyone |
+| **[ARCHITECTURE.md](ARCHITECTURE.md)** | System architecture, data flow, layers | Developers, architects |
+| **[DATABASE.md](DATABASE.md)** | Schema, ER diagram, queries, migrations | Developers, DBAs |
+| **[RUNBOOK.md](RUNBOOK.md)** | Day-to-day operations | SRE, ops |
+| **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** | Issue cookbook (symptom → fix) | Everyone |
+| **[CHANGELOG.md](CHANGELOG.md)** | User-facing version history | End users, integrators |
+| **[GLOSSARY.md](GLOSSARY.md)** | Terms and acronyms | Newcomers |
+| **[CONTRIBUTING.md](CONTRIBUTING.md)** | Code style, PR process | Developers |
+| **[SECURITY.md](SECURITY.md)** | Secrets handling policy | Everyone |
+| **[PLAN.md](PLAN.md)** | Internal roadmap | Maintainers |
+| **[docs/RECIPES/](docs/RECIPES/)** | How-to guides (add model, template, language, router) | Developers |
+| **[deploy/manual/](deploy/manual/index.html)** | User manual (TH/EN, 20 sections) | End users |
+| **[deploy/proposal/](deploy/proposal/index.html)** | Project proposal (TH/EN, 22 sections) | Stakeholders |
+
 ---
 
 ## What is AutoSu Studio?
