@@ -424,7 +424,19 @@ def _pathumma_transcribe(
             _sp.run(cmd_ff, check=True, capture_output=True, timeout=120)
             audio_path_str = tmp_wav
         except Exception as conv_exc:
-            return {"text": "", "language": language, "segments": [], "error": f"ffmpeg convert failed: {conv_exc}; stderr={getattr(conv_exc, "stderr", b"").decode("utf-8", errors="replace")[-500:] if hasattr(conv_exc, "stderr") else "none"}"}
+            stderr_tail = "none"
+            try:
+                stderr_bytes = getattr(conv_exc, "stderr", b"") or b""
+                if isinstance(stderr_bytes, bytes):
+                    stderr_tail = stderr_bytes.decode("utf-8", errors="replace")[-500:]
+            except Exception:
+                pass
+            return {
+                "text": "",
+                "language": language,
+                "segments": [],
+                "error": f"ffmpeg convert failed: {conv_exc}; stderr={stderr_tail}",
+            }
 
     audio, sr = _sf.read(audio_path_str)
     if audio.ndim > 1:
@@ -1481,10 +1493,15 @@ def _extract_cues_pathumma(
     )
     try:
         result = _pathumma_transcribe(model, processor, input_video, lang, log)
-        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get("text",""))} segs={len(result.get("segments",[]))} err={str(result.get("error",""))[:200]}")
+        _rtext = result.get("text", "") or ""
+        _rsegs = result.get("segments") or []
+        _rerr = result.get("error", "") or ""
+        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(_rtext)} segs={len(_rsegs)} err={str(_rerr)[:200]}")
         segments = list(result.get("segments") or [])
         if not segments:
-            return [], f"pathumma produced no segments text={result.get("text","")[:100]!r} err={str(result.get("error",""))[:200]}"
+            _rtext = result.get("text", "") or ""
+            _rerr = result.get("error", "") or ""
+            return [], f"pathumma produced no segments text={_rtext[:100]!r} err={str(_rerr)[:200]}"
 
         # Pathumma is Thai-tuned -- always use segment-level cues (no word_timestamps).
         log("[AutoSu] subtitle timing mode=segment (pathumma segment-level only)")
