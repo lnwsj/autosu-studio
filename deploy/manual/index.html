@@ -1195,11 +1195,11 @@ curl -H "Authorization: Bearer pat_xxx" \
   <tr><td>GET</td><td><code>/api/jobs/{id}/download/{file}</code></td><td>ดาวน์โหลด output</td></tr>
   <tr><td>POST</td><td><code>/api/jobs/{id}/rerun</code></td><td>re-run</td></tr>
   <tr><td>POST</td><td><code>/api/jobs/{id}/reburn</code></td><td>re-burn (จาก SRT)</td></tr>
-  <tr><td>POST</td><td><code>/api/jobs/{id}/cancel</code></td><td>ยกเลิก</td></tr>
-  <tr><td>DELETE</td><td><code>/api/jobs/{id}</code></td><td>ลบ</td></tr>
+  <tr><td>DELETE</td><td><code>/api/jobs/{id}</code></td><td>ยกเลิก (ถ้า running) / ลบ</td></tr>
   <tr><td>POST</td><td><code>/api/autosu/suggest-templates</code></td><td>AI suggest เทมเพลต</td></tr>
   <tr><td>GET</td><td><code>/api/autosu/preflight</code></td><td>VRAM/time check</td></tr>
   <tr><td>GET</td><td><code>/api/gallery</code></td><td>public gallery</td></tr>
+  <tr><td>WS</td><td><code>/ws/jobs/{id}</code></td><td>WebSocket live updates</td></tr>
 </table>
 
 <h3>15.4 Python example</h3>
@@ -1209,6 +1209,8 @@ API = "https://freesub.cutdee.com"
 TOKEN = "pat_xxxxxxxx"
 
 # Login
+# r = requests.post(f"{API}/api/auth/guest")  # alternative
+# Or for WebSocket: websockets.connect(f"ws://freesub.cutdee.com/ws/jobs/{id}", extra_headers={"Authorization": f"Bearer {token}"})
 r = requests.post(f"{API}/api/auth/guest").json()
 token = r["access_token"]
 h = {"Authorization": f"Bearer {token}"}
@@ -1294,7 +1296,7 @@ with open("video.mp4", "rb") as f:
   <li>กด <kbd>Ctrl+Shift+R</kbd> (hard reload)</li>
   <li>ลอง incognito mode</li>
   <li>เช็ค <a href="https://freesub.cutdee.com" target="_blank">freesub.cutdee.com</a> ในอุปกรณ์อื่น</li>
-  <li>เช็ค status: <a href="https://freesub.cutdee.com/api/healthz" target="_blank">/api/healthz</a> ต้อง return <code>{"status": "ok"}</code></li>
+  <li>เช็ค status: <a href="https://freesub.cutdee.com/healthz" target="_blank">/healthz</a> ต้อง return <code>{"status": "ok"}</code></li>
 </ol>
 
 <h3>16.5 Token หมดอายุ</h3>
@@ -1439,11 +1441,11 @@ with open("video.mp4", "rb") as f:
 │   │   ├── api_tokens.py  # /api/tokens
 │   │   ├── gallery.py     # /api/gallery
 │   │   ├── dashboard.py   # /api/dashboard
-│   │   ├── health.py      # /api/healthz, /version
+│   │   ├── health.py      # /healthz, /version (root path, ไม่มี /api prefix)
 │   │   ├── normalize.py   # /api/normalize (video gain adjust)
 │   │   ├── preview.py     # /api/preview (template + video sample)
 │   │   ├── preflight.py   # /api/preflight (VRAM check)
-│   │   └── ws.py          # /api/ws (WebSocket)
+│   │   └── ws.py          # /ws/jobs/{id} (WebSocket)
 │   ├── services/
 │   │   ├── auth_service.py
 │   │   └── job_service.py
@@ -1538,7 +1540,8 @@ XDG_CACHE_HOME=/opt/autosu-studio/data/cache
 <h3>20.5 Changelog</h3>
 <table>
   <tr><th>วันที่</th><th>เวอร์ชัน</th><th>เปลี่ยนแปลง</th></tr>
-  <tr><td>2026-08-05</td><td>1.4</td><td>✅ Sprint 4: Pathumma Thai ASR + cue grouping</td></tr>
+  <tr><td>2026-08-05</td><td>1.4.1</td><td>✅ Sprint 4: Pathumma Thai ASR + cue grouping</td></tr>
+  <tr><td>2026-08-05</td><td>1.4.2</td><td>🐛 Fixed 5 endpoint docs: <code>/healthz</code> (no /api), <code>DELETE /api/jobs/{id}</code> for cancel, <code>POST /api/preflight/warn</code>, <code>WS /ws/jobs/{id}</code></td></tr>
   <tr><td>2026-08-04</td><td>1.3</td><td>✅ Sprint 3: 7-step Wizard + AI picker</td></tr>
   <tr><td>2026-08-03</td><td>1.2</td><td>✅ Sprint 2: Template preview + Compare + Preflight</td></tr>
   <tr><td>2026-08-02</td><td>1.1</td><td>✅ Sprint 1: WebSocket + multi-file + retry + Gallery + i18n</td></tr>
@@ -1550,7 +1553,7 @@ XDG_CACHE_HOME=/opt/autosu-studio/data/cache
   <ul>
     <li>🌐 <a href="https://freesub.cutdee.com" target="_blank">freesub.cutdee.com</a> — เว็บหลัก</li>
     <li>📖 <a href="https://github.com/lnwsj/autosu-studio" target="_blank">GitHub: lnwsj/autosu-studio</a> (private)</li>
-    <li>📋 <code>/api/healthz</code> — เช็คสถานะ</li>
+    <li>📋 <code>/healthz</code> — เช็คสถานะ (root path, ไม่มี /api prefix)</li>
     <li>🎬 Pathumma: <a href="https://huggingface.co/Pathumma" target="_blank">huggingface.co/Pathumma</a></li>
     <li>🤖 M3: <a href="https://api.minimax.io" target="_blank">api.minimax.io</a></li>
   </ul>
