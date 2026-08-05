@@ -101,3 +101,10 @@ autosu_settings.json
 *.bak
 *.backup
 
+
+
+# Server-specific secrets (kept in README.md for handoff)
+.env
+SERVER.md
+*.key
+*.pem

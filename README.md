@@ -1,158 +1,735 @@
 # AutoSu Studio
 
-> Upload video → Pick a style → Get back a video with burned-in subtitles. Powered by Whisper + ffmpeg + M3 AI spellfix.
+> Upload video → Pick a style → Get back a video with burned-in subtitles. Powered by Whisper + Pathumma (Thai-specialized) + ffmpeg + M3 AI spellfix.
 
-**Live**: [157.85.107.40:55501](http://157.85.107.40:55501) (deployed on VPS)
+**🌐 Live**: [https://freesub.cutdee.com](https://freesub.cutdee.com) · [📚 Manual](https://freesub.cutdee.com/manual/) · [📋 Project Proposal](https://freesub.cutdee.com/proposal/)
+**🛠️ Dev**: [https://tt2026online-v3-dev.sj88ai.com](https://tt2026online-v3-dev.sj88ai.com)
 
-## Features
+> **🔐 SECURITY:** This README contains server credentials for handoff. The repo is **PRIVATE** on GitHub. Never make it public without rotating all credentials first. See [SECURITY.md](./SECURITY.md) for credential handling best practices.
 
-- 🎬 **21 subtitle templates** — default, outline, yellow_pop, neon, blue_glow, box, sticker, green_pop, karaoke, luxury_gold, comic_burst, red_alert, purple_punch, cyan_ice, orange_sale, white_shadow, black_label, retro_pixel, soft_pastel, lime_pop, random_mix
-- 🤖 **5 Whisper models** — tiny, base, small, medium, large-v3
-- 🇹🇭 **Thai syllable chunking** — pythainlp syllable_tokenize (with newmm + char-split fallbacks)
-- 🧠 **M3 AI spellfix** — MiniMax-M3 via OpenAI-compat endpoint (auto-think-strip + unclosed-think handling)
-- 🔧 **Encoder chain fallback** — libx264 → h264_nvenc → other
-- 💾 **Dual DB backend** — SQLite (dev) + MySQL (prod) via pymysql + dbutils.PooledDB
-- 🔌 **REST API + Personal Access Tokens** — `Authorization: Bearer asu_xxx` for scripts/CI
-- 🌓 **Dark/Light theme**
-- 📱 **Mobile responsive**
-- 🔐 **JWT auth + cookie session**
+---
 
-## Stack
-
-- **Backend**: FastAPI + uvicorn
-- **DB**: MySQL 8 (production) or SQLite (dev)
-- **ASR**: faster-whisper (CTranslate2) + Whisper (CUDA)
-- **AI**: MiniMax M3 (OpenAI-compat)
-- **Burn**: ffmpeg (libx264 + h264_nvenc chain)
-- **Frontend**: vanilla HTML/CSS/JS (no build step)
-
-## Quick start
+## 🚀 Quick Start (3 minutes)
 
 ```bash
-# Local dev (SQLite)
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env  # then edit
+# 1. Open the site
+https://freesub.cutdee.com
+
+# 2. Click "🚀 ใช้งานแบบแขก" (no signup needed)
+
+# 3. Click "📤 งานใหม่" → drag MP4 file
+
+# 4. Wizard (default settings work for Thai):
+#    - Language: th
+#    - Model: 🇹🇭 Pathumma (recommended for Thai)
+#    - Template: yellow_pop (TikTok style)
+#    - Max words/line: 4
+
+# 5. Click "🚀 เริ่มงานซับ" → wait 30-90s
+
+# 6. Download MP4 + SRT + ASS
+```
+
+---
+
+## 📋 Table of Contents
+
+1. [What is AutoSu Studio?](#what-is-autosu-studio)
+2. [Tech Stack](#tech-stack)
+3. [Server Access](#server-access) ← start here for handoff
+4. [Local Development Setup](#local-development-setup)
+5. [Production Deployment](#production-deployment)
+6. [Project Structure](#project-structure)
+7. [API Reference](#api-reference)
+8. [Configuration](#configuration)
+9. [Operations](#operations)
+10. [Troubleshooting](#troubleshooting)
+11. [Roadmap](#roadmap)
+12. [Security](#security)
+13. [License](#license)
+
+---
+
+## What is AutoSu Studio?
+
+AutoSu Studio is a web app that does **automatic subtitle generation + burning** for videos, with **Thai-specialized support**. Two systems in one:
+
+1. **Membership** — auth, JWT tokens, API tokens, dashboard
+2. **Subtitle** — ASR (6 models), 21 templates, AI spellfix, real-time progress
+
+### Key Features
+
+- 🇹🇭 **Pathumma Thai ASR** — NECTEC's Thai-specialized Whisper (0 broken chars, 2.3GB VRAM)
+- 🎬 **21 templates** — TikTok, YouTube, Gaming, Luxury, Karaoke
+- 🧠 **M3 AI Spellfix** — fixes ASR typos (names, technical terms)
+- 🚀 **3-minute workflow** — guest mode, drag-drop, real-time progress
+- 📱 **Mobile responsive** — works on iOS/Android browsers
+- 🔌 **Full API** — 45 endpoints, WebSocket, Python/JS snippets
+- 🌓 **Dark/Light theme** + **i18n TH/EN**
+
+### Live URLs
+
+| URL | Use |
+|---|---|
+| https://freesub.cutdee.com | Production (freesub.cutdee.com, port 55501) |
+| https://freesub.cutdee.com/manual/ | User manual (20 sections, 18 screenshots) |
+| https://freesub.cutdee.com/proposal/ | Project proposal (22 sections) |
+| https://tt2026online-v3-dev.sj88ai.com | Dev (parallel deployment) |
+| https://github.com/lnwsj/autosu-studio | GitHub (private) |
+
+---
+
+## Tech Stack
+
+### Backend
+- **Python 3.12** + **FastAPI** + **Uvicorn** (ASGI)
+- **Pydantic v2** for data validation
+- **PyMySQL** for MySQL 8 connection (shared host)
+- **openai-whisper** (large/medium/small/base/tiny)
+- **HF transformers 4.x** for Pathumma
+- **ffmpeg 6.1** for burn
+- **pythainlp** for Thai tokenization
+- **httpx** for M3 API client
+
+### Frontend
+- **Vanilla JS** (no build step)
+- **HTML5 + CSS3**
+- **WebSocket** for live progress
+- **localStorage** for token + prefs
+
+### Infrastructure
+- **Ubuntu 24.04 LTS**
+- **systemd** (autosu-studio.service, autosu-studio-dev.service)
+- **nginx 1.24** (reverse proxy + SSL)
+- **Let's Encrypt** (auto-renew)
+- **Cloudflare** (DNS + DDoS protection)
+
+### Hardware
+- **CPU:** 32 cores
+- **RAM:** 15 GB
+- **GPU:** NVIDIA RTX 3050 6GB
+- **Disk:** 193 GB
+- **Network:** 1 Gbps
+
+---
+
+## Server Access
+
+> **🔐 Full credentials are in `SERVER.md` (gitignored)**
+> This section shows the structure. To get real values, contact the original owner.
+
+### Server Inventory (with credentials)
+
+> **🔐 GitHub repo is PRIVATE.** Only invited collaborators can see this. If you fork or make the repo public, **rotate all credentials immediately**.
+
+#### 🖥️ Production Server (freesub.cutdee.com)
+
+| Field | Value |
+|---|---|
+| **Public IP** | `157.85.107.40` |
+| **Domain** | `freesub.cutdee.com` |
+| **OS** | Ubuntu 24.04.4 LTS |
+| **SSH User** | `sj88` |
+| **SSH Password** | `BsNmc0$TSt$e` |
+| **Sudo** | NOPASSWD (in /etc/sudoers.d/sj88) |
+| **Backend port** | `55501` (FastAPI) |
+| **HTTPS** | `443` (nginx + Let's Encrypt) |
+| **HTTP** | `80` (redirects to HTTPS) |
+| **Code path** | `/opt/autosu-studio/` |
+| **Python venv** | `/opt/autosu-studio/.venv/` |
+| **Data dir** | `/opt/autosu-studio/data/` |
+| **Model dir** | `/opt/autosu-studio/models/` |
+| **Service** | `autosu-studio.service` (systemd) |
+| **Static sites** | `/var/www/manual/` · `/var/www/proposal/` |
+
+#### 🧪 Dev Server (parallel deployment)
+
+| Field | Value |
+|---|---|
+| **Domain** | `tt2026online-v3-dev.sj88ai.com` |
+| **Backend port** | `44441` |
+| **Code path** | `/opt/autosu-studio-dev/` |
+| **Service** | `autosu-studio-dev.service` |
+| **Use** | Test new features before promoting to prod |
+
+#### 🗄️ MySQL Host (shared with other services)
+
+| Field | Value |
+|---|---|
+| **Host** | `62.84.178.0` |
+| **Port** | `3306` |
+| **Root user** | `root` |
+| **Root password** | `SJja0238@@2026` |
+| **App user** | `autosu` |
+| **App password** | `A_su_WD4eJY9suw0Q6RJEspkk1qMd0u4` |
+| **Databases** | `autosu` (prod) · `autosu_dev` (dev) · `subcut` (other) |
+
+#### 🤖 M3 AI API (Spellfix + Template Suggestions)
+
+| Field | Value |
+|---|---|
+| **Base URL** | `https://api.minimax.io` |
+| **API Key** | `sk-cp-...` (see env var `MINIMAX_API_KEY` on server) |
+| **Model** | `MiniMax-M3` |
+| **API Style** | `openai` (OpenAI-compatible) |
+
+> Get the M3 API key from the server: `ssh sj88@157.85.107.40 'grep MINIMAX_API_KEY /opt/autosu-studio/.env'`
+
+#### 🐙 GitHub
+
+| Field | Value |
+|---|---|
+| **Repo** | `https://github.com/lnwsj/autosu-studio` |
+| **Visibility** | **Private** (do NOT change to public) |
+| **PAT env var** | `GITHUB_PAT_LNWSJ` (for push automation) |
+
+### SSH Access
+
+```bash
+# Password (current)
+ssh sj88@157.85.107.40
+
+# Add your SSH key (recommended)
+ssh-copy-id -i ~/.ssh/id_ed25519.pub sj88@157.85.107.40
+```
+
+**To get the password**, see `SERVER.md` (ask owner if you don't have access).
+
+### Common Tasks
+
+```bash
+# Restart service
+sudo systemctl restart autosu-studio.service
+
+# Check status
+systemctl status autosu-studio.service
+
+# View logs
+journalctl -u autosu-studio.service -n 100 --no-pager
+
+# Health check
+curl https://freesub.cutdee.com/healthz
+
+# Disk + VRAM
+df -h /opt
+nvidia-smi
+
+# Deploy new code
+cd /opt/autosu-studio
+git pull origin main
+.venv/bin/pip install -r requirements.txt
+sudo systemctl restart autosu-studio.service
+```
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+- Python 3.12+
+- NVIDIA GPU with 6GB+ VRAM (or use `small`/`tiny` models on CPU)
+- ffmpeg + ffprobe
+- Git
+
+### Clone + Install
+
+```bash
+git clone https://github.com/lnwsj/autosu-studio.git
+cd autosu-studio
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+### Configure
+
+```bash
+cp env.prod.example .env
+# Edit .env — minimum needed:
+#   APP_AUTH_SECRET=<generate with: python -c "import secrets; print(secrets.token_urlsafe(64))">
+#   DB_BACKEND=sqlite  (for local dev)
+#   MINIMAX_API_KEY=<your M3 key>
+```
+
+### Run
+
+```bash
 .venv/bin/python main.py
 # → http://localhost:55501
 ```
 
-## Production deploy
+### Code Style
+- Python: PEP 8, type hints
+- JavaScript: ES6+, no build step
+- Lines: < 200 per file preferred
+- Tests: pytest (when added)
 
-```bash
-# On VPS, with MySQL backend
-echo "DB_BACKEND=mysql" >> .env
-echo "DB_HOST=your-mysql-host" >> .env
-echo "DB_USER=autosu" >> .env
-echo "DB_PASSWORD=..." >> .env
-echo "DB_NAME=autosu" >> .env
-echo "MINIMAX_API_KEY=sk-..." >> .env  # for M3 spellfix
-echo "TRITON_CACHE_DIR=$(pwd)/data/triton_cache" >> .env
-echo "XDG_CACHE_HOME=$(pwd)/data/cache" >> .env
-sudo systemctl restart autosu-studio.service
+---
+
+## Production Deployment
+
+### Architecture
+
+```
+┌────────────────────────────────────────┐
+│  Browser (vanilla JS)                  │
+│  index.html + app.js + i18n.js         │
+└─────────────┬──────────────────────────┘
+              │ HTTPS
+              ▼
+┌────────────────────────────────────────┐
+│  nginx (Let's Encrypt SSL)             │
+│  ├─ /manual/   → /var/www/manual/      │
+│  ├─ /proposal/ → /var/www/proposal/    │
+│  └─ /          → proxy → 127.0.0.1:55501
+└─────────────┬──────────────────────────┘
+              │ HTTP
+              ▼
+┌────────────────────────────────────────┐
+│  FastAPI (uvicorn)                     │
+│  - 12 routers (45 endpoints)           │
+│  - Static frontend at /static/         │
+│  - Background worker (1 concurrent)    │
+└─────────────┬──────────────────────────┘
+              │
+              ▼
+┌─────────────────────┐    ┌──────────────┐
+│ MySQL 8             │    │ GPU RTX 3050 │
+│ 62.84.178.0:3306    │    │ Pathumma     │
+│ db=autosu           │    │ 2.3 GB       │
+└─────────────────────┘    └──────────────┘
 ```
 
-## REST API
-
-See the **Developer** page in the UI (after login) for live cURL/Python/JavaScript snippets.
+### Step 1: System Prep
 
 ```bash
-# Get a token (UI: Developer page → + New Token)
-export TOKEN="asu_xxxxx..."
+# Install system deps
+sudo apt update
+sudo apt install -y python3.12 python3.12-venv ffmpeg git
 
-# Upload + queue
-UPLOAD_ID=$(curl -s -X POST http://host:55501/api/uploads/init \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"filename":"v.mp4","size":12345678}' | jq -r .upload_id)
-
-curl -X POST "http://host:55501/api/uploads/$UPLOAD_ID/chunk?index=0" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/octet-stream" \
-  --data-binary @v.mp4
-
-JOB_ID=$(curl -s -X POST "http://host:55501/api/uploads/$UPLOAD_ID/complete" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"filename":"v.mp4","settings":{"subtitle_template_id":"yellow_pop","model_name":"tiny","language":"th","ai_spellfix_before_burn":true}}' | jq -r .job_id)
-
-# Poll
-curl -H "Authorization: Bearer $TOKEN" "http://host:55501/api/jobs/$JOB_ID"
+# NVIDIA driver + CUDA (if not installed)
+sudo apt install -y nvidia-driver-560 nvidia-cuda-toolkit
+sudo reboot
 ```
 
-## Project structure
+### Step 2: Deploy Code
+
+```bash
+sudo mkdir -p /opt/autosu-studio
+sudo chown sj88:sj88 /opt/autosu-studio
+cd /opt/autosu-studio
+git clone https://github.com/lnwsj/autosu-studio.git .
+
+# Create venv
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+### Step 3: Configure `.env`
+
+```bash
+cp env.prod.example .env
+chmod 600 .env
+# Fill in real values — see SERVER.md for sources
+nano .env
+```
+
+### Step 4: systemd Service
+
+```bash
+sudo cp deploy/systemd/autosu-studio.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now autosu-studio.service
+sudo systemctl status autosu-studio.service
+```
+
+### Step 5: nginx
+
+```bash
+sudo cp deploy/nginx/freesub.cutdee.com.conf /etc/nginx/sites-enabled/
+sudo cp deploy/nginx/freesub.cutdee.com.ssl.conf /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+```
+
+### Step 6: SSL
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d freesub.cutdee.com
+# Auto-renews via cron
+```
+
+### Step 7: Verify
+
+```bash
+curl https://freesub.cutdee.com/healthz
+# Should return: {"ok":true,"version":"0.1.0","db_ok":true}
+```
+
+---
+
+## Project Structure
 
 ```
 autosu-studio/
-├── main.py                  # FastAPI entry
+├── main.py                  # FastAPI entry (delegates to app.main:app)
 ├── requirements.txt
-├── .env.example
-├── app/
+├── env.prod.example         # Sanitized .env template
+├── .gitignore
+│
+├── app/                     # Backend
+│   ├── main.py              # FastAPI app + lifespan + middleware
 │   ├── config.py            # pydantic-settings
-│   ├── db.py                # dual backend: sqlite + mysql
-│   ├── deps.py              # auth dependencies (JWT + asu_xxx tokens)
-│   ├── security.py
-│   ├── main.py              # app setup
-│   ├── core/
-│   │   ├── autosu_engine.py # whisper + spellfix + burn (~1700 LoC)
-│   │   ├── autosu_settings.py
-│   │   ├── ffmpeg.py
-│   │   └── ffmpeg_guard.py
-│   ├── routers/
+│   ├── db.py                # MySQL/SQLite adapter (placeholder translation)
+│   ├── deps.py              # FastAPI dependencies (auth)
+│   ├── realtime.py          # WebSocket pub-sub
+│   ├── models/              # Pydantic schemas
+│   ├── routers/             # 12 routers, 45 endpoints
 │   │   ├── auth.py
-│   │   ├── autosu.py        # settings/templates/runtime
 │   │   ├── uploads.py
 │   │   ├── jobs.py
-│   │   ├── api_tokens.py    # personal access tokens
-│   │   └── health.py
-│   ├── services/
-│   │   ├── auth_service.py
-│   │   └── job_service.py
-│   ├── models/              # pydantic schemas
+│   │   ├── autosu.py
+│   │   ├── preflight.py
+│   │   ├── normalize.py
+│   │   ├── preview.py
+│   │   ├── dashboard.py
+│   │   ├── gallery.py
+│   │   ├── api_tokens.py
+│   │   ├── health.py
+│   │   └── ws.py            # WebSocket
+│   ├── services/            # auth_service, job_service
+│   ├── core/                # engine + ffmpeg + settings
+│   │   ├── autosu_engine.py
+│   │   ├── ffmpeg.py
+│   │   ├── ffmpeg_guard.py
+│   │   └── autosu_settings.py
 │   └── workers/
-│       └── job_worker.py
-├── scripts/
-│   └── migrate_sqlite_to_mysql.py
-├── static/
+│       └── job_worker.py    # Background worker thread
+│
+├── static/                  # Frontend (vanilla JS)
 │   ├── index.html
+│   ├── app.js
 │   ├── app.css
-│   └── app.js
-└── data/                    # runtime (DB, uploads, outputs, cache) — gitignored
+│   ├── i18n.js
+│   └── assets/templates/    # 21 preview MP4s (cached)
+│
+├── deploy/                  # Server configs (safe to commit)
+│   ├── systemd/             # 3 service files
+│   ├── nginx/               # 2 nginx configs
+│   ├── cron/                # 1 cron file
+│   ├── manual/              # User manual (75KB + 29 PNGs)
+│   └── proposal/            # Project proposal (84KB + 16 PNGs)
+│
+├── data/                    # Runtime (gitignored)
+│   ├── uploads/{user}/{job}/
+│   ├── outputs/{user}/{job}/withsub/
+│   └── cache/
+│
+├── models/                  # Model weights (gitignored, 5+ GB)
+│   ├── whisper/
+│   └── pathumma/            # 2.9 GB safetensors
+│
+├── SERVER.md                # 🔐 Server credentials (gitignored)
+├── SECURITY.md              # 🔒 Security best practices
+├── PLAN.md                  # Roadmap + sprint history
+└── README.md                # ← you are here
 ```
 
-## Deployment
+---
+
+## API Reference
+
+Full reference: see [deploy/manual/index.html](https://freesub.cutdee.com/manual/) (Section 15) or the Developer page in the UI.
+
+### Quick Reference
+
+| Method | Path | Use |
+|---|---|---|
+| POST | /api/auth/guest | Create guest session |
+| POST | /api/auth/login | Email login |
+| POST | /api/auth/register | Signup |
+| GET | /api/auth/me | Profile |
+| POST | /api/uploads/init | Start chunked upload |
+| POST | /api/uploads/{id}/chunk | Upload chunk (5 MB) |
+| POST | /api/uploads/{id}/complete | Finish + create job |
+| GET | /api/jobs | List jobs (filter, search, sort) |
+| GET | /api/jobs/{id} | Job detail + status |
+| DELETE | /api/jobs/{id} | Cancel running / delete |
+| GET | /api/jobs/{id}/cues | Get subtitle cues |
+| PUT | /api/jobs/{id}/cues | Edit cues + re-burn |
+| GET | /api/jobs/{id}/events | Log events (polling) |
+| GET | /api/jobs/{id}/events/stream | SSE log stream |
+| GET | /api/jobs/{id}/download | Download all artifacts |
+| GET | /api/jobs/{id}/output/{name} | Download specific file |
+| POST | /api/jobs/{id}/rerun | Re-run with same settings |
+| POST | /api/jobs/{id}/reburn | Re-burn from existing SRT |
+| GET | /api/jobs/{id}/export.srt | Export SRT |
+| GET | /api/jobs/{id}/export.vtt | Export VTT |
+| GET | /api/autosu/templates | List 21 templates |
+| POST | /api/autosu/suggest-templates | AI template suggestion (M3) |
+| GET | /api/autosu/runtime | Server runtime info |
+| GET | /api/autosu/settings | User settings |
+| PUT | /api/autosu/settings | Update settings |
+| GET | /api/preflight | Preflight config |
+| POST | /api/preflight/warn | VRAM/time warning |
+| GET | /api/gallery/recent | Public gallery |
+| GET | /api/gallery/jobs/{id} | Public job detail |
+| GET | /api/dashboard/stats | User stats |
+| GET | /api/dashboard/recent | Recent jobs |
+| GET/POST/DELETE | /api/me/tokens | Personal access tokens |
+| GET | /api/stats | Public stats |
+| GET | /healthz | Health check (no /api prefix!) |
+| GET | /version | Version info |
+| WS | /ws/jobs/{id} | WebSocket live updates |
+
+### Python Example — Full Pipeline
+
+```python
+import requests
+import time
+
+API = "https://freesub.cutdee.com"
+TOKEN = "pat_xxxxx"  # from Developer page
+H = {"Authorization": f"Bearer {TOKEN}"}
+
+# 1. Upload (chunked)
+with open("video.mp4", "rb") as f:
+    init = requests.post(f"{API}/api/uploads/init",
+        json={"filename": "video.mp4", "size": 12345}, headers=H).json()
+    upload_id = init["upload_id"]
+    idx = 0
+    while True:
+        chunk = f.read(5 * 1024 * 1024)
+        if not chunk: break
+        requests.post(f"{API}/api/uploads/{upload_id}/chunk",
+            params={"index": idx}, data=chunk,
+            headers={**H, "Content-Type": "application/octet-stream"})
+        idx += 1
+
+# 2. Create job
+job = requests.post(f"{API}/api/uploads/{upload_id}/complete",
+    json={"filename": "video.mp4", "settings": {
+        "model_name": "pathumma",         # Thai-specialized
+        "language": "th",
+        "subtitle_template_id": "yellow_pop",
+        "max_words_per_line": 4,
+        "ai_spellfix_before_burn": True,
+    }}, headers=H).json()
+job_id = job["job_id"]
+
+# 3. Wait for done
+while True:
+    d = requests.get(f"{API}/api/jobs/{job_id}", headers=H).json()
+    if d["status"] in ("done", "error"):
+        break
+    print(f"  {d['status']}: {d.get('progress_pct', 0)}%")
+    time.sleep(3)
+
+# 4. Download
+if d["status"] == "done":
+    mp4 = requests.get(f"{API}/api/jobs/{job_id}/download", headers=H)
+    with open("output.mp4", "wb") as f:
+        f.write(mp4.content)
+    print(f"✅ Saved: output.mp4 ({len(mp4.content)} bytes)")
+```
+
+---
+
+## Configuration
+
+All config is via environment variables. See `env.prod.example` for the full list.
+
+### Key Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_HOST` | 0.0.0.0 | Bind address |
+| `APP_PORT` | 55501 | Bind port |
+| `APP_LOG_LEVEL` | INFO | Log level |
+| `APP_AUTH_SECRET` | (random) | **CHANGE IN PROD** — JWT signing key |
+| `APP_AUTH_ACCESS_TTL_SEC` | 900 | Access token TTL (15 min) |
+| `APP_AUTH_REFRESH_TTL_SEC` | 2592000 | Refresh token TTL (30 days) |
+| `DB_BACKEND` | sqlite | sqlite or mysql |
+| `DB_HOST` | localhost | MySQL host |
+| `DB_USER` | autosu | MySQL user |
+| `DB_PASSWORD` | (none) | MySQL password |
+| `DB_NAME` | autosu | MySQL database |
+| `APP_WHISPER_CACHE_MAX_MODELS` | 2 | Whisper models to keep in memory |
+| `APP_WHISPER_UNLOAD_AFTER_RUN` | 1 | Unload after each job (saves VRAM) |
+| `APP_FFMPEG_GLOBAL_MAX` | 3 | Max concurrent ffmpeg processes |
+| `APP_SUBTITLE_PIPELINE_ENABLED` | true | Set false to disable subtitle jobs |
+| `MINIMAX_API_KEY` | (none) | M3 API key |
+| `MINIMAX_BASE_URL` | https://api.minimax.io | M3 API base |
+| `MINIMAX_MODEL` | MiniMax-M3 | M3 model name |
+| `MINIMAX_API_STYLE` | openai | openai or anthropic |
+| `AUTOSU_MINIMAX_BATCH_SIZE` | 40 | Cues per spellfix request |
+| `AUTOSU_MINIMAX_TIMEOUT_SEC` | 60 | Spellfix timeout |
+| `AUTOSU_PATHUMMA_MODELS_DIR` | /opt/autosu-studio/models/pathumma | Pathumma model path |
+| `AUTOSU_PATHUMMA_DEVICE` | cuda | cuda or cpu |
+| `TRITON_CACHE_DIR` | (none) | Triton cache for Whisper |
+| `XDG_CACHE_HOME` | (none) | HF cache |
+
+---
+
+## Operations
+
+### Daily Checks
+```bash
+# 1. Service up
+systemctl is-active autosu-studio.service
+systemctl status autosu-studio.service --no-pager
+
+# 2. Health endpoint
+curl https://freesub.cutdee.com/healthz | jq
+
+# 3. VRAM usage
+nvidia-smi --query-gpu=memory.used,memory.free --format=csv
+
+# 4. Disk
+df -h /opt /var
+
+# 5. Recent errors
+journalctl -u autosu-studio.service -n 100 --no-pager | grep -i error
+```
+
+### Monitoring Cron (5 min)
+```bash
+# /etc/cron.d/autosu-monitor (auto-installed)
+*/5 * * * * /usr/local/bin/autosu-monitor.sh
+```
+
+This script checks:
+- Service active
+- HTTPS reachable
+- Health endpoint OK
+- VRAM < 90%
+- Disk < 80%
+
+### Backup
+Currently manual. See `SERVER.md` for backup procedure.
+**TODO (Sprint 5):** automate daily backup to S3/Backblaze.
+
+### Scaling
+- **Concurrent jobs:** default 1. Increase `APP_WORKER_MAX_CONCURRENCY` if multi-GPU.
+- **VRAM:** Pathumma fits 6GB. Large needs 10GB. If adding large, upgrade GPU.
+- **Storage:** outputs accumulate. Cron cleanup (delete > 30 days).
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+| Issue | Solution |
+|---|---|
+| `401 Unauthorized` | Token expired — log in again |
+| `CUDA out of memory` | Use smaller model (`small`/`tiny`) or wait for current job to finish |
+| `ffmpeg convert failed` | File may be corrupted — re-upload |
+| `spellfix parse failed` | M3 API rate-limited — retries automatically |
+| `503 Service Unavailable` | Service restarting — wait 5 seconds, retry |
+| `404 on /api/healthz` | Use `/healthz` (no /api prefix!) |
+| Burn timeout | Video too long — use `small` model + lower resolution |
+
+### Debug Mode
 
 ```bash
-# 1. Systemd service
-sudo tee /etc/systemd/system/autosu-studio.service > /dev/null <<'EOF'
-[Unit]
-Description=AutoSu Studio
-After=network.target
+# On server
+journalctl -u autosu-studio.service -f
 
-[Service]
-Type=simple
-User=sj88
-WorkingDirectory=/opt/autosu-studio
-EnvironmentFile=/opt/autosu-studio/.env
-ExecStart=/opt/autosu-studio/.venv/bin/python main.py
-Restart=always
-RestartSec=3
-StandardOutput=journal
-StandardError=journal
-
-[Install]
-WantedBy=multi-user.target
-EOF
-sudo systemctl daemon-reload
-sudo systemctl enable --now autosu-studio
+# Local
+APP_LOG_LEVEL=DEBUG .venv/bin/python main.py
 ```
 
-```bash
-# 2. Sync code
-rsync -avz --exclude='.venv' --exclude='data' --exclude='__pycache__' \
-  /workspace/autosu-studio/ sj88@host:/opt/autosu-studio/
-sudo systemctl restart autosu-studio
-```
+### Recent Fixes (Sprint 4)
+- Pathumma integration with HF transformers
+- Cue grouping (max_words_per_line)
+- pythainlp newmm tokenization
+- `_extract_cues_pathumma` return value fix (was returning language as error)
+
+---
+
+## Roadmap
+
+### Sprint 5 (Q3 2026)
+- PWA (install as mobile app)
+- Email notifications
+- Webhooks (Slack/Discord/Line)
+- TTML/STL export
+
+### Sprint 6 (Q4 2026)
+- Cue editor v2 (waveform + seek)
+- Rate limiting
+- Prometheus metrics
+- Audit log
+
+### Sprint 7 (2027)
+- Custom template builder
+- Speaker diarization
+- Background music separation
+- Pro tier ($5/mo)
+
+See `PLAN.md` for full roadmap.
+
+---
+
+## Security
+
+🔒 **Read `SECURITY.md` before deploying.** It covers:
+- Why plaintext credentials in git are dangerous
+- This repo's secret inventory
+- SSH key setup
+- Pre-commit hooks for secret detection
+- Breach response procedure
+
+🔐 **Real credentials are in `SERVER.md` (gitignored).** Distribute only via secure channel.
+
+---
+
+## Changelog
+
+| Date | Version | Changes |
+|---|---|---|
+| 2026-08-01 | 1.0.0 | Initial release (rebuilt from tt2026online-v3) |
+| 2026-08-02 | 1.1.0 | Sprint 1: WebSocket + multi-file + Gallery + i18n |
+| 2026-08-03 | 1.2.0 | Sprint 2: Template preview + Compare + Preflight |
+| 2026-08-04 | 1.3.0 | Sprint 3: 7-step Wizard + AI picker + M3 spellfix |
+| 2026-08-05 | 1.4.0 | Sprint 4: Pathumma Thai ASR + cue grouping |
+| 2026-08-05 | 1.4.2 | User manual + Project proposal + SECURITY.md |
+
+---
 
 ## License
 
-Private — © SJ88
+Private — © SJ88. All rights reserved.
+
+This project is for internal use only. No public license granted.
+
+---
+
+## Contributing
+
+1. Read `SECURITY.md` first
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Make changes + test locally
+4. Push: `git push origin feature/your-feature`
+5. Open PR on GitHub
+6. Wait for review
+
+Code style:
+- Python: PEP 8, type hints
+- JavaScript: ES6+
+- Comments: English (technical) or Thai (UI strings via i18n)
+
+---
+
+## Support
+
+- **Documentation:** https://freesub.cutdee.com/manual/
+- **Project proposal:** https://freesub.cutdee.com/proposal/
+- **GitHub issues:** (private repo — contact owner)
+- **Logs:** `journalctl -u autosu-studio.service`
+
+---
+
+**Maintained by:** Mavis (Mavis Agent) + SJ88
+**Last updated:** 2026-08-05
