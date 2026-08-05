@@ -478,4 +478,10 @@ above template picker. One click to apply. Source badge: '✨ AI-powered
 
 ---
 
+### Sprint 4.5 — User Manual
+17. ✅ Thai-language user manual (20 sections, 18 screenshots, single-file HTML)
+18. ✅ Deployed to https://freesub.cutdee.com/manual/ (HTTPS, 7-day cache)
+19. ✅ Public mirror: https://ido5z5vrug8nc.space.minimax.io
+20. ✅ Nginx config: added /manual static location + SSL server block (managed by Certbot)
+
 *End of plan. Ready for execution.*

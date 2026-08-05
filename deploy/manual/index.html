@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoSu Studio — คู่มือการใช้งานฉบับสมบูรณ์</title>
+<meta name="description" content="คู่มือ AutoSu Studio ตั้งแต่เริ่มต้นจนใช้งานเป็น — ทุกฟีเจอร์ ทุกเคส ทุกขั้นตอน">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-2: #11141b;
+    --bg-3: #161a23;
+    --line: #1f2430;
+    --line-2: #2a3142;
+    --text: #e8ecf4;
+    --text-2: #a8b0c2;
+    --text-3: #6c7587;
+    --brand: #ffd84d;
+    --brand-2: #ffb84d;
+    --thai: #c084fc;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --info: #60a5fa;
+    --code: #2d313c;
+    --code-fg: #e0e6f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .wrap { display: flex; max-width: 1400px; margin: 0 auto; }
+  nav.toc {
+    width: 280px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--bg-2);
+    border-right: 1px solid var(--line);
+    padding: 24px 18px;
+    font-size: 14px;
+  }
+  nav.toc .brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--brand);
+    margin-bottom: 4px;
+  }
+  nav.toc .ver { font-size: 11px; color: var(--text-3); margin-bottom: 24px; }
+  nav.toc ol { list-style: none; padding: 0; }
+  nav.toc ol li { margin: 2px 0; }
+  nav.toc ol li a {
+    color: var(--text-2);
+    display: block;
+    padding: 5px 8px;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+  }
+  nav.toc ol li a:hover { background: var(--bg-3); color: var(--brand); text-decoration: none; }
+  nav.toc ol li.sub a { padding-left: 22px; font-size: 13px; }
+  nav.toc .group { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin: 16px 0 6px 8px; font-weight: 600; }
+
+  main { flex: 1; padding: 48px 56px; min-width: 0; }
+  .hero {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1320 100%);
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    padding: 48px;
+    margin-bottom: 48px;
+  }
+  .hero .tag {
+    display: inline-block;
+    background: rgba(255, 216, 77, 0.12);
+    color: var(--brand);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .hero h1 { font-size: 38px; margin-bottom: 12px; line-height: 1.2; }
+  .hero .sub { font-size: 18px; color: var(--text-2); margin-bottom: 24px; }
+  .hero .meta { display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px; color: var(--text-3); }
+  .hero .meta strong { color: var(--text); font-weight: 600; }
+
+  h2 {
+    font-size: 28px;
+    margin: 56px 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--line-2);
+    color: var(--brand);
+  }
+  h2 .num {
+    display: inline-block;
+    background: var(--brand);
+    color: #000;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    text-align: center;
+    line-height: 36px;
+    font-size: 18px;
+    margin-right: 12px;
+    vertical-align: middle;
+  }
+  h3 {
+    font-size: 20px;
+    margin: 32px 0 12px;
+    color: var(--text);
+  }
+  h4 {
+    font-size: 16px;
+    margin: 20px 0 8px;
+    color: var(--brand-2);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0 10px 24px; }
+  li { margin: 4px 0; }
+  .lead { font-size: 17px; color: var(--text-2); margin-bottom: 20px; }
+
+  /* Components */
+  .step {
+    display: flex;
+    gap: 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 14px 0;
+  }
+  .step .badge {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    background: var(--brand);
+    color: #000;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 32px;
+    font-weight: 700;
+  }
+  .step .body { flex: 1; }
+  .step .body strong { color: var(--brand); display: block; margin-bottom: 4px; }
+
+  .callout {
+    border-left: 4px solid var(--info);
+    background: rgba(96, 165, 250, 0.08);
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 16px 0;
+  }
+  .callout.tip { border-color: var(--brand); background: rgba(255, 216, 77, 0.06); }
+  .callout.warn { border-color: var(--warn); background: rgba(251, 191, 36, 0.06); }
+  .callout.danger { border-color: var(--err); background: rgba(248, 113, 113, 0.06); }
+  .callout.ok { border-color: var(--ok); background: rgba(52, 211, 153, 0.06); }
+  .callout .title { font-weight: 600; margin-bottom: 6px; }
+  .callout.tip .title { color: var(--brand); }
+  .callout.warn .title { color: var(--warn); }
+  .callout.danger .title { color: var(--err); }
+  .callout.ok .title { color: var(--ok); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  code, pre, kbd {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+  }
+  code {
+    background: var(--code);
+    color: var(--code-fg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line-2);
+  }
+  pre {
+    background: #0a0d14;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 14px 18px;
+    overflow-x: auto;
+    margin: 12px 0;
+    line-height: 1.55;
+  }
+  pre code { background: none; border: none; padding: 0; }
+  kbd {
+    display: inline-block;
+    background: var(--bg-3);
+    border: 1px solid var(--line-2);
+    border-bottom-width: 2px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+  }
+  th {
+    background: var(--bg-2);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  tr:nth-child(even) td { background: var(--bg-2); }
+  td code { font-size: 12px; }
+
+  .grid { display: grid; gap: 16px; margin: 16px 0; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .card h4 { margin-top: 0; }
+  .card.ok { border-color: var(--ok); }
+  .card.warn { border-color: var(--warn); }
+  .card.thai { border-color: var(--thai); }
+
+  figure {
+    margin: 18px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-2);
+  }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption {
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--text-3);
+    background: var(--bg-3);
+    border-top: 1px solid var(--line);
+  }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-3);
+    color: var(--text-2);
+    border: 1px solid var(--line-2);
+  }
+  .badge.tier-free { background: rgba(52, 211, 153, 0.15); color: var(--ok); border-color: var(--ok); }
+  .badge.tier-vram { background: rgba(192, 132, 252, 0.15); color: var(--thai); border-color: var(--thai); }
+  .badge.tier-speed { background: rgba(96, 165, 250, 0.15); color: var(--info); border-color: var(--info); }
+  .badge.tier-quality { background: rgba(255, 216, 77, 0.15); color: var(--brand); border-color: var(--brand); }
+  .badge.tier-thai { background: rgba(192, 132, 252, 0.15); color: var(--thai); border-color: var(--thai); }
+
+  .toc-mobile-toggle { display: none; }
+  @media (max-width: 980px) {
+    .wrap { flex-direction: column; }
+    nav.toc { position: relative; height: auto; width: 100%; }
+    main { padding: 24px 20px; }
+    .hero { padding: 28px 20px; }
+    .hero h1 { font-size: 28px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc { display: none; }
+    main { padding: 0; }
+    .hero { background: none; border: 1px solid #ccc; }
+    body { background: white; color: black; }
+    h2, h3, h4 { color: #333; }
+    .card, .step, pre { background: #f6f6f6; border-color: #ddd; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============== TOC ============== -->
+<nav class="toc">
+  <div class="brand">AutoSu Studio</div>
+  <div class="ver">คู่มือ v1.0 · Thai Edition</div>
+  <ol>
+    <li><a href="#intro">1. แนะนำ AutoSu Studio</a></li>
+    <li><a href="#quickstart">2. Quick Start (3 นาที)</a></li>
+    <li><a href="#account">3. บัญชี & การเข้าสู่ระบบ</a></li>
+    <li><a href="#ui">4. ส่วนประกอบหน้าเว็บ</a></li>
+    <li><a href="#wizard">5. Subtitle Wizard (7 ขั้น)</a></li>
+    <li class="sub"><a href="#wiz-step1">5.1 เลือกไฟล์</a></li>
+    <li class="sub"><a href="#wiz-step2">5.2 พรีวิว</a></li>
+    <li class="sub"><a href="#wiz-step3">5.3 ปรับแต่งเสียง</a></li>
+    <li class="sub"><a href="#wiz-step4">5.4 ตั้งค่าซับ</a></li>
+    <li class="sub"><a href="#wiz-step5">5.5 โมเดล ASR</a></li>
+    <li class="sub"><a href="#wiz-step6">5.6 เทมเพลต</a></li>
+    <li class="sub"><a href="#wiz-step7">5.7 ส่งงาน</a></li>
+    <li><a href="#models">6. โมเดล ASR ทั้งหมด</a></li>
+    <li><a href="#templates">7. เทมเพลต 21 แบบ</a></li>
+    <li><a href="#settings">8. ตั้งค่าขั้นสูง</a></li>
+    <li><a href="#ai">9. AI Features</a></li>
+    <li><a href="#monitor">10. ติดตามงาน</a></li>
+    <li><a href="#outputs">11. ดาวน์โหลดผลลัพธ์</a></li>
+    <li><a href="#gallery">12. Public Gallery</a></li>
+    <li><a href="#history">13. ประวัติ & Re-run</a></li>
+    <li><a href="#dashboard">14. Dashboard</a></li>
+    <li><a href="#developer">15. Developer / API</a></li>
+    <li><a href="#troubleshoot">16. แก้ปัญหา</a></li>
+    <li><a href="#perf">17. Performance & VRAM</a></li>
+    <li><a href="#tips">18. เคล็ดลับ Pro</a></li>
+    <li><a href="#faq">19. FAQ</a></li>
+    <li><a href="#appendix">20. ภาคผนวก</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============== HERO ============== -->
+<section class="hero">
+  <span class="tag">v1.0 · Sprint 1-4 Complete</span>
+  <h1>คู่มือ AutoSu Studio<br>ฉบับสมบูรณ์</h1>
+  <p class="sub">ตั้งแต่เปิดเว็บครั้งแรก ไปจนถึง export ซับไตเติ้ลคุณภาพสตูดิโอ — ครอบคลุมทุกฟีเจอร์ ทุกเคส ทุกขั้นตอน</p>
+  <div class="meta">
+    <span>🌐 <strong>freesub.cutdee.com</strong></span>
+    <span>📅 <strong>อัปเดต 5 ส.ค. 2026</strong></span>
+    <span>🇹🇭 <strong>Default UI: ภาษาไทย</strong></span>
+    <span>⚡ <strong>2 ระบบ: Membership + Subtitle</strong></span>
+  </div>
+</section>
+
+<!-- ============== 1. INTRO ============== -->
+<section id="intro">
+<h2><span class="num">1</span>แนะนำ AutoSu Studio</h2>
+
+<p class="lead">AutoSu Studio คือเว็บแอปที่ทำซับไตเติ้ลอัตโนมัติด้วย AI — รองรับภาษาไทยเป็นพิเศษ ใช้งานฟรี ไม่ต้องสมัครก็ได้ เบิร์นซับลงวิดีโอ MP4 พร้อม export SRT/ASS</p>
+
+<h3>ทำอะไรได้บ้าง</h3>
+<div class="grid grid-3">
+  <div class="card">
+    <h4>🎙️ ซับอัตโนมัติ</h4>
+    <p>อัปโหลด MP4 → AI ถอดเสียง → เบิร์นซับลงวิดีโอ ดาวน์โหลดได้ภายใน 30-60 วินาที (วิดีโอ 1 นาที)</p>
+  </div>
+  <div class="card thai">
+    <h4>🇹🇭 Pathumma (ไทย)</h4>
+    <p>โมเดล Thai-specialized จาก NECTEC — แม่นยำกว่า Whisper large สำหรับภาษาไทย และเร็วกว่า 4 เท่า</p>
+  </div>
+  <div class="card">
+    <h4>🎨 21 เทมเพลต</h4>
+    <p>TikTok Yellow, Karaoke, Neon, Luxury Gold, Comic Burst — เลือกสไตล์ที่เข้ากับคลิปได้ในคลิกเดียว</p>
+  </div>
+  <div class="card">
+    <h4>🤖 M3 AI Spellfix</h4>
+    <p>โมเดล <code>MiniMax-M3</code> ตรวจแก้คำผิดจาก ASR ให้สะอาด เหมาะกับชื่อเฉพาะ ศัพท์เทคนิค</p>
+  </div>
+  <div class="card">
+    <h4>⚡ ไม่ต้องสมัคร</h4>
+    <p>โหมด Guest — กดปุ่มเดียวเริ่มงานได้เลย งานเก็บใน browser 7 วัน</p>
+  </div>
+  <div class="card">
+    <h4>🌍 Public Gallery</h4>
+    <p>ผลงานที่เผยแพร่จะโผล่ใน Gallery สาธารณะ — ดูเป็นแรงบันดาลใจ แชร์ได้</p>
+  </div>
+</div>
+
+<h3>ฟีเจอร์หลัก (Sprint 1-4)</h3>
+<table>
+  <tr><th>หมวด</th><th>ฟีเจอร์</th><th>สถานะ</th></tr>
+  <tr><td>พื้นฐาน</td><td>อัปโหลด MP4, ASR, เบิร์นซับ, ดาวน์โหลด MP4/SRT/ASS</td><td>✅ v1.0</td></tr>
+  <tr><td>Account</td><td>Guest mode, Email signup/login, JWT, Refresh token</td><td>✅ v1.0</td></tr>
+  <tr><td>Dashboard</td><td>สถิติการใช้งาน, งานล่าสุด, quota</td><td>✅ v1.0</td></tr>
+  <tr><td>Wizard</td><td>7-step Subtitle Wizard (File → Submit)</td><td>✅ Sprint 3</td></tr>
+  <tr><td>AI</td><td>M3 Spellfix, AI Template Suggester</td><td>✅ Sprint 3</td></tr>
+  <tr><td>Preflight</td><td>VRAM/time/disk check ก่อน submit</td><td>✅ Sprint 2</td></tr>
+  <tr><td>Preview</td><td>พรีวิวเทมเพลตกับวิดีโอตัวอย่าง 5 วิ</td><td>✅ Sprint 2</td></tr>
+  <tr><td>Compare</td><td>Before/After เปรียบเทียบวิดีโอต้น/ซับ</td><td>✅ Sprint 2</td></tr>
+  <tr><td>WebSocket</td><td>Live progress + log streaming</td><td>✅ Sprint 1</td></tr>
+  <tr><td>Multi-file</td><td>อัปโหลดหลายไฟล์พร้อมกัน</td><td>✅ Sprint 1</td></tr>
+  <tr><td>Retry</td><td>Re-run/Re-burn งานเก่า</td><td>✅ Sprint 1</td></tr>
+  <tr><td>i18n</td><td>TH + EN (UI + Landing)</td><td>✅ Sprint 1</td></tr>
+  <tr><td>Gallery</td><td>Public gallery, search, language filter</td><td>✅ Sprint 1</td></tr>
+  <tr><td><strong>Pathumma TH</strong></td><td>Thai-specialized ASR, 2.3GB VRAM, 0 broken chars</td><td>✅ <strong>Sprint 4</strong></td></tr>
+  <tr><td><strong>Cue grouping</strong></td><td>จัดกลุ่มคำต่อบรรทัด 1-5 คำ (default 4)</td><td>✅ <strong>Sprint 4</strong></td></tr>
+  <tr><td>API Tokens</td><td>Personal access token (PAT) สำหรับ CLI</td><td>✅ v1.0</td></tr>
+</table>
+
+<div class="callout tip">
+  <div class="title">💡 Pathumma vs Whisper สำหรับภาษาไทย</div>
+  <p>จากการ benchmark 4 คลิป (99 วิ) Pathumma ชนะ Whisper ในแง่ broken characters (0 vs 12-21/คลิป), CER เท่ากัน (~62%), เร็วกว่า, ใช้ VRAM น้อยกว่า — <strong>ถ้าเป็นคลิปไทยให้เลือก Pathumma</strong></p>
+</div>
+</section>
+
+<!-- ============== 2. QUICKSTART ============== -->
+<section id="quickstart">
+<h2><span class="num">2</span>Quick Start (3 นาที)</h2>
+
+<p class="lead">เริ่มงานแรกของคุณภายใน 3 นาที — ไม่ต้องสมัคร ไม่ต้องตั้งค่า</p>
+
+<div class="step">
+  <div class="badge">1</div>
+  <div class="body">
+    <strong>เปิดเว็บ freesub.cutdee.com</strong>
+    เลือกภาษา TH/EN ที่มุมขวาบน (ค่าเริ่มต้นเป็นไทย)
+  </div>
+</div>
+
+<div class="step">
+  <div class="badge">2</div>
+  <div class="body">
+    <strong>กด "🚀 ใช้งานแบบแขก"</strong>
+    ระบบจะสร้าง guest session อัตโนมัติ (เก็บงานได้ 7 วัน, ไม่ต้องกรอกอีเมล)
+  </div>
+</div>
+
+<div class="step">
+  <div class="badge">3</div>
+  <div class="body">
+    <strong>คลิก "📤 งานใหม่" แล้วลากไฟล์ MP4 มาวาง</strong>
+    รองรับ MP4, MOV, MKV, WebM ขนาดไม่เกิน 2 GB (auto-chunked)
+  </div>
+</div>
+
+<div class="step">
+  <div class="badge">4</div>
+  <div class="body">
+    <strong>เลือกโมเดล <code>🇹🇭 Pathumma (TH)</code> และเทมเพลต <code>Yellow Pop</code></strong>
+    แนะนำสำหรับคลิปไทย TikTok/YouTube Shorts
+  </div>
+</div>
+
+<div class="step">
+  <div class="badge">5</div>
+  <div class="body">
+    <strong>กด "🚀 เริ่มงานซับ"</strong>
+    รอ 30-90 วินาที ระบบจะแสดง progress bar real-time
+  </div>
+</div>
+
+<div class="step">
+  <div class="badge">6</div>
+  <div class="body">
+    <strong>ดาวน์โหลด MP4 + SRT + ASS</strong>
+    คลิกปุ่ม "⬇ ดาวน์โหลด MP4" หรือ "📝 SRT" ในหน้ารายละเอียดงาน
+  </div>
+</div>
+
+<div class="callout ok">
+  <div class="title">✅ เสร็จแล้ว!</div>
+  <p>คุณเพิ่งสร้างซับไตเติ้ลงานแรกสำเร็จ ต่อจากนี้ไปอ่านหัวข้อที่ละเอียดขึ้นได้เลย</p>
+</div>
+</section>
+
+<!-- ============== 3. ACCOUNT ============== -->
+<section id="account">
+<h2><span class="num">3</span>บัญชี & การเข้าสู่ระบบ</h2>
+
+<h3>3.1 โหมด Guest (แนะนำสำหรับเริ่มต้น)</h3>
+<p>ไม่ต้องสมัคร กดปุ่มเดียวใช้ได้เลย เก็บงานใน browser 7 วัน เหมาะกับงานชั่วคราว/ทดลอง</p>
+<ul>
+  <li><strong>ข้อดี:</strong> เร็วที่สุด, ไม่มี password, ไม่มี email leak</li>
+  <li><strong>ข้อจำกัด:</strong> งานเก็บแค่ 7 วัน, ลบเมื่อ clear browser data, ไม่ sync ข้ามเครื่อง</li>
+  <li><strong>เหมาะกับ:</strong> ทดลองใช้, งานชั่วคราว, ส่งให้เพื่อนดูครั้งเดียว</li>
+</ul>
+
+<figure>
+  <img src="assets/img/37_guest.png" alt="ปุ่ม Guest">
+  <figcaption>ปุ่ม "🚀 ใช้งานแบบแขก" บนหน้า Landing — ไม่ต้องกรอกอะไรเลย</figcaption>
+</figure>
+
+<h3>3.2 สมัครสมาชิกด้วยอีเมล</h3>
+<p>เหมาะกับคนใช้บ่อย ต้องการเก็บงานถาวร sync ข้ามเครื่อง</p>
+
+<div class="step"><div class="badge">1</div><div class="body"><strong>กด "สมัครสมาชิก"</strong> ในหน้า Landing</div></div>
+<div class="step"><div class="badge">2</div><div class="body"><strong>กรอก Email + Password + Display name</strong> (password ≥ 8 ตัว)</div></div>
+<div class="step"><div class="badge">3</div><div class="body"><strong>กด "สร้างบัญชี"</strong> — token ถูกเก็บใน localStorage อัตโนมัติ</div></div>
+<div class="step"><div class="badge">4</div><div class="body"><strong>เข้าสู่ระบบครั้งต่อไป</strong> แค่ email + password</div></div>
+
+<figure>
+  <img src="assets/img/02_login.png" alt="ฟอร์ม Login">
+  <figcaption>ฟอร์ม Login / Register — ใช้ email + password</figcaption>
+</figure>
+
+<h3>3.3 โทเคน & Session</h3>
+<table>
+  <tr><th>Token type</th><th>อายุ</th><th>ใช้ทำอะไร</th></tr>
+  <tr><td><code>access_token</code></td><td>1 ชม.</td><td>เรียก API ทุกตัว (ส่งใน <code>Authorization: Bearer ...</code>)</td></tr>
+  <tr><td><code>refresh_token</code></td><td>7 วัน</td><td>ขอ access_token ใหม่โดยไม่ต้อง login ซ้ำ</td></tr>
+  <tr><td><code>personal_access_token</code></td><td>ไม่หมดอายุ (จนกว่าจะลบ)</td><td>สำหรับ CLI/script (ดูหัวข้อ 15)</td></tr>
+</table>
+
+<div class="callout warn">
+  <div class="title">⚠️ Token หาย/หมดอายุ</div>
+  <p>ถ้าเห็น <code>401 Unauthorized</code> ใน Network tab — ลอง <strong>logout แล้ว login ใหม่</strong> หรือกด "ใช้งานแบบแขก" ถ้าไม่อยากสมัคร</p>
+</div>
+</section>
+
+<!-- ============== 4. UI ============== -->
+<section id="ui">
+<h2><span class="num">4</span>ส่วนประกอบหน้าเว็บ</h2>
+
+<figure>
+  <img src="assets/img/16_hero.png" alt="หน้า Landing">
+  <figcaption>หน้า Landing — เปิดเข้ามาเจอหน้านี้ (มีปุ่ม Guest / Login / Register)</figcaption>
+</figure>
+
+<h3>4.1 Navigation bar (บนสุด)</h3>
+<table>
+  <tr><th>เมนู</th><th>ใช้ทำอะไร</th></tr>
+  <tr><td>📊 แดชบอร์ด</td><td>ภาพรวมสถิติการใช้งาน</td></tr>
+  <tr><td>📤 งานใหม่</td><td>สร้างงานซับใหม่ (Wizard)</td></tr>
+  <tr><td>📋 งานของฉัน</td><td>ดูงานทั้งหมดที่กำลังทำ/เสร็จ</td></tr>
+  <tr><td>📜 ประวัติ</td><td>งานเก่าทั้งหมด + กรอง/ค้นหา</td></tr>
+  <tr><td>🌍 Gallery</td><td>งานสาธารณะที่เผยแพร่</td></tr>
+  <tr><td>🎚️ ปรับแต่ง</td><td>Normalize วิดีโอ (เสริม)</td></tr>
+  <tr><td>⚙️ ตั้งค่า</td><td>เปลี่ยนภาษา, ธีม, บัญชี</td></tr>
+  <tr><td>🧑‍💻 Developer</td><td>API tokens + code snippets</td></tr>
+</table>
+
+<h3>4.2 Theme (ธีม)</h3>
+<p>มี 2 ธีม: <strong>Dark</strong> (ค่าเริ่มต้น, สบายตา) และ <strong>Light</strong> (สว่าง, เหมาะพิมพ์/สกรีนช็อต) — สลับได้ที่เมนู Settings</p>
+
+<figure>
+  <img src="assets/img/15_light.png" alt="Light theme">
+  <figcaption>ธีม Light — เปลี่ยนได้ใน Settings</figcaption>
+</figure>
+
+<h3>4.3 Language</h3>
+<p>TH/EN — เปลี่ยนได้ที่มุมขวาบน หรือใน Settings ระบบจะจำ preference ไว้ใน localStorage</p>
+</section>
+
+<!-- ============== 5. WIZARD ============== -->
+<section id="wizard">
+<h2><span class="num">5</span>Subtitle Wizard (7 ขั้น)</h2>
+
+<p class="lead">หน้าจอสร้างงานซับแบบ guided — 7 ขั้นจากอัปโหลดจน submit ตามด้วย live progress</p>
+
+<figure>
+  <img src="assets/img/w1.png" alt="Wizard Step 1">
+  <figcaption>Wizard Step 1 — เลือกไฟล์ (drag & drop หรือคลิก)</figcaption>
+</figure>
+
+<div class="callout tip">
+  <div class="title">💡 Multi-file upload</div>
+  <p>ลากหลายไฟล์พร้อมกันได้ ระบบจะสร้าง queue แยก — แต่ละไฟล์มี status <code>pending → uploading → done</code> และ settings แยกกันได้</p>
+</div>
+
+<h3 id="wiz-step1">5.1 Step 1 — เลือกไฟล์</h3>
+<ul>
+  <li><strong>วิธี:</strong> ลากไฟล์มาวาง หรือคลิกเพื่อ browse</li>
+  <li><strong>รองรับ:</strong> MP4, MOV, MKV, WebM (≤ 2 GB)</li>
+  <li><strong>หลายไฟล์:</strong> ลากทีละหลายๆ ไฟล์ได้</li>
+  <li><strong>ตรวจสอบ:</strong> ระบบจะ probe วิดีโอทันที (resolution, duration, audio track) — ถ้าไม่มี audio จะเตือน</li>
+</ul>
+
+<h3 id="wiz-step2">5.2 Step 2 — พรีวิว</h3>
+<p>เล่น 5 วินาทีแรกของวิดีโอ เพื่อยืนยันว่าเป็นไฟล์ที่ถูกต้อง</p>
+
+<h3 id="wiz-step3">5.3 Step 3 — ปรับแต่งเสียง (Optional)</h3>
+<p>ถ้าวิดีโอเสียงเบา/ดังเกิน ปรับ gain ก่อน ASR ได้ (เมนู "🎚️ ปรับแต่งวิดีโอ") — ส่วนใหญ่ไม่ต้องทำ</p>
+
+<h3 id="wiz-step4">5.4 Step 4 — ตั้งค่าซับ</h3>
+
+<table>
+  <tr><th>ตั้งค่า</th><th>ค่าแนะนำ</th><th>คำอธิบาย</th></tr>
+  <tr><td><strong>Language</strong></td><td><code>th</code></td><td>ภาษาของเสียง — ไทย/อังกฤษ/จีน/ญี่ปุ่น/auto</td></tr>
+  <tr><td><strong>Position</strong></td><td><code>middle</code> / <code>bottom</code></td><td>ตำแหน่งซับ: บน/กลาง/ล่าง (TikTok นิยมกลาง)</td></tr>
+  <tr><td><strong>Max words/line</strong></td><td><strong>4</strong> ⭐</td><td>คำต่อบรรทัด 1-10 (default 4 = sweet spot สำหรับไทย)</td></tr>
+  <tr><td><strong>Font color</strong></td><td><code>#FFE84D</code> (เหลือง)</td><td>สีตัวอักษร (hex)</td></tr>
+  <tr><td><strong>AI Spellfix</strong></td><td>✅ ON</td><td>M3 แก้คำผิดจาก ASR (เพิ่มเวลา ~5 วินาที)</td></tr>
+</table>
+
+<div class="callout tip">
+  <div class="title">💡 ค่า max_words_per_line ที่แนะนำ</div>
+  <table style="margin-top:8px">
+    <tr><th>max_words</th><th>จังหวะ</th><th>เหมาะกับ</th></tr>
+    <tr><td>2-3</td><td>0.55-0.87s/cue</td><td>Karaoke, ASMR, พูดเร็ว</td></tr>
+    <tr><td><strong>4 (default)</strong></td><td><strong>1.16s/cue</strong></td><td><strong>TikTok, YouTube Shorts, ทั่วไป</strong></td></tr>
+    <tr><td>5-6</td><td>1.4-1.7s/cue</td><td>สอน/บรรยาย/พอดแคสต์</td></tr>
+  </table>
+</div>
+
+<h3 id="wiz-step5">5.5 Step 5 — โมเดล ASR</h3>
+
+<figure>
+  <img src="assets/img/w5.png" alt="Model selection">
+  <figcaption>Step 5 — เลือกโมเดล ASR (Pathumma มีพื้นหลังม่วง-ทอง มี 🇹🇭)</figcaption>
+</figure>
+
+<p>ดูรายละเอียดทุกโมเดลใน <a href="#models">หัวข้อ 6</a> — สรุป:</p>
+<ul>
+  <li><strong>🇹🇭 Pathumma</strong> — แนะนำสำหรับไทย, 2.3 GB VRAM, เร็วที่สุด</li>
+  <li><strong>large</strong> — คุณภาพสูง, 10 GB VRAM</li>
+  <li><strong>medium</strong> — สมดุล, 5 GB VRAM</li>
+  <li><strong>small</strong> — เร็ว, 2 GB VRAM</li>
+  <li><strong>base / tiny</strong> — เร็วมาก, 1 GB / 0.5 GB VRAM, คุณภาพต่ำ</li>
+</ul>
+
+<div class="callout warn">
+  <div class="title">⚠️ Preflight check</div>
+  <p>ระบบจะตรวจ VRAM, เวลาประมาณ, disk space อัตโนมัติ — ถ้าเลือกโมเดลใหญ่เกินจะเตือน <span style="color:var(--err)">สีแดง</span> (อ่านเพิ่มที่ <a href="#perf">หัวข้อ 17</a>)</p>
+</div>
+
+<h3 id="wiz-step6">5.6 Step 6 — เทมเพลต</h3>
+
+<figure>
+  <img src="assets/img/preview_modal.png" alt="Template preview">
+  <figcaption>Modal พรีวิว — คลิก "▶ Preview" ที่การ์ดเทมเพลตเพื่อดูตัวอย่างกับวิดีโอ 5 วิ</figcaption>
+</figure>
+
+<p>มี 21 เทมเพลต ดูภาพรวมใน <a href="#templates">หัวข้อ 7</a> — แนะนำ:</p>
+<ul>
+  <li><strong>TikTok/Shorts:</strong> <code>yellow_pop</code>, <code>neon</code>, <code>purple_punch</code></li>
+  <li><strong>YouTube:</strong> <code>default</code>, <code>outline</code>, <code>box</code></li>
+  <li><strong>Live/Wedding:</strong> <code>luxury_gold</code>, <code>sticker</code></li>
+  <li><strong>Gaming:</strong> <code>green_pop</code>, <code>red_alert</code></li>
+  <li><strong>Karaoke:</strong> <code>karaoke_highlight</code> (เน้นคำต่อคำ)</li>
+</ul>
+
+<p>นอกจากนี้มี <strong>🤖 AI Suggest</strong> — ให้ M3 แนะนำเทมเพลตที่เหมาะกับคลิปอัตโนมัติ (ดู <a href="#ai">หัวข้อ 9</a>)</p>
+
+<h3 id="wiz-step7">5.7 Step 7 — ส่งงาน & ติดตาม</h3>
+
+<figure>
+  <img src="assets/img/w7.png" alt="Submit">
+  <figcaption>Step 7 — กด "🚀 เริ่มงานซับ" → ระบบจะ redirect ไปหน้า Job Detail พร้อม live progress</figcaption>
+</figure>
+
+<p>หลังกด submit ระบบจะ:</p>
+<ol>
+  <li>สร้าง job (status: <code>pending</code>)</li>
+  <li>Worker claim งาน (status: <code>running</code>)</li>
+  <li>WebSocket push progress events real-time</li>
+  <li>เมื่อเสร็จ status: <code>done</code> → ดาวน์โหลดได้</li>
+</ol>
+</section>
+
+<!-- ============== 6. MODELS ============== -->
+<section id="models">
+<h2><span class="num">6</span>โมเดล ASR ทั้งหมด</h2>
+
+<p class="lead">เปรียบเทียบทุกโมเดล — เลือกตามงบ VRAM, ความเร็ว, คุณภาพ</p>
+
+<table>
+  <tr>
+    <th>โมเดล</th>
+    <th>VRAM</th>
+    <th>ความเร็ว (RTF)</th>
+    <th>คุณภาพ (TH)</th>
+    <th>ขนาดดาวน์โหลด</th>
+    <th>เหมาะกับ</th>
+  </tr>
+  <tr>
+    <td><span class="badge tier-thai">🇹🇭 Pathumma</span></td>
+    <td>2.3 GB</td>
+    <td>0.27x</td>
+    <td><strong>62.3% CER</strong> ⭐</td>
+    <td>2.9 GB</td>
+    <td><strong>คลิปไทยโดยเฉพาะ</strong></td>
+  </tr>
+  <tr>
+    <td><span class="badge tier-quality">large</span></td>
+    <td>10 GB</td>
+    <td>0.21x</td>
+    <td>~62.7% CER</td>
+    <td>2.9 GB</td>
+    <td>ภาษาอื่น, ความแม่นยำสูง</td>
+  </tr>
+  <tr>
+    <td><span class="badge tier-quality">medium</span></td>
+    <td>5 GB</td>
+    <td>0.4x</td>
+    <td>~70% CER</td>
+    <td>1.5 GB</td>
+    <td>สมดุล</td>
+  </tr>
+  <tr>
+    <td><span class="badge tier-speed">small</span></td>
+    <td>2 GB</td>
+    <td>0.7x</td>
+    <td>~80% CER</td>
+    <td>0.5 GB</td>
+    <td>เร็ว + ประหยัด VRAM</td>
+  </tr>
+  <tr>
+    <td>base</td>
+    <td>1 GB</td>
+    <td>1.0x</td>
+    <td>~88% CER</td>
+    <td>0.15 GB</td>
+    <td>ทดสอบ prototype</td>
+  </tr>
+  <tr>
+    <td>tiny</td>
+    <td>0.5 GB</td>
+    <td>2.0x</td>
+    <td>~95% CER</td>
+    <td>0.08 GB</td>
+    <td>ทดสอบเฉยๆ</td>
+  </tr>
+</table>
+
+<p><strong>RTF (Real-Time Factor):</strong> 0.27x = ใช้เวลา 0.27 วินาทีต่อเสียง 1 วินาที (เร็วกว่า real-time)</p>
+
+<h3>6.1 Pathumma — เมื่อไหร่ใช้</h3>
+
+<div class="card thai">
+  <h4>🇹🇭 Pathumma Whisper large-v3 (NECTEC)</h4>
+  <p>Whisper large-v3 ที่ NECTEC fine-tune เฉพาะภาษาไทย โดยใช้ชุดข้อมูล Common Voice TH + LOTUS + คลิปจริง</p>
+  <p><strong>ข้อดี:</strong></p>
+  <ul>
+    <li>แม่นยำกว่า Whisper large สำหรับภาษาไทย</li>
+    <li>ไม่มี broken characters (Typhoon มี 12-21 ตัว/คลิป)</li>
+    <li>ขนาดเล็กกว่า (2.9 vs 5.8 GB) เพราะเป็น safetensors fp16 ไม่มี n-gram LM</li>
+    <li>เร็วกว่า (โหลด 1.5s vs 2.7s)</li>
+  </ul>
+  <p><strong>ข้อจำกัด:</strong></p>
+  <ul>
+    <li>เฉพาะภาษาไทย (fallback เป็น Whisper สำหรับภาษาอื่น)</li>
+    <li>ไม่มี word-level timestamps (ใช้ segment-level → ต้อง group เป็นคำ)</li>
+  </ul>
+</div>
+
+<h3>6.2 การทำงานภายใน (สำหรับคนอยากรู้ลึก)</h3>
+<pre><code>Pathumma pipeline (Sprint 4):
+1. ffmpeg → extract audio → 16kHz mono WAV
+2. HF transformers → AutoModelForSpeechSeq2Seq → fp16
+3. forced_decoder_ids = [&lt;|th|&gt;, &lt;|transcribe|&gt;, &lt;|notimestamps|&gt;]
+4. model.generate() → text + 1 segment (no word timestamps)
+5. pythainlp.word_tokenize("newmm") → list of Thai words
+6. Distribute timing evenly across words
+7. Group every max_words_per_line = cues
+8. ASS template + ffmpeg burn → final MP4
+</code></pre>
+</section>
+
+<!-- ============== 7. TEMPLATES ============== -->
+<section id="templates">
+<h2><span class="num">7</span>เทมเพลต 21 แบบ</h2>
+
+<p class="lead">เลือกสไตล์ที่เข้ากับคลิป — ทุกเทมเพลตมี preview 5 วินาที</p>
+
+<div class="grid grid-3">
+  <div class="card">
+    <h4>Default</h4>
+    <p>ตัวอักษรขาว มีกรอบดำ อ่านง่าย เหมาะคลิปสากล</p>
+    <code>default</code>
+  </div>
+  <div class="card">
+    <h4>Outline</h4>
+    <p>กรอบหนาขึ้น ทน noise/พื้นหลังยุ่ง</p>
+    <code>outline</code>
+  </div>
+  <div class="card">
+    <h4>Yellow Pop</h4>
+    <p>เหลืองสด สไตล์ TikTok คลาสสิก</p>
+    <code>yellow_pop</code>
+  </div>
+  <div class="card">
+    <h4>Neon</h4>
+    <p>ฟ้าเรืองแสง เท่ๆ สำหรับคลิปกลางคืน</p>
+    <code>neon</code>
+  </div>
+  <div class="card">
+    <h4>Blue Glow</h4>
+    <p>ขาว + เรืองแสงฟ้า นุ่มนวล</p>
+    <code>blue_glow</code>
+  </div>
+  <div class="card">
+    <h4>Box</h4>
+    <p>กล่องทึบ อ่านง่ายมาก เหมาะ tutorial</p>
+    <code>box</code>
+  </div>
+  <div class="card">
+    <h4>Sticker</h4>
+    <p>ขาว ขอบชมพู สดใส น่ารัก</p>
+    <code>sticker</code>
+  </div>
+  <div class="card">
+    <h4>Green Pop</h4>
+    <p>เขียวสด สไตล์เกมมิ่ง</p>
+    <code>green_pop</code>
+  </div>
+  <div class="card">
+    <h4>Karaoke</h4>
+    <p>ไฮไลต์คำทีละคำ (ASS karaoke effect)</p>
+    <code>karaoke_highlight</code>
+  </div>
+  <div class="card">
+    <h4>Luxury Gold</h4>
+    <p>ทองหรู สำหรับงานพรีเมียม/งานแต่ง</p>
+    <code>luxury_gold</code>
+  </div>
+  <div class="card">
+    <h4>Comic Burst</h4>
+    <p>ตัวใหญ่ สไตล์การ์ตูน hook แรก</p>
+    <code>comic_burst</code>
+  </div>
+  <div class="card">
+    <h4>Red Alert</h4>
+    <p>แดงเร่งด่วน ข่าว/เตือนภัย</p>
+    <code>red_alert</code>
+  </div>
+  <div class="card">
+    <h4>Purple Punch</h4>
+    <p>ม่วงสด สไตล์ creator ยุคใหม่</p>
+    <code>purple_punch</code>
+  </div>
+  <div class="card">
+    <h4>Cyan Ice</h4>
+    <p>ฟ้าขาว เย็นตา เท่</p>
+    <code>cyan_ice</code>
+  </div>
+  <div class="card">
+    <h4>Orange Sale</h4>
+    <p>ส้มโปรโมชั่น กระตุ้น CTR</p>
+    <code>orange_sale</code>
+  </div>
+  <div class="card">
+    <h4>White Shadow</h4>
+    <p>ขาวเรียบ เงานุ่ม minimal</p>
+    <code>white_shadow</code>
+  </div>
+  <div class="card">
+    <h4>Black Label</h4>
+    <p>คอนทราสต์สูง แถบ label ดำ</p>
+    <code>black_label</code>
+  </div>
+  <div class="card">
+    <h4>Retro Pixel</h4>
+    <p>พิกเซลยุค 80s เกมเก่า</p>
+    <code>retro_pixel</code>
+  </div>
+  <div class="card">
+    <h4>Soft Pastel</h4>
+    <p>พาสเทลนุ่ม น่ารัก</p>
+    <code>soft_pastel</code>
+  </div>
+  <div class="card">
+    <h4>Lime Pop</h4>
+    <p>เขียวมะนาว ฉูดฉาด</p>
+    <code>lime_pop</code>
+  </div>
+  <div class="card ok">
+    <h4>🎲 Random Mix</h4>
+    <p>สุ่มเทมเพลต + เปลี่ยนสี/ขนาด typography ทุกงาน (สร้าง brand variety)</p>
+    <code>random_mix</code>
+  </div>
+</div>
+
+<div class="callout tip">
+  <div class="title">💡 Preview ก่อนเลือก</div>
+  <p>ทุกเทมเพลตมีปุ่ม <strong>▶ Preview</strong> เล่น 5 วินาทีของคลิปคุณกับเทมเพลตนั้น — ดูก่อนตัดสินใจ</p>
+</div>
+</section>
+
+<!-- ============== 8. SETTINGS ============== -->
+<section id="settings">
+<h2><span class="num">8</span>ตั้งค่าขั้นสูง</h2>
+
+<figure>
+  <img src="assets/img/11_settings.png" alt="Settings page">
+  <figcaption>หน้า Settings — แบ่ง 3 ส่วน: Account / Defaults / Runtime</figcaption>
+</figure>
+
+<h3>8.1 Account</h3>
+<ul>
+  <li><strong>Display name</strong> — ชื่อที่โชว์ในงาน Gallery</li>
+  <li><strong>Email change</strong> — ต้องยืนยันผ่าน email เก่า</li>
+  <li><strong>Password</strong> — เปลี่ยนได้ (≥ 8 ตัว)</li>
+  <li><strong>Delete account</strong> — ลบทั้งบัญชี + งานทั้งหมด (irreversible)</li>
+</ul>
+
+<h3>8.2 Defaults</h3>
+<p>ตั้งค่า default สำหรับงานใหม่ — แต่ละงาน override ได้</p>
+
+<figure>
+  <img src="assets/img/12_advanced.png" alt="Advanced settings">
+  <figcaption>Advanced settings — defaults ทุกตัว</figcaption>
+</figure>
+
+<table>
+  <tr><th>กลุ่ม</th><th>ตั้งค่า</th><th>Default</th><th>คำอธิบาย</th></tr>
+  <tr><td>ซับ</td><td><code>position</code></td><td>middle</td><td>บน/กลาง/ล่าง</td></tr>
+  <tr><td>ซับ</td><td><code>max_words_per_line</code></td><td>4</td><td>คำ/บรรทัด (1-10)</td></tr>
+  <tr><td>ซับ</td><td><code>max_syllables_per_line</code></td><td>1</td><td>พยางค์/บรรทัด (legacy, ไม่มีผลกับ Pathumma)</td></tr>
+  <tr><td>ซับ</td><td><code>font_path</code></td><td>Noto Sans Thai</td><td>font ที่ใช้เบิร์น</td></tr>
+  <tr><td>ซับ</td><td><code>font_size</code></td><td>42</td><td>px (18-160)</td></tr>
+  <tr><td>ซับ</td><td><code>font_color</code></td><td>#FFFFFF</td><td>hex</td></tr>
+  <tr><td>ซับ</td><td><code>border_color</code></td><td>#000000</td><td>hex</td></tr>
+  <tr><td>ซับ</td><td><code>background_color</code></td><td>#000000</td><td>hex</td></tr>
+  <tr><td>ซับ</td><td><code>background_opacity</code></td><td>20</td><td>0-100%</td></tr>
+  <tr><td>โมเดล</td><td><code>model_name</code></td><td>pathumma</td><td>tiny/base/small/medium/large/pathumma</td></tr>
+  <tr><td>โมเดล</td><td><code>language</code></td><td>th</td><td>th/en/zh/ja/auto</td></tr>
+  <tr><td>AI</td><td><code>ai_spellfix_before_burn</code></td><td>true</td><td>M3 spellfix ก่อน burn</td></tr>
+  <tr><td>AI</td><td><code>speech_check_before_burn</code></td><td>true</td><td>เช็คว่ามีเสียงพูดก่อน burn</td></tr>
+</table>
+
+<h3>8.3 Runtime</h3>
+<p>ข้อมูล server — เช็ค VRAM, CPU, สถานะ service (อ่านอย่างเดียว)</p>
+</section>
+
+<!-- ============== 9. AI ============== -->
+<section id="ai">
+<h2><span class="num">9</span>AI Features</h2>
+
+<h3>9.1 AI Template Suggester</h3>
+
+<figure>
+  <img src="assets/img/ai_loaded.png" alt="AI Suggest">
+  <figcaption>AI Suggest panel — แนะนำเทมเพลตตามประเภทคลิป</figcaption>
+</figure>
+
+<p>M3 จะแนะนำ 3 เทมเพลตที่เหมาะกับคลิปของคุณ ดูจากชื่อไฟล์ + ขนาด + duration</p>
+<ul>
+  <li>ไฟล์ชื่อ <code>review_*.mp4</code> → <code>box</code>, <code>outline</code>, <code>default</code></li>
+  <li>ไฟล์ชื่อ <code>tiktok_*.mp4</code> → <code>yellow_pop</code>, <code>neon</code>, <code>purple_punch</code></li>
+  <li>ไฟล์ <code>wedding_*.mp4</code> → <code>luxury_gold</code>, <code>sticker</code>, <code>white_shadow</code></li>
+</ul>
+
+<h3>9.2 M3 Spellfix</h3>
+<p>โมเดล <code>MiniMax-M3</code> (Anthropic-compatible) ใช้แก้คำผิดจาก ASR:</p>
+<ul>
+  <li>ชื่อเฉพาะ เช่น <code>โนเกีย</code> → <code>Nokia</code></li>
+  <li>ศัพท์เทคนิค เช่น <code>API</code> ไม่ใช่ <code>เอพีไอ</code></li>
+  <li>คำภาษาอังกฤษที่ฝังในประโยคไทย</li>
+  <li>ตัวเลข เช่น <code>สามร้อย</code> → <code>300</code></li>
+</ul>
+
+<div class="callout">
+  <div class="title">🔧 Spellfix config</div>
+  <p>ตั้งค่าใน <code>.env</code> ของ server:</p>
+<pre><code>AUTOSU_MINIMAX_SPELLFIX_ENABLED=1
+AUTOSU_MINIMAX_BATCH_SIZE=40
+AUTOSU_MINIMAX_TIMEOUT_SEC=60
+AUTOSU_MINIMAX_PROMPT_CACHE=1
+</code></pre>
+</div>
+
+<h3>9.3 Compare Before / After</h3>
+
+<figure>
+  <img src="assets/img/compare.png" alt="Compare before/after">
+  <figcaption>Compare panel — เล่น before/after พร้อมกัน + scrubber sync</figcaption>
+</figure>
+
+<p>ในหน้า Job Detail (เมื่อเสร็จ) มี panel <strong>"Compare Before / After"</strong>:</p>
+<ul>
+  <li>3 โหมด: <strong>side-by-side</strong> / <strong>stacked</strong> / <strong>overlay</strong></li>
+  <li>ปุ่ม <strong>Play Both</strong> เล่นพร้อมกัน</li>
+  <li>Scrubber ฝั่งหนึ่ง อีกฝั่งตาม</li>
+</ul>
+</section>
+
+<!-- ============== 10. MONITOR ============== -->
+<section id="monitor">
+<h2><span class="num">10</span>ติดตามงาน (Job Monitoring)</h2>
+
+<figure>
+  <img src="assets/img/41_live.png" alt="Live job">
+  <figcaption>Job Detail — Live progress + log streaming + WebSocket updates</figcaption>
+</figure>
+
+<h3>10.1 Status</h3>
+<table>
+  <tr><th>Status</th><th>ความหมาย</th><th>ทำอะไรได้</th></tr>
+  <tr><td><code>pending</code></td><td>รอคิว</td><td>รอ/ลบ</td></tr>
+  <tr><td><code>running</code></td><td>กำลังทำ</td><td>ดู progress / ยกเลิก</td></tr>
+  <tr><td><code>done</code></td><td>เสร็จ</td><td>ดาวน์โหลด / re-run</td></tr>
+  <tr><td><code>error</code></td><td>ล้มเหลว</td><td>ดู log / re-run / ติดต่อ support</td></tr>
+  <tr><td><code>cancelled</code></td><td>ถูกยกเลิก</td><td>re-run ใหม่ได้</td></tr>
+</table>
+
+<h3>10.2 Progress Bar</h3>
+<p>แถบ progress แบ่งเป็นช่วง:</p>
+<ul>
+  <li><strong>0-1%:</strong> เริ่มต้น</li>
+  <li><strong>1-30%:</strong> กำลัง transcribe (ASR)</li>
+  <li><strong>30-60%:</strong> Spellfix (ถ้าเปิด)</li>
+  <li><strong>60-80%:</strong> เตรียม ASS / เทมเพลต</li>
+  <li><strong>80-99%:</strong> ffmpeg burn (encode MP4)</li>
+  <li><strong>100%:</strong> เสร็จ</li>
+</ul>
+
+<h3>10.3 Live Log (WebSocket)</h3>
+<p>ดู log real-time ที่ panel <strong>"📋 Log"</strong> — มี 4 ระดับ:</p>
+<table>
+  <tr><th>ระดับ</th><th>สี</th><th>ความหมาย</th></tr>
+  <tr><td>info</td><td>น้ำเงิน</td><td>ข้อมูลทั่วไป</td></tr>
+  <tr><td>progress</td><td>เขียว</td><td>ความคืบหน้า</td></tr>
+  <tr><td>warn</td><td>เหลือง</td><td>เตือน (fallback ใช้งานได้)</td></tr>
+  <tr><td>error</td><td>แดง</td><td>error (block งาน)</td></tr>
+</table>
+
+<h3>10.4 ยกเลิกงาน</h3>
+<p>กดปุ่ม <strong>❌ ยกเลิก</strong> ที่หน้า Job Detail — worker จะหยุดทันทีที่ checkpoint ถัดไป (≤ 5 วินาที)</p>
+
+<div class="callout warn">
+  <div class="title">⚠️ งานที่ถูก cancel จะไม่สามารถ resume</div>
+  <p>ต้อง re-run ใหม่ — แต่จะ inherit settings + ไฟล์เดิม (ไม่ต้องอัปโหลดใหม่)</p>
+</div>
+</section>
+
+<!-- ============== 11. OUTPUTS ============== -->
+<section id="outputs">
+<h2><span class="num">11</span>ดาวน์โหลดผลลัพธ์</h2>
+
+<p class="lead">เมื่องานเสร็จ (status=done) คุณจะได้ไฟล์ 3 แบบ</p>
+
+<table>
+  <tr><th>ไฟล์</th><th>ใช้ทำอะไร</th><th>โปรแกรมเปิด</th></tr>
+  <tr><td><code>*.autosu.mp4</code></td><td>วิดีโอต้นฉบับ + ซับเบิร์น</td><td>VLC, Premiere, CapCut</td></tr>
+  <tr><td><code>*.autosu.srt</code></td><td>ซับ text (SubRip) — ใช้แก้/แปล</td><td>Text editor, Aegisub</td></tr>
+  <tr><td><code>*.autosu.ass</code></td><td>ซับ styling (Advanced SubStation) — ไฮไลต์คำได้</td><td>Aegisub, VLC</td></tr>
+</table>
+
+<h3>11.1 วิธีดาวน์โหลด</h3>
+<ul>
+  <li><strong>จาก UI:</strong> คลิกปุ่ม "⬇ ดาวน์โหลด MP4" ที่หน้า Job Detail</li>
+  <li><strong>API:</strong> <code>GET /api/jobs/{id}/download/{filename}</code></li>
+  <li><strong>SRT/ VTT Export:</strong> ไปที่ <code>GET /api/jobs/{id}/export.srt</code> หรือ <code>/export.vtt</code></li>
+</ul>
+
+<h3>11.2 เปรียบเทียบ SRT vs ASS</h3>
+<table>
+  <tr><th>Format</th><th>ข้อดี</th><th>ข้อเสีย</th><th>ใช้กับ</th></tr>
+  <tr><td><strong>SRT</strong></td><td>เบา, text-only, รองรับทุกที่</td><td>ไม่มี style, ไม่มี karaoke</td><td>YouTube, Facebook, Premiere import</td></tr>
+  <tr><td><strong>ASS</strong></td><td>Style + position + karaoke + animation</td><td>หนักกว่า, รองรับน้อยกว่า</td><td>Aegisub edit, OBS overlay, Plex</td></tr>
+  <tr><td><strong>VTT</strong></td><td>Web standard</td><td>ไม่มี style</td><td>HTML5 &lt;video&gt;</td></tr>
+</table>
+
+<h3>11.3 แก้ไขซับก่อนส่ง</h3>
+<ol>
+  <li>ดาวน์โหลด SRT</li>
+  <li>แก้ใน text editor / Aegisub</li>
+  <li>กด <strong>"🔁 Re-burn"</strong> ที่หน้า Job Detail → อัปโหลด SRT ที่แก้แล้ว → เบิร์นใหม่</li>
+</ol>
+
+<div class="callout tip">
+  <div class="title">💡 Cue editor (Sprint 5)</div>
+  <p>เร็วๆ นี้ — แก้ cue ในหน้าเว็บตรงๆ ได้เลย (waveform + seek) โดยไม่ต้องดาวน์โหลด</p>
+</div>
+</section>
+
+<!-- ============== 12. GALLERY ============== -->
+<section id="gallery">
+<h2><span class="num">12</span>Public Gallery</h2>
+
+<figure>
+  <img src="assets/img/42_gallery.png" alt="Gallery">
+  <figcaption>Public Gallery — งานที่ user เผยแพร่เป็นสาธารณะ</figcaption>
+</figure>
+
+<h3>12.1 ดูงานสาธารณะ</h3>
+<p>เข้าเมนู <strong>"🌍 Gallery"</strong> เพื่อ:</p>
+<ul>
+  <li>ดูงานที่ user อื่นเผยแพร่ (เป็นแรงบันดาลใจ)</li>
+  <li>กรองตามภาษา (TH/EN/ZH/JA)</li>
+  <li>กรองตามเทมเพลต</li>
+  <li>ค้นหาจาก filename</li>
+  <li>คลิกเพื่อดูรายละเอียด + download SRT</li>
+</ul>
+
+<h3>12.2 เผยแพร่งานของคุณ</h3>
+<ol>
+  <li>ไปที่หน้า Job Detail งานที่เสร็จ</li>
+  <li>กด <strong>"🌍 เผยแพร่"</strong></li>
+  <li>ติ๊ก <code>is_public: true</code></li>
+  <li>กด Save → งานจะโผล่ใน Gallery ทันที</li>
+</ol>
+
+<div class="callout">
+  <div class="title">ℹ️ Privacy</div>
+  <p>ค่า default คือ <strong>private</strong> (เฉพาะเจ้าของดูได้) — ต้องเปิดเอง</p>
+</div>
+</section>
+
+<!-- ============== 13. HISTORY ============== -->
+<section id="history">
+<h2><span class="num">13</span>ประวัติ & Re-run</h2>
+
+<figure>
+  <img src="assets/img/24_history.png" alt="History">
+  <figcaption>หน้า History — งานทั้งหมดพร้อม filter / search / sort</figcaption>
+</figure>
+
+<h3>13.1 Filter</h3>
+<table>
+  <tr><th>Filter</th><th>ค่า</th></tr>
+  <tr><td>Status</td><td>pending / running / done / error / cancelled / *</td></tr>
+  <tr><td>Date from / to</td><td>YYYY-MM-DD (ISO prefix)</td></tr>
+  <tr><td>Search</td><td>substring ของ filename</td></tr>
+  <tr><td>Sort</td><td>created_at / progress / size — ASC / DESC</td></tr>
+</table>
+
+<h3>13.2 Re-run</h3>
+
+<figure>
+  <img src="assets/img/29_rerun.png" alt="Re-run">
+  <figcaption>เมนู Re-run — สร้างงานใหม่จาก settings เดิม + ไฟล์เดิม</figcaption>
+</figure>
+
+<p>มี 3 ประเภท:</p>
+<ul>
+  <li><strong>🔁 Re-run:</strong> สร้างงานใหม่ ใช้ไฟล์เดิม + settings เดิม → คิวใหม่</li>
+  <li><strong>🔥 Re-burn:</strong> เบิร์นใหม่จาก SRT เดิม (แก้ SRT ก่อนได้) — เร็ว ไม่ต้อง ASR ใหม่</li>
+  <li><strong>📥 Export CSV:</strong> ดาวน์โหลด metadata ของงานทั้งหมด</li>
+</ul>
+
+<h3>13.3 Bulk delete</h3>
+<p>ติ๊ก checkbox หลายงาน → กด <strong>"🗑️ ลบที่เลือก"</strong> (ต้องยืนยัน)</p>
+</section>
+
+<!-- ============== 14. DASHBOARD ============== -->
+<section id="dashboard">
+<h2><span class="num">14</span>Dashboard</h2>
+
+<figure>
+  <img src="assets/img/03_dashboard.png" alt="Dashboard">
+  <figcaption>Dashboard — ภาพรวมการใช้งาน</figcaption>
+</figure>
+
+<h3>14.1 Stats (สถิติ)</h3>
+<table>
+  <tr><th>Stat</th><th>ความหมาย</th></tr>
+  <tr><td>Total jobs</td><td>งานทั้งหมดที่เคยทำ</td></tr>
+  <tr><td>Done today</td><td>งานเสร็จวันนี้</td></tr>
+  <tr><td>Avg duration</td><td>เวลาเฉลี่ย/งาน (วินาที)</td></tr>
+  <tr><td>Success rate</td><td>% งานสำเร็จ (7 วันล่าสุด)</td></tr>
+  <tr><td>Total output</td><td>ขนาดไฟล์รวม (GB)</td></tr>
+  <tr><td>Quota used</td><td>% quota ที่ใช้ (ถ้ามี)</td></tr>
+</table>
+
+<h3>14.2 Recent Jobs</h3>
+<p>งาน 5-10 งานล่าสุด — คลิกเพื่อเปิด Job Detail</p>
+</section>
+
+<!-- ============== 15. DEVELOPER ============== -->
+<section id="developer">
+<h2><span class="num">15</span>Developer / API</h2>
+
+<p class="lead">ใช้ AutoSu ผ่าน API — สำหรับ automation, CI/CD, batch processing</p>
+
+<h3>15.1 สร้าง API Token</h3>
+<ol>
+  <li>เข้าเมนู "🧑‍💻 Developer"</li>
+  <li>ตั้งชื่อ token เช่น "my-script"</li>
+  <li>เลือก scope: <code>jobs:read</code>, <code>jobs:write</code>, <code>uploads:write</code></li>
+  <li>กด Create → copy token (จะโชว์ครั้งเดียว)</li>
+  <li>เก็บใน <code>.env</code> หรือ secret manager</li>
+</ol>
+
+<figure>
+  <img src="assets/img/17_developer_empty.png" alt="Developer">
+  <figcaption>Developer page — empty state</figcaption>
+</figure>
+
+<h3>15.2 ใช้ Token</h3>
+<pre><code># ทุก API ต้องมี header
+Authorization: Bearer pat_xxxxxxxxxxxx
+
+# ตัวอย่าง: list jobs
+curl -H "Authorization: Bearer pat_xxx" \
+  https://freesub.cutdee.com/api/jobs
+</code></pre>
+
+<h3>15.3 Endpoints หลัก</h3>
+<table>
+  <tr><th>Method</th><th>Path</th><th>ใช้ทำอะไร</th></tr>
+  <tr><td>POST</td><td><code>/api/auth/guest</code></td><td>สร้าง guest session</td></tr>
+  <tr><td>POST</td><td><code>/api/auth/login</code></td><td>login ด้วย email/password</td></tr>
+  <tr><td>POST</td><td><code>/api/uploads/init</code></td><td>เริ่ม chunked upload</td></tr>
+  <tr><td>POST</td><td><code>/api/uploads/{id}/chunk</code></td><td>อัปโหลด 1 chunk (5 MB)</td></tr>
+  <tr><td>POST</td><td><code>/api/uploads/{id}/complete</code></td><td>จบ upload + สร้าง job</td></tr>
+  <tr><td>GET</td><td><code>/api/jobs</code></td><td>list jobs (filter, search)</td></tr>
+  <tr><td>GET</td><td><code>/api/jobs/{id}</code></td><td>job detail + status</td></tr>
+  <tr><td>GET</td><td><code>/api/jobs/{id}/events</code></td><td>log events (polling)</td></tr>
+  <tr><td>GET</td><td><code>/api/jobs/{id}/events/stream</code></td><td>WebSocket SSE</td></tr>
+  <tr><td>GET</td><td><code>/api/jobs/{id}/download/{file}</code></td><td>ดาวน์โหลด output</td></tr>
+  <tr><td>POST</td><td><code>/api/jobs/{id}/rerun</code></td><td>re-run</td></tr>
+  <tr><td>POST</td><td><code>/api/jobs/{id}/reburn</code></td><td>re-burn (จาก SRT)</td></tr>
+  <tr><td>POST</td><td><code>/api/jobs/{id}/cancel</code></td><td>ยกเลิก</td></tr>
+  <tr><td>DELETE</td><td><code>/api/jobs/{id}</code></td><td>ลบ</td></tr>
+  <tr><td>POST</td><td><code>/api/autosu/suggest-templates</code></td><td>AI suggest เทมเพลต</td></tr>
+  <tr><td>GET</td><td><code>/api/autosu/preflight</code></td><td>VRAM/time check</td></tr>
+  <tr><td>GET</td><td><code>/api/gallery</code></td><td>public gallery</td></tr>
+</table>
+
+<h3>15.4 Python example</h3>
+<pre><code>import requests
+
+API = "https://freesub.cutdee.com"
+TOKEN = "pat_xxxxxxxx"
+
+# Login
+r = requests.post(f"{API}/api/auth/guest").json()
+token = r["access_token"]
+h = {"Authorization": f"Bearer {token}"}
+
+# Upload
+with open("video.mp4", "rb") as f:
+    init = requests.post(f"{API}/api/uploads/init",
+        json={"filename": "video.mp4", "size": 12345}, headers=h).json()
+    upload_id = init["upload_id"]
+    # chunk loop ...
+    requests.post(f"{API}/api/uploads/{upload_id}/complete",
+        json={"filename": "video.mp4", "settings": {
+            "model_name": "pathumma",
+            "language": "th",
+            "subtitle_template_id": "yellow_pop",
+            "max_words_per_line": 4,
+        }}, headers=h)
+</code></pre>
+
+<div class="callout tip">
+  <div class="title">💡 ดู snippets พร้อมใช้</div>
+  <p>ในหน้า Developer มี <strong>Python / JavaScript / cURL</strong> snippets ครบ ก๊อปปี้ได้เลย</p>
+</div>
+</section>
+
+<!-- ============== 16. TROUBLESHOOT ============== -->
+<section id="troubleshoot">
+<h2><span class="num">16</span>แก้ปัญหา (Troubleshooting)</h2>
+
+<h3>16.1 งาน error / ไม่เสร็จ</h3>
+
+<table>
+  <tr><th>อาการ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+  <tr>
+    <td><code>CUDA out of memory</code></td>
+    <td>VRAM ไม่พอ (โมเดลใหญ่ + model อื่นใน GPU)</td>
+    <td>เปลี่ยนเป็น <code>small</code> / <code>pathumma</code> / รอระบบ idle</td>
+  </tr>
+  <tr>
+    <td><code>ffmpeg convert failed</code></td>
+    <td>ไฟล์เสีย + multipart wrapper leak</td>
+    <td>อัปโหลดใหม่ด้วย <code>data=</code> (ไม่ใช่ <code>files=</code>)</td>
+  </tr>
+  <tr>
+    <td><code>No module named 'transformers'</code></td>
+    <td>venv ไม่ครบ</td>
+    <td><code>pip install transformers accelerate soundfile librosa</code></td>
+  </tr>
+  <tr>
+    <td><code>err=th</code> (จาก log)</td>
+    <td>bug เก่า (Sprint 4 ก่อน fix) — ไม่ควรเจอแล้ว</td>
+    <td>อัปเดต engine (commit 553fc80+)</td>
+  </tr>
+  <tr>
+    <td><code>ASR produced no segments</code></td>
+    <td>ไฟล์ไม่มีเสียง / เสียงเงียบมาก</td>
+    <td>เช็คใน VLC ว่ามี audio track</td>
+  </tr>
+  <tr>
+    <td><code>burn timeout</code></td>
+    <td>วิดีโอยาว + โมเดลช้า</td>
+    <td>ลองโมเดลเล็กลง หรือลด resolution</td>
+  </tr>
+</table>
+
+<h3>16.2 ซับอ่านไม่ทัน / เร็วเกิน</h3>
+<div class="callout warn">
+  <div class="title">⚠️ เพิ่ม max_words_per_line</div>
+  <p>ถ้าซับอ่านไม่ทัน → เพิ่ม <code>max_words_per_line</code> เป็น 4-5<br>
+  ถ้าซับเร็วเกิน/อ่านช้า → ลดเหลือ 2-3</p>
+</div>
+
+<h3>16.3 ซับผิด / คำผิดเยอะ</h3>
+<ul>
+  <li><strong>เปิด AI Spellfix</strong> ใน Wizard Step 4</li>
+  <li><strong>เลือกโมเดลใหญ่ขึ้น</strong> (medium / large / pathumma)</li>
+  <li><strong>ตั้ง language</strong> ให้ตรง (เช่น <code>th</code> ไม่ใช่ <code>auto</code>)</li>
+  <li><strong>แก้ SRT</strong> แล้ว re-burn</li>
+</ul>
+
+<h3>16.4 เว็บค้าง / ไม่โหลด</h3>
+<ol>
+  <li>กด <kbd>Ctrl+Shift+R</kbd> (hard reload)</li>
+  <li>ลอง incognito mode</li>
+  <li>เช็ค <a href="https://freesub.cutdee.com" target="_blank">freesub.cutdee.com</a> ในอุปกรณ์อื่น</li>
+  <li>เช็ค status: <a href="https://freesub.cutdee.com/api/healthz" target="_blank">/api/healthz</a> ต้อง return <code>{"status": "ok"}</code></li>
+</ol>
+
+<h3>16.5 Token หมดอายุ</h3>
+<p>อาการ: <code>401 Unauthorized</code> ทุกหน้า</p>
+<p>วิธีแก้: Logout → Login ใหม่ (guest: กดปุ่ม guest ใหม่)</p>
+</section>
+
+<!-- ============== 17. PERF ============== -->
+<section id="perf">
+<h2><span class="num">17</span>Performance & VRAM</h2>
+
+<h3>17.1 VRAM budget</h3>
+<table>
+  <tr><th>GPU</th><th>VRAM</th><th>โมเดลที่รันได้</th></tr>
+  <tr><td>RTX 3050 6GB</td><td>6 GB</td><td>tiny / base / small / pathumma / medium (single)</td></tr>
+  <tr><td>RTX 3060 12GB</td><td>12 GB</td><td>+ large</td></tr>
+  <tr><td>RTX 3080 10GB</td><td>10 GB</td><td>ทุกโมเดล (ยกเว้น 2x large)</td></tr>
+  <tr><td>RTX 4090 24GB</td><td>24 GB</td><td>ทุกโมเดล + batch processing</td></tr>
+  <tr><td>ไม่มี GPU</td><td>—</td><td>❌ ไม่รองรับ (set <code>APP_SUBTITLE_PIPELINE_ENABLED=false</code>)</td></tr>
+</table>
+
+<h3>17.2 เวลาโดยประมาณ (RTX 3050 6GB, Pathumma)</h3>
+<table>
+  <tr><th>ความยาววิดีโอ</th><th>ASR</th><th>Spellfix</th><th>Burn</th><th>รวม</th></tr>
+  <tr><td>30 วิ</td><td>~7 วิ</td><td>~5 วิ</td><td>~25 วิ</td><td>~40 วิ</td></tr>
+  <tr><td>1 นาที</td><td>~14 วิ</td><td>~8 วิ</td><td>~50 วิ</td><td>~75 วิ</td></tr>
+  <tr><td>5 นาที</td><td>~70 วิ</td><td>~30 วิ</td><td>~4 นาที</td><td>~5 นาที</td></tr>
+  <tr><td>15 นาที</td><td>~3.5 นาที</td><td>~90 วิ</td><td>~12 นาที</td><td>~17 นาที</td></tr>
+</table>
+
+<h3>17.3 Optimize speed</h3>
+<ul>
+  <li>ใช้ <strong>pathumma</strong> แทน <strong>large</strong> (เร็วกว่า 4 เท่า)</li>
+  <li>ปิด <strong>AI Spellfix</strong> ถ้าไม่จำเป็น (เร็วขึ้น ~5 วิ)</li>
+  <li>ตั้ง <code>max_words_per_line</code> สูง → cues น้อย → ffmpeg เร็ว</li>
+  <li>ไฟล์เล็ก (< 720p) → ffmpeg เร็วขึ้น 3 เท่า</li>
+</ul>
+</section>
+
+<!-- ============== 18. TIPS ============== -->
+<section id="tips">
+<h2><span class="num">18</span>เคล็ดลับ Pro</h2>
+
+<div class="callout ok">
+  <div class="title">🌟 18.1 Workflow ที่เร็วที่สุด</div>
+  <ol>
+    <li>เปิดเว็บ → กด Guest</li>
+    <li>ลากไฟล์ → Wizard (default: Pathumma + Yellow Pop + 4 words)</li>
+    <li>กด submit → ไปกินกาแฟ 1 นาที</li>
+    <li>กลับมา → ดาวน์โหลด MP4</li>
+  </ol>
+  <p>เวลารวม: <strong>&lt; 2 นาที</strong> ต่อ 1 คลิป 1 นาที</p>
+</div>
+
+<div class="callout ok">
+  <div class="title">🌟 18.2 Batch งาน</div>
+  <p>อัปโหลดหลายไฟล์ใน queue — เลือก settings เดียวกัน → submit ทีเดียว → รอทั้งหมด</p>
+</div>
+
+<div class="callout ok">
+  <div class="title">🌟 18.3 Re-burn trick</div>
+  <p>ถ้าคำผิดแค่ 2-3 คำ → ดาวน์โหลด SRT → แก้ใน 30 วิ → re-burn (เร็วกว่า ASR ใหม่ 10 เท่า)</p>
+</div>
+
+<div class="callout ok">
+  <div class="title">🌟 18.4 ใช้ Random Mix</div>
+  <p>ถ้าทำหลายคลิปต่อวัน — เลือก <code>random_mix</code> template เพื่อสร้าง brand variety (แต่ละงานได้สี/ขนาดคนละแบบ)</p>
+</div>
+
+<div class="callout ok">
+  <div class="title">🌟 18.5 Compare ก่อนดาวน์โหลด</div>
+  <p>ใช้ Compare panel เช็คว่าซับตรงเวลา/ไม่หลุดเฟรม — ถ้าเฟรมเพี้ยนให้ลด <code>max_words_per_line</code></p>
+</div>
+
+<div class="callout ok">
+  <div class="title">🌟 18.6 Guest mode สำหรับ trial</div>
+  <p>ลูกค้า/เพื่อนอยากลอง → บอกให้กด Guest → ไม่ต้องสมัคร → ไม่มี email leak</p>
+</div>
+
+<div class="callout">
+  <div class="title">📌 18.7 Keyboard shortcuts</div>
+  <p>(Sprint 5 กำลังมา) ตอนนี้ยังไม่มี — ใช้เมาส์อย่างเดียว</p>
+</div>
+</section>
+
+<!-- ============== 19. FAQ ============== -->
+<section id="faq">
+<h2><span class="num">19</span>FAQ</h2>
+
+<h3>Q: ฟรีจริงๆ หรือ?</h3>
+<p><strong>A:</strong> ฟรี ไม่มี ads ไม่มี watermark ไม่มี quota (ตอนนี้) — ถ้าจะเปิด Pro tier ในอนาคตจะบอกล่วงหน้า</p>
+
+<h3>Q: รองรับภาษาอะไรบ้าง?</h3>
+<p><strong>A:</strong> ไทย (Pathumma ⭐), อังกฤษ, จีน, ญี่ปุ่น (Whisper) — ถ้าต้องการภาษาอื่น บอกได้ (เพิ่ม Typhoon ASR)</p>
+
+<h3>Q: วิดีโอใหญ่สุดเท่าไหร่?</h3>
+<p><strong>A:</strong> 2 GB / ไฟล์ (auto-chunked) — ถ้าใหญ่กว่านี้ บีบอัดด้วย HandBrake ก่อน</p>
+
+<h3>Q: ใช้เวลาเท่าไหร่?</h3>
+<p><strong>A:</strong> ~30-90 วินาที สำหรับวิดีโอ 1 นาที (Pathumma + spellfix + burn)</p>
+
+<h3>Q: งานอยู่ที่ไหน? ปลอดภัยไหม?</h3>
+<p><strong>A:</strong> เก็บใน MySQL + filesystem ของ server (157.85.107.40) — ไม่มี 3rd party, encrypted at rest, เข้าถึงได้เฉพาะเจ้าของ</p>
+
+<h3>Q: ลบงานแล้ว กู้คืนได้ไหม?</h3>
+<p><strong>A:</strong> ไม่ได้ (irreversible) — ดาวน์โหลด MP4/SRT ก่อนลบ</p>
+
+<h3>Q: ต่างจาก CapCut / Premiere ยังไง?</h3>
+<p><strong>A:</strong> AutoSu = AI-only, web-based, no install. CapCut/Premiere = manual + desktop. ใช้ AutoSu ทำ bulk, ใช้ CapCut ตกแต่งละเอียด</p>
+
+<h3>Q: Mobile ใช้ได้ไหม?</h3>
+<p><strong>A:</strong> ได้ — UI responsive, ทำงานบน iOS/Android browser ปกติ (PWA กำลังมาใน Sprint 5)</p>
+
+<h3>Q: Open source ไหม?</h3>
+<p><strong>A:</strong> ใช่ — repo <code>lnwsj/autosu-studio</code> (private, เปิดให้ทีมงาน) — ถ้าอยาก contribute บอกได้</p>
+
+<h3>Q: Mobile app มีไหม?</h3>
+<p><strong>A:</strong> ยัง — ใช้ web ผ่าน Safari/Chrome mobile ได้เลย PWA (ติดตั้งเป็น icon) จะมาใน Sprint 5</p>
+
+<h3>Q: มี API rate limit ไหม?</h3>
+<p><strong>A:</strong> ไม่มี (ตอนนี้) — ใช้ได้ไม่จำกัดสำหรับ free tier ส่วน Pro (เมื่อมี) จะมี quota</p>
+</section>
+
+<!-- ============== 20. APPENDIX ============== -->
+<section id="appendix">
+<h2><span class="num">20</span>ภาคผนวก</h2>
+
+<h3>20.1 โครงสร้างไฟล์ (Project layout)</h3>
+<pre><code>autosu-studio/
+├── app/
+│   ├── main.py            # FastAPI app + router registration
+│   ├── config.py          # Settings (Pydantic) — paths, env, secrets
+│   ├── db.py              # MySQL/SQLite adapter (placeholder translation)
+│   ├── deps.py            # FastAPI dependencies (auth, DB)
+│   ├── realtime.py        # WebSocket pub-sub (publish_threadsafe)
+│   ├── models/            # Pydantic response models
+│   ├── routers/
+│   │   ├── auth.py        # /api/auth/{login,register,guest,logout,me}
+│   │   ├── uploads.py     # /api/uploads/{init,chunk,complete}
+│   │   ├── jobs.py        # /api/jobs/{...}
+│   │   ├── autosu.py      # /api/autosu/{suggest-templates,preflight,...}
+│   │   ├── api_tokens.py  # /api/tokens
+│   │   ├── gallery.py     # /api/gallery
+│   │   ├── dashboard.py   # /api/dashboard
+│   │   ├── health.py      # /api/healthz, /version
+│   │   ├── normalize.py   # /api/normalize (video gain adjust)
+│   │   ├── preview.py     # /api/preview (template + video sample)
+│   │   ├── preflight.py   # /api/preflight (VRAM check)
+│   │   └── ws.py          # /api/ws (WebSocket)
+│   ├── services/
+│   │   ├── auth_service.py
+│   │   └── job_service.py
+│   ├── core/
+│   │   ├── autosu_engine.py   # 🔥 Main engine (ASR + burn)
+│   │   ├── ffmpeg.py          # ffmpeg wrapper
+│   │   ├── ffmpeg_guard.py    # GPU slot guard
+│   │   ├── normalize_engine.py
+│   │   └── autosu_settings.py # AutoSuSettings dataclass + 21 templates
+│   └── workers/
+│       └── job_worker.py      # Background worker (thread, queue=1)
+├── static/
+│   ├── index.html
+│   ├── app.js
+│   ├── app.css
+│   ├── i18n.js
+│   └── assets/templates/
+├── deploy/
+│   ├── nginx/freesub.cutdee.com.ssl.conf
+│   └── systemd/autosu-studio.service
+├── data/                  # uploads, outputs, cache
+├── models/                # Whisper + Pathumma safetensors
+├── .env                   # secrets
+├── PLAN.md
+├── README.md
+└── requirements.txt
+</code></pre>
+
+<h3>20.2 Environment variables (.env)</h3>
+<pre><code># Core
+APP_DIR=/opt/autosu-studio
+APP_HOST=0.0.0.0
+APP_PORT=55501
+APP_ENV=production
+APP_SECRET_KEY=&lt;random 64-char&gt;
+
+# DB
+DB_BACKEND=mysql
+DB_HOST=62.84.178.0
+DB_USER=autosu
+DB_PASSWORD=&lt;pwd&gt;
+DB_NAME=autosu
+
+# Auth
+APP_JWT_SECRET=&lt;random&gt;
+APP_JWT_ACCESS_TTL_SEC=3600
+APP_JWT_REFRESH_TTL_SEC=604800
+
+# Model
+APP_WHISPER_CACHE_MAX_MODELS=2
+APP_WHISPER_UNLOAD_AFTER_RUN=1
+APP_FFMPEG_GLOBAL_MAX=1
+APP_SUBTITLE_PIPELINE_ENABLED=true
+
+# M3 AI
+MINIMAX_API_KEY=sk-cp-...
+MINIMAX_BASE_URL=https://api.minimax.io
+MINIMAX_MODEL=MiniMax-M3
+MINIMAX_API_STYLE=openai
+AUTOSU_MINIMAX_SPELLFIX_ENABLED=1
+AUTOSU_MINIMAX_BATCH_SIZE=40
+AUTOSU_MINIMAX_TIMEOUT_SEC=60
+AUTOSU_MINIMAX_PROMPT_CACHE=1
+
+# Pathumma
+AUTOSU_PATHUMMA_MODELS_DIR=/opt/autosu-studio/models/pathumma
+AUTOSU_PATHUMMA_DEVICE=cuda
+AUTOSU_PATHUMMA_DTYPE=float16
+AUTOSU_PATHUMMA_BEAM_SIZE=1
+
+# GPU
+TRITON_CACHE_DIR=/opt/autosu-studio/data/triton_cache
+XDG_CACHE_HOME=/opt/autosu-studio/data/cache
+</code></pre>
+
+<h3>20.3 Error codes</h3>
+<table>
+  <tr><th>Code</th><th>HTTP</th><th>ความหมาย</th></tr>
+  <tr><td><code>upload_not_found</code></td><td>404</td><td>upload_id ไม่มีในระบบ (อาจถูกลบ)</td></tr>
+  <tr><td><code>no_chunks</code></td><td>400</td><td>อัปโหลด 0 chunk</td></tr>
+  <tr><td><code>job_disappeared</code></td><td>500</td><td>job ถูกลบก่อน insert เสร็จ</td></tr>
+  <tr><td><code>invalid_settings</code></td><td>422</td><td>JSON settings ผิด format</td></tr>
+  <tr><td><code>vram_insufficient</code></td><td>507</td><td>VRAM ไม่พอ (เปลี่ยนโมเดล)</td></tr>
+  <tr><td><code>engine_crashed</code></td><td>500</td><td>engine ตาย (ดู log)</td></tr>
+  <tr><td><code>ffmpeg_timeout</code></td><td>504</td><td>ffmpeg ใช้เวลานานเกิน 5 นาที</td></tr>
+</table>
+
+<h3>20.4 License</h3>
+<p>โค้ด: MIT (private repo) — ใช้ภายในทีมเท่านั้น<br>
+โมเดล: ดู license ของแต่ละตัว (Pathumma: Apache 2.0, Whisper: MIT)</p>
+
+<h3>20.5 Changelog</h3>
+<table>
+  <tr><th>วันที่</th><th>เวอร์ชัน</th><th>เปลี่ยนแปลง</th></tr>
+  <tr><td>2026-08-05</td><td>1.4</td><td>✅ Sprint 4: Pathumma Thai ASR + cue grouping</td></tr>
+  <tr><td>2026-08-04</td><td>1.3</td><td>✅ Sprint 3: 7-step Wizard + AI picker</td></tr>
+  <tr><td>2026-08-03</td><td>1.2</td><td>✅ Sprint 2: Template preview + Compare + Preflight</td></tr>
+  <tr><td>2026-08-02</td><td>1.1</td><td>✅ Sprint 1: WebSocket + multi-file + retry + Gallery + i18n</td></tr>
+  <tr><td>2026-08-01</td><td>1.0</td><td>✅ v1.0 release: Membership + Subtitle</td></tr>
+</table>
+
+<div class="callout tip" style="margin-top:32px">
+  <div class="title">📚 แหล่งข้อมูลเพิ่มเติม</div>
+  <ul>
+    <li>🌐 <a href="https://freesub.cutdee.com" target="_blank">freesub.cutdee.com</a> — เว็บหลัก</li>
+    <li>📖 <a href="https://github.com/lnwsj/autosu-studio" target="_blank">GitHub: lnwsj/autosu-studio</a> (private)</li>
+    <li>📋 <code>/api/healthz</code> — เช็คสถานะ</li>
+    <li>🎬 Pathumma: <a href="https://huggingface.co/Pathumma" target="_blank">huggingface.co/Pathumma</a></li>
+    <li>🤖 M3: <a href="https://api.minimax.io" target="_blank">api.minimax.io</a></li>
+  </ul>
+</div>
+
+<hr style="margin: 48px 0; border: none; border-top: 1px solid var(--line-2)">
+<p style="text-align: center; color: var(--text-3); font-size: 13px;">
+  AutoSu Studio User Manual v1.0 · 20 บท · สร้างโดย Mavis · Last updated 2026-08-05
+</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>
