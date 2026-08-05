@@ -177,6 +177,20 @@ def run(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (%s, %s, 'info', %s)",
             (job_id, now, f"Normalize job created: {src.name}"),
         )
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from ..services import webhook_service
+        webhook_service.trigger("job.created", {
+            "id": job_id,
+            "user_id": int(user["id"]),
+            "mode": "normalize_only",
+            "status": "pending",
+            "input_filename": src.name,
+            "input_size": int(src.stat().st_size),
+            "created_at": now,
+        })
+    except Exception:
+        pass
     return {"ok": True, "job_id": job_id}
 
 

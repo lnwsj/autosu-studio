@@ -34,8 +34,11 @@ data/
 !data/.gitkeep
 outputs/
 uploads/
+# Runtime model weights (Whisper / Pathumma) live at ./models/ — ignore the
+# whole tree EXCEPT the app/models/ package which is source code (Pydantic schemas).
 models/
-
+!app/models/
+!app/models/**/*.py
 # ===== Logs =====
 *.log
 logs/

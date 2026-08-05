@@ -261,7 +261,7 @@ const Router = {
     // Lazy-load
     if (viewId === 'view-jobs') JobsList.refresh();
     if (viewId === 'view-settings') SettingsPage.refresh();
-    if (viewId === 'view-developer') DeveloperPage.refresh();
+    if (viewId === 'view-developer') { DeveloperPage.refresh(); WebhookPage.refresh(); }
     if (viewId === 'view-history') HistoryPage.refresh();
     if (viewId === 'view-normalize') NormalizePage.refresh();
     if (viewId === 'view-dashboard') DashboardPage.refresh();
@@ -2002,6 +2002,157 @@ const NormalizePage = {
 };
 
 // ---------------------------------------------------------------------------
+// 13a. WEBHOOK MANAGEMENT UI (Sprint 5)
+// ---------------------------------------------------------------------------
+const WEBHOOK_EVENTS = [
+  { id: 'job.created',   label: '📥 Job created' },
+  { id: 'job.started',   label: '▶️ Job started' },
+  { id: 'job.done',      label: '✅ Job done' },
+  { id: 'job.error',     label: '❌ Job error' },
+  { id: 'job.cancelled', label: '🚫 Job cancelled' },
+];
+
+const WebhookPage = {
+  list: [],
+  async refresh() {
+    try {
+      const r = await api('GET', '/api/me/webhooks');
+      WebhookPage.list = r || [];
+      WebhookPage.render();
+    } catch (e) {
+      toast('Failed to load webhooks: ' + e.message, 'error');
+    }
+  },
+  render() {
+    const list = $('#webhook-list');
+    if (!list) return;
+    if (!WebhookPage.list.length) {
+      list.innerHTML = `<p class="form-hint" style="text-align:center; padding:1rem;">${escapeHtml(t('developer.webhook.empty'))}</p>`;
+      return;
+    }
+    list.innerHTML = WebhookPage.list.map((w) => `
+      <div class="token-row" style="display:block;">
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <span class="badge ${w.active ? 'badge-done' : 'badge-error'}">${w.active ? escapeHtml(t('developer.webhook.active')) : escapeHtml(t('developer.webhook.inactive'))}</span>
+          <code style="flex:1; min-width:200px; word-break:break-all;">${escapeHtml(w.url)}</code>
+          <label class="switch" style="font-size:12px;">
+            <input type="checkbox" data-action="wh-toggle" data-id="${w.id}" ${w.active ? 'checked' : ''}/>
+          </label>
+        </div>
+        <div style="display:flex; gap:0.4rem; margin-top:0.5rem; flex-wrap:wrap;">
+          <span class="badge">events: ${Array.isArray(w.events) ? (w.events[0] === '*' ? '*' : w.events.join(', ')) : '*'}</span>
+          ${w.last_triggered_at ? `<span class="badge">${escapeHtml(t('developer.webhook.last'))}: ${fmt.date(w.last_triggered_at)} (${w.last_status || '—'})</span>` : ''}
+          ${w.description ? `<span class="badge">${escapeHtml(w.description)}</span>` : ''}
+        </div>
+        <div style="display:flex; gap:0.4rem; margin-top:0.5rem;">
+          <button class="btn btn-ghost btn-sm" data-action="wh-test" data-id="${w.id}">📤 ${escapeHtml(t('developer.webhook.test'))}</button>
+          <button class="btn btn-ghost btn-sm" data-action="wh-deliveries" data-id="${w.id}">📜 ${escapeHtml(t('developer.webhook.deliveries'))}</button>
+          <button class="btn btn-ghost btn-sm" data-action="wh-delete" data-id="${w.id}" style="color:var(--err);">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  },
+  async create() {
+    const url = prompt(`${t('developer.webhook.url')}:`);
+    if (!url) return;
+    const description = prompt(`${t('developer.webhook.desc.label')} (optional):`) || '';
+    try {
+      const r = await api('POST', '/api/me/webhooks', {
+        url: url.trim(),
+        events: '*',
+        description: description.trim(),
+      });
+      WebhookPage.list.unshift(r);
+      WebhookPage.render();
+      toast(t('developer.webhook.created'), 'success');
+      // Show the secret in a copy-able block
+      const div = document.createElement('div');
+      div.className = 'token-revealed';
+      div.innerHTML = `
+        <div class="token-revealed-label">🔑 Signing secret (save now — shown only once):</div>
+        <div class="token-revealed-value">${escapeHtml(r.secret)}</div>
+      `;
+      div.style.cssText = 'margin:1rem 0; padding:1rem; background:var(--bg-elev); border:1px solid var(--accent); border-radius:6px;';
+      div.querySelector('.token-revealed-value').style.cssText = 'font-family:monospace; word-break:break-all; user-select:all; cursor:pointer;';
+      const list = $('#webhook-list');
+      list.parentElement.insertBefore(div, list);
+      div.querySelector('.token-revealed-value').addEventListener('click', () => {
+        navigator.clipboard.writeText(r.secret);
+        toast('Secret copied!', 'success');
+      });
+      div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      toast('Create failed: ' + e.message, 'error');
+    }
+  },
+  async remove(id) {
+    if (!confirm('Delete this webhook? This cannot be undone.')) return;
+    try {
+      await api('DELETE', `/api/me/webhooks/${id}`);
+      WebhookPage.list = WebhookPage.list.filter(w => String(w.id) !== String(id));
+      WebhookPage.render();
+      toast('Deleted', 'success');
+    } catch (e) {
+      toast('Delete failed: ' + e.message, 'error');
+    }
+  },
+  async test(id) {
+    try {
+      await api('POST', `/api/me/webhooks/${id}/test`);
+      toast('Test delivery scheduled — check delivery history in a few seconds', 'info');
+    } catch (e) {
+      toast('Test failed: ' + e.message, 'error');
+    }
+  },
+  async toggle(id, active) {
+    try {
+      await api('PATCH', `/api/me/webhooks/${id}`, { active });
+      const w = WebhookPage.list.find(x => String(x.id) === String(id));
+      if (w) w.active = active;
+      toast(`Webhook ${active ? 'enabled' : 'disabled'}`, 'success');
+    } catch (e) {
+      toast('Toggle failed: ' + e.message, 'error');
+      WebhookPage.refresh();
+    }
+  },
+  async showDeliveries(id) {
+    const panel = $('#webhook-deliveries-panel');
+    const title = $('#webhook-deliveries-title');
+    const list = $('#webhook-deliveries-list');
+    const wh = WebhookPage.list.find(w => String(w.id) === String(id));
+    title.textContent = `📜 Deliveries — ${wh ? wh.url : '#' + id}`;
+    panel.style.display = '';
+    list.innerHTML = `<p class="form-hint">Loading…</p>`;
+    try {
+      const r = await api('GET', `/api/me/webhooks/${id}/deliveries?limit=50`);
+      if (!r || !r.length) {
+        list.innerHTML = `<p class="form-hint" style="text-align:center; padding:1rem;">No deliveries yet — try the "Test" button.</p>`;
+        return;
+      }
+      list.innerHTML = r.map((d) => {
+        const ok = d.status_code >= 200 && d.status_code < 300;
+        const perm = d.status_code >= 400 && d.status_code < 500 && d.status_code !== 408 && d.status_code !== 429;
+        const tone = ok ? 'badge-done' : (perm ? 'badge-error' : 'badge-warn');
+        return `
+          <div class="token-row" style="display:block;">
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <span class="badge ${tone}">HTTP ${d.status_code || '—'}</span>
+              <span class="badge">${escapeHtml(d.event_type)}</span>
+              <span class="badge">attempt ${d.attempt}/3</span>
+              <span style="font-size:12px; opacity:0.7;">${fmt.date(d.created_at)}</span>
+            </div>
+            ${d.error ? `<div style="font-size:12px; opacity:0.8; margin-top:0.3rem;">⚠️ ${escapeHtml(d.error)}</div>` : ''}
+            ${d.delivered_at ? `<div style="font-size:12px; opacity:0.7; margin-top:0.3rem;">Delivered: ${fmt.date(d.delivered_at)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      list.innerHTML = `<p class="form-hint" style="color:var(--err);">Load failed: ${escapeHtml(e.message)}</p>`;
+    }
+  },
+};
+
+// ---------------------------------------------------------------------------
 // 13. DEVELOPER PAGE (API tokens + code snippets)
 // ---------------------------------------------------------------------------
 const DeveloperPage = {
@@ -2290,6 +2441,26 @@ async function main() {
       if (btn) DeveloperPage.revokeToken(btn.dataset.id);
     });
   }
+  // Webhooks (Developer page)
+  const whCreateBtn = $('#btn-create-webhook');
+  if (whCreateBtn) whCreateBtn.addEventListener('click', () => WebhookPage.create());
+  const whListEl = $('#webhook-list');
+  if (whListEl) {
+    whListEl.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-action="wh-delete"]');
+      if (del) { WebhookPage.remove(del.dataset.id); return; }
+      const test = e.target.closest('[data-action="wh-test"]');
+      if (test) { WebhookPage.test(test.dataset.id); return; }
+      const deliv = e.target.closest('[data-action="wh-deliveries"]');
+      if (deliv) { WebhookPage.showDeliveries(deliv.dataset.id); return; }
+      const toggle = e.target.closest('[data-action="wh-toggle"]');
+      if (toggle) { WebhookPage.toggle(toggle.dataset.id, toggle.checked); return; }
+    });
+  }
+  const whCloseBtn = $('#btn-close-deliveries');
+  if (whCloseBtn) whCloseBtn.addEventListener('click', () => {
+    $('#webhook-deliveries-panel').style.display = 'none';
+  });
   // Snippet tabs
   const snipTabs = $('#snippet-tabs');
   if (snipTabs) {

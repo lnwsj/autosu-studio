@@ -32,6 +32,7 @@ from .routers import normalize as normalize_router
 from .routers import preflight as preflight_router
 from .routers import preview as preview_router
 from .routers import uploads as uploads_router
+from .routers import webhooks as webhooks_router
 from .routers import ws as ws_router
 from .workers.job_worker import JobWorker, recover_stale_jobs
 
@@ -147,6 +148,7 @@ app.include_router(autosu_router.router)
 app.include_router(uploads_router.router)
 app.include_router(jobs_router.router)
 app.include_router(api_tokens_router.router)
+app.include_router(webhooks_router.router)
 app.include_router(normalize_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(ws_router.router)

@@ -173,7 +173,9 @@ def _split_statements(sql: str) -> list[str]:
         elif ch == ")" and not in_single and not in_double and not in_backtick:
             parens = max(0, parens - 1)
         if ch == ";" and not in_single and not in_double and not in_backtick and parens == 0:
-            out.append("".join(buf))
+            stmt = "".join(buf).strip()
+            if stmt:
+                out.append(stmt)
             buf = []
         else:
             buf.append(ch)
@@ -361,6 +363,39 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens(user_id);
+
+-- Sprint 5: Webhooks (outbound event delivery for power users).
+CREATE TABLE IF NOT EXISTS webhooks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    url             TEXT NOT NULL,
+    secret          TEXT NOT NULL,                 -- HMAC-SHA256 signing key
+    events          TEXT NOT NULL DEFAULT '*',     -- comma-separated, '*' = all
+    active          INTEGER NOT NULL DEFAULT 1,
+    description     TEXT NOT NULL DEFAULT '',
+    created_at      TEXT NOT NULL,
+    last_triggered_at TEXT NOT NULL DEFAULT '',
+    last_status     INTEGER NOT NULL DEFAULT 0,    -- last HTTP status code (0 = never)
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_webhooks_user ON webhooks(user_id, active);
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    webhook_id      INTEGER NOT NULL,
+    job_id          TEXT NOT NULL DEFAULT '',
+    event_type      TEXT NOT NULL,
+    payload         TEXT NOT NULL,
+    status_code     INTEGER NOT NULL DEFAULT 0,    -- 0 = not yet sent
+    response_body   TEXT NOT NULL DEFAULT '',
+    attempt         INTEGER NOT NULL DEFAULT 0,    -- 1..max_retries
+    error           TEXT NOT NULL DEFAULT '',     -- network/parse error message
+    delivered_at    TEXT NOT NULL DEFAULT '',
+    created_at      TEXT NOT NULL,
+    FOREIGN KEY (webhook_id) REFERENCES webhooks(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_wh_deliv_webhook ON webhook_deliveries(webhook_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_wh_deliv_job ON webhook_deliveries(job_id);
 """
 
 
@@ -437,6 +472,39 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     UNIQUE KEY uq_api_token_hash (token_hash),
     KEY idx_api_tokens_user (user_id),
     CONSTRAINT fk_api_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sprint 5: Webhooks (outbound event delivery for power users).
+CREATE TABLE IF NOT EXISTS webhooks (
+    id              INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT NOT NULL,
+    url             VARCHAR(2048) NOT NULL,
+    secret          VARCHAR(128) NOT NULL,
+    events          VARCHAR(255) NOT NULL DEFAULT '*',
+    active          TINYINT(1) NOT NULL DEFAULT 1,
+    description     VARCHAR(255) NOT NULL DEFAULT '',
+    created_at      VARCHAR(64) NOT NULL,
+    last_triggered_at VARCHAR(64) NOT NULL DEFAULT '',
+    last_status     INT NOT NULL DEFAULT 0,
+    KEY idx_webhooks_user (user_id, active),
+    CONSTRAINT fk_webhooks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    id              INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    webhook_id      INT NOT NULL,
+    job_id          VARCHAR(64) NOT NULL DEFAULT '',
+    event_type      VARCHAR(64) NOT NULL,
+    payload         TEXT NOT NULL,
+    status_code     INT NOT NULL DEFAULT 0,
+    response_body   TEXT NOT NULL,
+    attempt         INT NOT NULL DEFAULT 0,
+    error           TEXT NOT NULL,
+    delivered_at    VARCHAR(64) NOT NULL DEFAULT '',
+    created_at      VARCHAR(64) NOT NULL,
+    KEY idx_wh_deliv_webhook (webhook_id, created_at),
+    KEY idx_wh_deliv_job (job_id),
+    CONSTRAINT fk_wh_deliv_webhook FOREIGN KEY (webhook_id) REFERENCES webhooks(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 """
 

@@ -938,13 +938,38 @@
                     </div>
                 </div>
 
-                <!-- 4. Webhook placeholder -->
+                <!-- 4. Webhooks -->
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="panel-title">Webhooks <span class="badge" style="background:var(--accent); color:#000; margin-left:0.5rem;">coming soon</span></div>
+                        <div class="panel-title">🔔 Webhooks</div>
+                        <button id="btn-create-webhook" class="btn btn-primary">+ New Webhook</button>
                     </div>
                     <div class="panel-body">
-                        <p class="form-hint">Soon you'll be able to register a webhook URL and we'll POST job-status updates there automatically. For now, poll <code>GET /api/jobs/{id}</code>.</p>
+                        <p class="form-hint">
+                            Register a URL to receive POST events when your jobs change state.
+                            Each delivery is signed with HMAC-SHA256 — verify
+                            <code>X-AutoSu-Signature</code> on your server before trusting the payload.
+                        </p>
+                        <div id="webhook-list" class="webhook-list">
+                            <p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4b. Webhook delivery log -->
+                <div class="panel" id="webhook-deliveries-panel" style="display:none;">
+                    <div class="panel-header">
+                        <div class="panel-title" id="webhook-deliveries-title">Deliveries</div>
+                        <button class="btn btn-ghost btn-sm" id="btn-close-deliveries">✕ Close</button>
+                    </div>
+                    <div class="panel-body">
+                        <p class="form-hint">
+                            Most recent delivery attempts. Status 2xx = success. 4xx = permanent (fix your endpoint).
+                            5xx / network = transient (will be retried up to 3 times).
+                        </p>
+                        <div id="webhook-deliveries-list">
+                            <p class="form-hint">Loading…</p>
+                        </div>
                     </div>
                 </div>
             </section>

@@ -82,7 +82,22 @@ def create_autosu_job(
     job = get_job(job_id, user_id=user_id)
     if not job:
         raise RuntimeError(f"job {job_id} disappeared after insert")
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from . import webhook_service
+        webhook_service.trigger("job.created", _job_out_to_dict(job))
+    except Exception:
+        pass
     return job
+
+
+def _job_out_to_dict(job: JobOut | dict | None) -> dict:
+    """Best-effort conversion of a JobOut (or row dict) to a plain dict for webhook payloads."""
+    if job is None:
+        return {}
+    if isinstance(job, dict):
+        return dict(job)
+    return job.model_dump() if hasattr(job, "model_dump") else dict(job)
 
 
 # ---------------------------------------------------------------------------
@@ -332,7 +347,14 @@ def claim_pending_job() -> dict | None:
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
             (job_id, now, "Job claimed by worker"),
         )
-    return get_job_any(job_id)
+    claimed = get_job_any(job_id)
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from . import webhook_service
+        webhook_service.trigger("job.started", claimed or {"id": job_id})
+    except Exception:
+        pass
+    return claimed
 
 
 def update_progress(job_id: str, *, pct: int, msg: str) -> None:
@@ -413,6 +435,13 @@ def complete_job(
         })
     except Exception:
         pass
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from . import webhook_service
+        snapshot = get_job_any(job_id) or {"id": job_id, "user_id": 0, "status": "done"}
+        webhook_service.trigger("job.done", snapshot)
+    except Exception:
+        pass
 
 
 def fail_job(job_id: str, *, error: str) -> None:
@@ -430,6 +459,13 @@ def fail_job(job_id: str, *, error: str) -> None:
     try:
         from ..realtime import publish_threadsafe
         publish_threadsafe(job_id, {"type": "error", "status": "error", "message": msg})
+    except Exception:
+        pass
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from . import webhook_service
+        snapshot = get_job_any(job_id) or {"id": job_id, "user_id": 0, "status": "error"}
+        webhook_service.trigger("job.error", snapshot)
     except Exception:
         pass
 
@@ -456,6 +492,13 @@ def cancel_job(job_id: str, *, user_id: int) -> bool:
     try:
         from ..realtime import publish_threadsafe
         publish_threadsafe(job_id, {"type": "cancelled", "status": "cancelled"})
+    except Exception:
+        pass
+    # Fire webhook (fire-and-forget) — Sprint 5
+    try:
+        from . import webhook_service
+        snapshot = get_job_any(job_id) or {"id": job_id, "user_id": int(user_id), "status": "cancelled"}
+        webhook_service.trigger("job.cancelled", snapshot)
     except Exception:
         pass
     return True
