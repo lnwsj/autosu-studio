@@ -361,6 +361,24 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens(user_id);
+
+CREATE TABLE IF NOT EXISTS batches (
+    id              TEXT PRIMARY KEY,
+    user_id         INTEGER NOT NULL,
+    name            TEXT NOT NULL DEFAULT '',
+    settings_json   TEXT NOT NULL DEFAULT '{}',
+    total_jobs      INTEGER NOT NULL DEFAULT 0,
+    completed_jobs  INTEGER NOT NULL DEFAULT 0,
+    error_jobs      INTEGER NOT NULL DEFAULT 0,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TEXT NOT NULL,
+    finished_at     TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_batches_user ON batches(user_id, created_at);
+
+ALTER TABLE jobs ADD COLUMN batch_id TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_jobs_batch ON jobs(batch_id);
 """
 
 
@@ -438,12 +456,31 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     KEY idx_api_tokens_user (user_id),
     CONSTRAINT fk_api_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS batches (
+    id              VARCHAR(64) NOT NULL PRIMARY KEY,
+    user_id         INT NOT NULL,
+    name            VARCHAR(255) NOT NULL DEFAULT '',
+    settings_json   TEXT NOT NULL,
+    total_jobs      INT NOT NULL DEFAULT 0,
+    completed_jobs  INT NOT NULL DEFAULT 0,
+    error_jobs      INT NOT NULL DEFAULT 0,
+    status          VARCHAR(32) NOT NULL DEFAULT 'pending',
+    created_at      VARCHAR(64) NOT NULL,
+    finished_at     VARCHAR(64) NOT NULL DEFAULT '',
+    KEY idx_batches_user (user_id, created_at),
+    CONSTRAINT fk_batches_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 """
 
 
 # Idempotent column migrations — table, column, type (backend-specific syntax)
-_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = ()
-_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = ()
+_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = (
+    ("jobs", "batch_id", "TEXT NOT NULL DEFAULT ''"),
+)
+_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = (
+    ("jobs", "batch_id", "VARCHAR(64) NOT NULL DEFAULT ''"),
+)
 
 
 def _apply_migrations(conn) -> None:
@@ -525,6 +562,33 @@ def row_to_dict(row) -> dict[str, Any] | None:
         return None
 
 
+def query_all(sql: str, args: tuple | list = ()) -> list[dict[str, Any]]:
+    """Execute a SELECT and return all rows as list of dicts (auto-handles backend)."""
+    conn = get_connection()
+    try:
+        cur = conn.execute(_adapt_sql(sql), tuple(args))
+        rows = cur.fetchall()
+        return [row_to_dict(r) for r in rows if r is not None]
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def query_one(sql: str, args: tuple | list = ()) -> dict[str, Any] | None:
+    """Execute a SELECT and return the first row as dict (or None)."""
+    rows = query_all(sql, args)
+    return rows[0] if rows else None
+
+
+def _adapt_sql(query: str) -> str:
+    """Translate ? placeholders to %s for MySQL."""
+    if DB_BACKEND == "mysql":
+        return query.replace("?", "%s")
+    return query
+
+
 __all__ = [
     "get_connection",
     "transaction",
@@ -532,6 +596,8 @@ __all__ = [
     "jload",
     "jdump",
     "row_to_dict",
+    "query_all",
+    "query_one",
     "DB_BACKEND",
     "_utc_now",
 ]

@@ -24,6 +24,7 @@ from .db import init_schema
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
 from .routers import autosu as autosu_router
+from .routers import batches as batches_router
 from .routers import dashboard as dashboard_router
 from .routers import gallery as gallery_router
 from .routers import health as health_router
@@ -153,6 +154,7 @@ app.include_router(ws_router.router)
 app.include_router(gallery_router.router)
 app.include_router(preview_router.router)
 app.include_router(preflight_router.router)
+app.include_router(batches_router.router)
 
 
 # ---------------------------------------------------------------------------

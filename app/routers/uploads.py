@@ -131,6 +131,9 @@ async def complete_upload(
         base_dir.rmdir()
     except Exception:
         pass
+    # Optional batch_id (created by client for grouping)
+    batch_id = str(payload.get("batch_id") or "").strip()
+
     # Create job
     job = job_service.create_autosu_job(
         user_id=user_id,
@@ -138,7 +141,16 @@ async def complete_upload(
         input_filename=filename,
         input_size=total,
         settings=settings,
+        batch_id=batch_id,
     )
+
+    # If part of a batch, update batch stats
+    if batch_id:
+        try:
+            from ..services import batch_service
+            batch_service.update_batch_stats(batch_id)
+        except Exception:
+            pass
     return {
         "job_id": job.id,
         "input_path": str(final_path),

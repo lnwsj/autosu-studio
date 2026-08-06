@@ -64,6 +64,7 @@ def create_autosu_job(
     input_filename: str,
     input_size: int,
     settings: dict,
+    batch_id: str = "",
 ) -> JobOut:
     """Create a new autosu_only job (status=pending, will be picked up by worker)."""
     job_id = str(uuid.uuid4())
@@ -71,9 +72,9 @@ def create_autosu_job(
     with transaction() as conn:
         conn.execute(
             "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
-            "input_size, settings_json, created_at) "
-            "VALUES (?, ?, 'autosu_only', 'pending', ?, ?, ?, ?, ?)",
-            (job_id, user_id, input_path, input_filename, input_size, jdump(settings), now),
+            "input_size, settings_json, batch_id, created_at) "
+            "VALUES (?, ?, 'autosu_only', 'pending', ?, ?, ?, ?, ?, ?)",
+            (job_id, user_id, input_path, input_filename, input_size, jdump(settings), batch_id, now),
         )
         conn.execute(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
@@ -413,6 +414,8 @@ def complete_job(
         })
     except Exception:
         pass
+    # Update batch stats if this job belongs to a batch
+    _update_parent_batch_stats(job_id)
 
 
 def fail_job(job_id: str, *, error: str) -> None:
@@ -430,6 +433,19 @@ def fail_job(job_id: str, *, error: str) -> None:
     try:
         from ..realtime import publish_threadsafe
         publish_threadsafe(job_id, {"type": "error", "status": "error", "message": msg})
+    except Exception:
+        pass
+    # Update batch stats if this job belongs to a batch
+    _update_parent_batch_stats(job_id)
+
+
+def _update_parent_batch_stats(job_id: str) -> None:
+    """If job belongs to a batch, recompute batch stats."""
+    try:
+        row = query_one("SELECT batch_id FROM jobs WHERE id = ?", (job_id,))
+        if row and row.get("batch_id"):
+            from . import batch_service
+            batch_service.update_batch_stats(row["batch_id"])
     except Exception:
         pass
 
