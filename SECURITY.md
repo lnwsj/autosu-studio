@@ -82,24 +82,19 @@ git status  # should show no .env file
 
 ### Production
 ```bash
-# 1. Store real secrets in ONE safe place:
-#    - 1Password / Bitwarden / LastPass
-#    - Or: encrypted notes (gpg, age)
-#    - Or: secrets manager (HashiCorp Vault, AWS Secrets Manager)
+# AiSub production uses /opt/aisub-studio/.env, never the legacy
+# /opt/autosu-studio/.env. Follow RUNBOOK.md so the server generates
+# AUTH_SECRET without printing or transferring it.
+sudo test -f /opt/aisub-studio/.env
+sudo test "$(stat -c '%U:%G %a' /opt/aisub-studio/.env)" = 'sj88:sj88 600'
 
-# 2. On the server, create .env from your secret store:
-scp ~/secrets/autosu.env sj88@vps:/opt/autosu-studio/.env
-# OR
-ssh sj88@vps 'cat > /opt/autosu-studio/.env' <<'EOF'
-APP_AUTH_SECRET=$(cat ~/secrets/.autosu_auth_secret)
-DB_PASSWORD=$(cat ~/secrets/.autosu_db_pwd)
-...
-EOF
-chmod 600 .env
-
-# 3. Document the structure in SERVER.md (gitignored)
-#    Real values NEVER go in SERVER.md either — only "where to find them"
+# Verify required values without printing their contents.
+sudo -u sj88 sh -eu -c '. "$1"; test "${#AUTH_SECRET}" -ge 48' \
+  sh /opt/aisub-studio/.env
 ```
+
+Provider keys remain empty until the provider is intentionally enabled. Store recovery details in
+an approved password manager; documentation records only the location and rotation owner, never the value.
 
 ### Server Access (SSH Keys, not Passwords)
 
@@ -120,7 +115,7 @@ ssh -i ~/.ssh/autosu-studio sj88@vps
 - Audit trail in `~/.ssh/authorized_keys`
 - Two-factor via passphrase on the key
 
-**Server-side hardening** (already in deploy/systemd/):
+**Server-side hardening target** (verify before relying on it):
 - `PasswordAuthentication no` in `/etc/ssh/sshd_config`
 - Only key-based auth
 - fail2ban active
@@ -146,14 +141,15 @@ ssh -i ~/.ssh/autosu-studio sj88@vps
 
 | Secret | Where stored | Where documented |
 |---|---|---|
-| `APP_AUTH_SECRET` | `/opt/autosu-studio/.env` (server) | SERVER.md (gitignored) |
-| `DB_PASSWORD` | `/opt/autosu-studio/.env` (server) | SERVER.md (gitignored) |
-| `MINIMAX_API_KEY` | `/opt/autosu-studio/.env` (server) | SERVER.md (gitignored) |
-| `APP_JWT_SECRET` | `/opt/autosu-studio/.env` (server) | SERVER.md (gitignored) |
+| `AUTH_SECRET` | `/opt/aisub-studio/.env` mode 600 (server) | Password-manager recovery record |
+| `MINIMAX_API_KEY` (optional; currently blank) | `/opt/aisub-studio/.env` mode 600 | Provider secret record |
 | Server root password | VPS password manager | SERVER.md (gitignored) |
-| MySQL user password | MySQL grant + `/opt/autosu-studio/.env` | SERVER.md (gitignored) |
-| Let's Encrypt certs | `/etc/letsencrypt/live/*/` | Public cert only, no key in repo |
+| AiSub SQLite data | `/var/lib/aisub-studio` mode 700 | RUNBOOK.md |
+| Let's Encrypt private key | `/etc/letsencrypt/live/aisub.cutdee.com/privkey.pem` | Public certificate metadata only; never copy key into repo |
 | GitHub PAT (repos) | 1Password | N/A (per-user) |
+
+`/opt/autosu-studio` and `autosu-studio.service` belong to the legacy `freesub.cutdee.com`
+deployment and are outside the AiSub mutation scope.
 
 ---
 

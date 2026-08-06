@@ -2,13 +2,14 @@
 
 > **Audience:** End users, integrators, anyone tracking what's changed.
 > **Format:** [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioned, dated, categorized.
-> **Last updated:** 2026-08-05
+> **Last updated:** 2026-08-06
 
 ---
 
 ## 📋 Table of Contents
 
 - [Unreleased](#unreleased)
+- [v2.0.0 - 2026-08-05 — AiSub secure web rebuild](#v200---2026-08-05--aisub-secure-web-rebuild)
 - [v1.4.2 - 2026-08-05 — Pathumma Production](#v142---2026-08-05--pathumma-production)
 - [v1.4.1 - 2026-08-05 — Pathumma Integration](#v141---2026-08-05--pathumma-integration)
 - [v1.4.0 - 2026-08-04 — Public Gallery + i18n](#v140---2026-08-04--public-gallery--i18n)
@@ -21,15 +22,43 @@
 
 ## [Unreleased]
 
-### Planned
-- Sprint 5 features per `PLAN.md`:
-  - PWA (installable + offline shell)
-  - Email notifications
-  - Webhooks (job.done, job.error)
-  - Cue editor v2
-  - API rate limit per user
-  - Prometheus metrics
-  - Audit log
+### Documentation
+
+- Added the evidence-first production acceptance record for release `aisub_20260806_010302`
+- Recorded failed/invalidated attempts, SSL details, paired UI/API results and independent media audit
+
+---
+
+## [v2.0.0] - 2026-08-05 — AiSub secure web rebuild
+
+### Added
+
+- Responsive dark/yellow Create and Normalize workflow for `aisub.cutdee.com`
+- Manifest-backed, owner-scoped chunk upload with exact size and SHA-256 checks
+- Explicit job submit, authenticated normalize preview, input/output media endpoints
+- Production fail-fast security config, request IDs, rate limits, security headers and readiness
+- Isolated nginx/systemd/SQLite deployment topology and paired-evidence documentation
+
+### Fixed
+
+- Rotated refresh response, verified password change and SQLite placeholder/PAT defects
+- Cancel/delete/rerun/compare/normalize frontend/API contract mismatches
+- Absolute path leakage, auto-job creation and process-wide FFmpeg killing
+- Settings persistence with slots dataclass and worker JSON scoping
+
+### Security
+
+- Guest, gallery, webhooks, query-token realtime and fake re-burn are fail-closed in production
+- Production refuses weak auth secret, wildcard CORS or wildcard trusted hosts
+- Existing v1.x claims are historical records, not evidence that v2 production acceptance passed
+
+### Verified deployment
+
+- Deployed isolated release `aisub_20260806_010302` to `https://aisub.cutdee.com`
+- Let's Encrypt certificate SAN verified; HTTP redirects to HTTPS and Certbot timer is active
+- Final paired Production run passed `85/85` with 20 screenshots and 47 matched API triplets
+- Independent remote media audit passed `40/40`; downloaded hashes matched 6/6
+- Acceptance scope is model `small` with the English fixture; untested models/languages are not implied
 
 ---
 

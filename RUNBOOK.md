@@ -1,771 +1,251 @@
-# 📘 AutoSu Studio — Operations Runbook
+# AiSub Studio operations runbook
 
-> **Audience:** SRE, ops, anyone who needs to keep the system running.
-> **Last updated:** 2026-08-05
-> **Server:** 157.85.107.40 (sj88, sudo NOPASSWD)
+อัปเดต: 2026-08-05
+Target: `aisub.cutdee.com` / `157.85.107.40`
+Service: `aisub-studio.service`
 
----
+ห้ามเก็บ password/token/key ในไฟล์นี้, shell history, report หรือ Notion ใช้ interactive
+credential/approved secret mechanism เท่านั้น
 
-## 📋 Table of Contents
+## Critical paths
 
-1. [Quick Reference](#quick-reference)
-2. [Daily Checks](#daily-checks)
-3. [Service Management](#service-management)
-4. [Log Inspection](#log-inspection)
-5. [Database Operations](#database-operations)
-6. [File System Operations](#file-system-operations)
-7. [GPU / VRAM Management](#gpu--vram-management)
-8. [Deploy Code Changes](#deploy-code-changes)
-9. [Monitoring Setup](#monitoring-setup)
-10. [Scaling Operations](#scaling-operations)
-11. [Emergency Procedures](#emergency-procedures)
-12. [Routine Maintenance](#routine-maintenance)
-
----
-
-## Quick Reference
-
-### Server Access
-
-```bash
-# SSH
-ssh sj88@157.85.107.40
-# Password: BsNmc0$TSt$e (or use ssh-agent with key)
-
-# Sudo
-echo 'BsNmc0$TSt$e' | sudo -S <command>
-# or: sudo -n <command> (non-interactive)
-```
-
-### Critical Paths
-
-| Path | Purpose |
+| Purpose | Path |
 |---|---|
-| `/opt/autosu-studio/` | App code |
-| `/opt/autosu-studio/.env` | Secrets (chmod 600) |
-| `/opt/autosu-studio/data/uploads/` | Uploaded videos |
-| `/opt/autosu-studio/data/outputs/` | Burned outputs |
-| `/opt/autosu-studio/data/cache/` | HF model cache |
-| `/opt/autosu-studio/models/` | Model weights (5+ GB) |
-| `/etc/systemd/system/autosu-studio.service` | Service unit (prod) |
-| `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | nginx configs |
-| `/var/log/journal/` | systemd journal (logs) |
+| Releases | `/opt/aisub-studio/releases/<release>` |
+| Active source | `/opt/aisub-studio/current` symlink |
+| Environment | `/opt/aisub-studio/.env` mode 600 |
+| DB/data | `/var/lib/aisub-studio` mode 700 |
+| Runtime cache | `/var/cache/aisub-studio` mode 700 |
+| Read-only media venv | `/opt/autosu-studio/.venv` |
+| Read-only models | `/opt/autosu-studio/models` |
+| systemd | `/etc/systemd/system/aisub-studio.service` |
+| nginx | `/etc/nginx/sites-available/aisub.cutdee.com` |
+| certificate | `/etc/letsencrypt/live/aisub.cutdee.com` |
+| backups | `/var/backups/aisub-studio/<timestamp>` |
 
-### Live URLs
+Legacy `autosu-studio.service`/`freesub.cutdee.com` และ dev service อยู่นอกขอบเขต
+ห้าม stop/restart/edit เพื่อ deploy AiSub
 
-| URL | Purpose |
-|---|---|
-| `https://freesub.cutdee.com` | Production app |
-| `https://freesub.cutdee.com/healthz` | Health check |
-| `https://freesub.cutdee.com/manual/` | User manual |
-| `https://freesub.cutdee.com/proposal/` | Project proposal |
-| `https://tt2026online-v3-dev.sj88ai.com` | Dev instance |
-
----
-
-## Daily Checks
-
-### Morning (5 min)
+## Preflight gate
 
 ```bash
-# 1. Service status
-sudo systemctl status autosu-studio.service
-
-# 2. Health check
-curl -s https://freesub.cutdee.com/healthz | jq
-
-# 3. Recent errors
-sudo journalctl -u autosu-studio --since "24 hours ago" --priority err
-
-# 4. Disk usage
-df -h /opt
-
-# 5. GPU/VRAM
-nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+df -B1 /
+df -i /
+sudo ss -H -ltnp '( sport = :55502 )'
+sudo nginx -t
+systemctl --failed --no-pager
+curl -fsS https://freesub.cutdee.com/healthz
 ```
 
-**Healthy output:**
-```json
-// /healthz
-{"status": "ok", "version": "1.4.2", "uptime_sec": 86400}
+Gate:
 
-// nvidia-smi
-memory.used [MiB], memory.total [MiB], utilization.gpu [%]
-2337, 6144, 0
-```
+- available disk อย่างน้อย 15 GiB ก่อน copy/test
+- port 55502 ว่าง หรือเป็น `aisub-studio.service` ของ release ก่อนหน้าเท่านั้น
+- nginx config เดิมผ่าน
+- legacy health ยังผ่าน
+- source archive SHA-256 ตรง deployment manifest
 
-### Weekly (15 min)
+## Backup before mutation
+
+สร้าง directory mode 700 แล้ว backup เฉพาะ target ที่ตรวจแล้ว:
 
 ```bash
-# 1. Check disk growth
-du -sh /opt/autosu-studio/data/uploads/ /opt/autosu-studio/data/outputs/
-
-# 2. Database size
-mysql -h 62.84.178.0 -u autosu -p -e "
-  SELECT
-    table_name,
-    ROUND(data_length/1024/1024, 2) AS data_mb,
-    table_rows
-  FROM information_schema.tables
-  WHERE table_schema = 'autosu'
-  ORDER BY data_length DESC;
-"
-
-# 3. Pending jobs count (should be 0 or small)
-mysql -h 62.84.178.0 -u autosu -p -e "
-  SELECT status, COUNT(*) FROM autosu.jobs
-  WHERE created_at > NOW() - INTERVAL 1 DAY
-  GROUP BY status;
-"
-
-# 4. SSL cert expiry
-echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.com:443 2>/dev/null | openssl x509 -noout -dates
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+backup="/var/backups/aisub-studio/$stamp"
+sudo install -d -m 700 "$backup"
+sudo cp -a /etc/nginx/sites-available/aisub.cutdee.com "$backup/" 2>/dev/null || true
+sudo cp -a /etc/nginx/sites-enabled/aisub.cutdee.com "$backup/" 2>/dev/null || true
+sudo cp -a /etc/systemd/system/aisub-studio.service "$backup/" 2>/dev/null || true
+sudo cp -a /opt/aisub-studio/.env "$backup/" 2>/dev/null || true
+sudo readlink -f /opt/aisub-studio/current | sudo tee "$backup/previous_release.txt" >/dev/null || true
 ```
 
-### Monthly (1 hour)
-
-- [ ] Run `mysqldump` backup, store in cold storage
-- [ ] Review `/opt/autosu-studio/data/uploads/` for orphaned files (> 30 days old, no job reference)
-- [ ] Review error rate in last 30 days
-- [ ] Check for OS security updates: `sudo apt list --upgradable`
-- [ ] Check certbot auto-renew: `sudo certbot renew --dry-run`
-
----
-
-## Service Management
-
-### systemd commands
+ถ้ามี DB เดิม ให้ stop เฉพาะ AiSub แล้วใช้ SQLite backup command ก่อนเปลี่ยน schema/source:
 
 ```bash
-# Status
-sudo systemctl status autosu-studio.service
-
-# Start / Stop / Restart
-sudo systemctl start autosu-studio.service
-sudo systemctl stop autosu-studio.service
-sudo systemctl restart autosu-studio.service
-
-# Reload config (.env) without restart
-sudo systemctl reload autosu-studio.service  # if supported
-# Otherwise: restart (1s downtime)
-
-# Enable / Disable on boot
-sudo systemctl enable autosu-studio.service
-sudo systemctl disable autosu-studio.service
-
-# List all services
-sudo systemctl list-units --type=service --state=running | grep autosu
+sudo systemctl stop aisub-studio.service
+sudo -u sj88 sqlite3 /var/lib/aisub-studio/autosu.db \
+  ".backup '$backup/autosu.db'"
 ```
 
-### nginx commands
+## Install release
+
+1. Upload archive ไป `/home/sj88/aisub-staging` mode 700
+2. ตรวจ SHA-256 จาก local และ remote เท่ากัน
+3. Extract ไป release directory ใหม่ ห้าม extract ทับ current release
+4. สร้าง persistent directories และ vendor เฉพาะ dependency ขนาดเล็กที่ venv เดิมไม่มี
+5. สร้าง `.env` mode 600 จาก `env.prod.example`; generate `AUTH_SECRET` บน serverและห้าม print
+6. เปลี่ยน `current` symlink แบบ atomic แล้วติดตั้ง systemd unit
 
 ```bash
-# Status
-sudo systemctl status nginx
+set -euo pipefail
+sudo install -d -o sj88 -g sj88 -m 700 \
+  /opt/aisub-studio /opt/aisub-studio/releases
+sudo install -d -o sj88 -g sj88 -m 700 \
+  /var/lib/aisub-studio /var/cache/aisub-studio \
+  /var/cache/aisub-studio/pythainlp
+sudo install -d -o sj88 -g sj88 -m 700 /home/sj88/aisub-staging
+release="/opt/aisub-studio/releases/<release>"
+sudo -u sj88 /opt/autosu-studio/.venv/bin/python -m pip install \
+  --no-cache-dir --target "$release/vendor" \
+  'email-validator>=2.2.0,<3.0.0'
+sudo -u sj88 env PYTHONPATH="$release/vendor" \
+  /opt/autosu-studio/.venv/bin/python -c \
+  'import email_validator,dns; print("vendor_import=ok")'
 
-# Reload config (no downtime)
+if ! sudo test -f /opt/aisub-studio/.env; then
+  sudo install -o sj88 -g sj88 -m 600 "$release/env.prod.example" \
+    /opt/aisub-studio/.env.template
+  sudo -u sj88 sh -eu -c '
+    umask 077
+    secret=$(openssl rand -hex 48)
+    tmp="/opt/aisub-studio/.env.new.$$"
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        AUTH_SECRET=*) printf "AUTH_SECRET=%s\n" "$secret" ;;
+        *) printf "%s\n" "$line" ;;
+      esac
+    done < "$1" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$2"
+    unset secret
+  ' sh /opt/aisub-studio/.env.template /opt/aisub-studio/.env
+  sudo rm -f /opt/aisub-studio/.env.template
+fi
+sudo chown sj88:sj88 /opt/aisub-studio/.env
+sudo chmod 600 /opt/aisub-studio/.env
+test "$(stat -c '%U:%G' /opt/aisub-studio/.env)" = 'sj88:sj88'
+test "$(stat -c '%a' /opt/aisub-studio/.env)" = '600'
+sudo -u sj88 sh -eu -c '. "$1"; test "${#AUTH_SECRET}" -ge 48' \
+  sh /opt/aisub-studio/.env
+sudo -u sj88 sh -eu -c '. "$1"; test "$PYTHAINLP_DATA" = "/var/cache/aisub-studio/pythainlp"' \
+  sh /opt/aisub-studio/.env
+test "$(stat -c '%U:%G:%a' /var/cache/aisub-studio/pythainlp)" = 'sj88:sj88:700'
+
+sudo ln -sfn "/opt/aisub-studio/releases/<release>" /opt/aisub-studio/current.next
+sudo mv -Tf /opt/aisub-studio/current.next /opt/aisub-studio/current
+sudo install -m 644 "$release/deploy/systemd/aisub-studio.service" \
+  /etc/systemd/system/aisub-studio.service
+sudo systemctl daemon-reload
+sudo systemd-analyze verify /etc/systemd/system/aisub-studio.service
+sudo systemctl enable --now aisub-studio.service
+```
+
+Verify loopback before nginx:
+
+```bash
+set -euo pipefail
+sudo systemctl status aisub-studio.service --no-pager
+for endpoint in healthz readyz; do
+  for attempt in {1..30}; do
+    if curl --connect-timeout 3 --max-time 15 -fsS \
+      -H 'Host: aisub.cutdee.com' \
+      "http://127.0.0.1:55502/$endpoint"; then
+      break
+    fi
+    test "$attempt" -lt 30
+    sleep 2
+  done
+done
+sudo ss -H -ltnp '( sport = :55502 )'
+```
+
+Listener ต้องเป็น `127.0.0.1:55502` ไม่ใช่ `0.0.0.0`
+
+## First TLS issuance
+
+1. Install bootstrap vhost และ ACME webroot
+2. `nginx -t`, reload
+3. issue certificate ด้วย webroot
+4. ติดตั้ง final vhost แล้ว `nginx -t`, reload
+
+```bash
+set -euo pipefail
+sudo install -d -m 755 /var/www/aisub-certbot/.well-known/acme-challenge
+sudo install -m 644 "$release/deploy/nginx/aisub.cutdee.com.bootstrap.conf" \
+  /etc/nginx/sites-available/aisub.cutdee.com
+sudo ln -sfn /etc/nginx/sites-available/aisub.cutdee.com \
+  /etc/nginx/sites-enabled/aisub.cutdee.com
 sudo nginx -t && sudo systemctl reload nginx
 
-# Restart
-sudo systemctl restart nginx
+printf 'aisub-acme-preflight\n' | sudo tee \
+  /var/www/aisub-certbot/.well-known/acme-challenge/aisub-preflight.txt >/dev/null
+for attempt in {1..6}; do
+  loopback=$(curl --connect-timeout 3 --max-time 10 -fsS \
+    -H 'Host: aisub.cutdee.com' \
+    http://127.0.0.1/.well-known/acme-challenge/aisub-preflight.txt || true)
+  public=$(curl --connect-timeout 3 --max-time 10 -fsS \
+    http://aisub.cutdee.com/.well-known/acme-challenge/aisub-preflight.txt || true)
+  if test "$loopback" = 'aisub-acme-preflight' && \
+     test "$public" = 'aisub-acme-preflight'; then
+    break
+  fi
+  test "$attempt" -lt 6
+  sleep 10
+done
+test "$loopback" = 'aisub-acme-preflight'
+test "$public" = 'aisub-acme-preflight'
 
-# Test config
-sudo nginx -t
+sudo certbot certonly --webroot -w /var/www/aisub-certbot \
+  -d aisub.cutdee.com --non-interactive --agree-tos \
+  --register-unsafely-without-email
 
-# View active sites
-ls -la /etc/nginx/sites-enabled/
+sudo test -r /etc/letsencrypt/live/aisub.cutdee.com/fullchain.pem && \
+sudo test -r /etc/letsencrypt/live/aisub.cutdee.com/privkey.pem && \
+sudo install -m 644 "$release/deploy/nginx/aisub.cutdee.com.conf" \
+  /etc/nginx/sites-available/aisub.cutdee.com && \
+sudo nginx -t && sudo systemctl reload nginx
+sudo rm -f /var/www/aisub-certbot/.well-known/acme-challenge/aisub-preflight.txt
 ```
 
-### certbot commands
+Certbot account ปัจจุบันไม่มี contact email ต้องบันทึกเป็น operations risk และห้ามเดาอีเมล
+
+## Acceptance checks
 
 ```bash
-# List certs
-sudo certbot certificates
-
-# Renew all (manual)
-sudo certbot renew
-
-# Dry-run renew
-sudo certbot renew --dry-run
-
-# Add new domain
-sudo certbot --nginx -d newdomain.com
+curl -sS -o /dev/null -D - http://aisub.cutdee.com/
+curl -fsS https://aisub.cutdee.com/healthz
+curl -fsS https://aisub.cutdee.com/readyz
+openssl s_client -connect aisub.cutdee.com:443 -servername aisub.cutdee.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+sudo ss -H -ltnp '( sport = :55502 )'
+sudo journalctl -u aisub-studio.service --since '15 minutes ago' --no-pager
+nvidia-smi --query-gpu=memory.total,memory.used,memory.free \
+  --format=csv,noheader,nounits
+nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader
 ```
 
----
+จากนั้นต้องรัน Browser + API paired evidence และ real media จน terminal `done`, ตรวจ output
+ด้วย ffprobe/frame และยืนยัน legacy health อีกครั้ง
 
-## Log Inspection
+ก่อน real-media test ใช้ conservative pre-test gate 3072 MiB สำหรับ production model `small`;
+ค่านี้เป็น safety gate ไม่ใช่ peak ที่พิสูจน์แล้ว
+ผลจริงต้องยืนยันจาก media run + `nvidia-smi` + journal หากไม่ถึง ให้รอหรือประสาน owner
+ของ service ที่ถือ VRAM; ห้ามหยุด process ของระบบอื่นโดยเดา และห้ามตีความว่า deploy ผ่าน media gate
 
-### systemd journal (primary log)
+## Rollback
+
+Rollback source ใช้ previous release ที่บันทึกไว้ ไม่ลบ release ที่พังจนกว่าจะเก็บ RCA/evidence:
 
 ```bash
-# Last 100 lines
-sudo journalctl -u autosu-studio -n 100
-
-# Follow (real-time)
-sudo journalctl -u autosu-studio -f
-
-# Last hour
-sudo journalctl -u autosu-studio --since "1 hour ago"
-
-# Today
-sudo journalctl -u autosu-studio --since today
-
-# Errors only
-sudo journalctl -u autosu-studio -p err -n 50
-
-# Between timestamps
-sudo journalctl -u autosu-studio --since "2026-08-05 10:00" --until "2026-08-05 11:00"
-
-# By PID
-sudo journalctl _PID=12345
+previous=$(sudo cat /var/backups/aisub-studio/<timestamp>/previous_release.txt)
+sudo ln -sfn "$previous" /opt/aisub-studio/current.next
+sudo mv -Tf /opt/aisub-studio/current.next /opt/aisub-studio/current
+sudo systemctl restart aisub-studio.service
 ```
 
-### Application logs (if enabled)
+ถ้า nginx/TLS failure ให้ restore file จาก backup, `nginx -t` แล้ว reload หาก schema/data
+เปลี่ยนและ source rollback อ่านไม่ได้ ให้ stop service และ restore SQLite backup ก่อน start
+
+## Routine operations
 
 ```bash
-# Real-time log file (if redirected)
-tail -f /opt/autosu-studio/logs/app.log
-
-# Search for errors
-grep -E "ERROR|Traceback" /opt/autosu-studio/logs/app.log | tail -20
-
-# Last hour
-find /opt/autosu-studio/logs/ -name "*.log" -mmin -60 -exec tail -f {} +
+systemctl status aisub-studio.service --no-pager
+journalctl -u aisub-studio.service -n 200 --no-pager
+df -h /
+du -sh /var/lib/aisub-studio /var/cache/aisub-studio
+certbot renew --dry-run
 ```
 
-### nginx logs
-
-```bash
-# Access log
-sudo tail -f /var/log/nginx/freesub.cutdee.com.access.log
-
-# Error log
-sudo tail -f /var/log/nginx/freesub.cutdee.com.error.log
-
-# 404s
-sudo grep " 404 " /var/log/nginx/freesub.cutdee.com.access.log | tail -20
-
-# 502s (upstream errors — usually means FastAPI is down)
-sudo grep " 502 " /var/log/nginx/freesub.cutdee.com.access.log | tail -20
-```
-
-### Filter by job ID
-
-```bash
-# All events for a specific job
-sudo journalctl -u autosu-studio --since "1 day ago" | grep "abc-123-def"
-
-# Or via DB
-mysql -h 62.84.178.0 -u autosu -p -e "
-  SELECT id, ts, level, message
-  FROM autosu.job_events
-  WHERE job_id = 'abc-123-def'
-  ORDER BY id;
-"
-```
-
----
-
-## Database Operations
-
-### Connection
-
-```bash
-# From app server
-mysql -h 62.84.178.0 -u autosu -p autosu
-
-# From MySQL host
-mysql -u root -p
-USE autosu;
-```
-
-### Common queries
-
-```sql
--- Current job counts
-SELECT status, COUNT(*) FROM jobs
-WHERE created_at > NOW() - INTERVAL 1 DAY
-GROUP BY status;
-
--- Find a user's jobs
-SELECT id, status, input_filename, progress_pct, error, created_at
-FROM jobs
-WHERE user_id = 158
-ORDER BY created_at DESC
-LIMIT 20;
-
--- Find stuck jobs (running > 30 min)
-SELECT id, user_id, started_at, NOW() AS now
-FROM jobs
-WHERE status = 'running'
-  AND started_at < DATE_SUB(NOW(), INTERVAL 30 MINUTE);
-
--- Find errored jobs (last 7 days)
-SELECT id, error, COUNT(*) AS count
-FROM jobs
-WHERE status = 'error'
-  AND created_at > DATE_SUB(NOW(), INTERVAL 7 DAY)
-GROUP BY error
-ORDER BY count DESC;
-
--- DB size
-SELECT
-  table_name,
-  ROUND(data_length/1024/1024, 2) AS data_mb,
-  ROUND(index_length/1024/1024, 2) AS index_mb
-FROM information_schema.tables
-WHERE table_schema = 'autosu';
-```
-
-### Manual state changes
-
-```sql
--- Mark stuck job as error
-UPDATE jobs
-SET status = 'error',
-    error = 'manual cleanup by admin',
-    finished_at = NOW()
-WHERE id = 'abc-123-def';
-
--- Re-queue an errored job
-UPDATE jobs
-SET status = 'pending', error = ''
-WHERE id = 'abc-123-def';
--- Worker will pick it up on next poll
-
--- Delete a job (cascades to job_events)
-DELETE FROM jobs WHERE id = 'abc-123-def';
--- Also delete files:
-rm /opt/autosu-studio/data/uploads/158/abc-123-def/original.mp4
-rm -rf /opt/autosu-studio/data/outputs/158/abc-123-def/
-```
-
-### Backup
-
-```bash
-# Full DB dump
-mysqldump -h 62.84.178.0 -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d).sql
-
-# Compressed
-mysqldump -h 62.84.178.0 -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
-
-# Restore
-gunzip < /backups/autosu-20260805.sql.gz | mysql -h 62.84.178.0 -u autosu -p autosu
-```
-
----
-
-## File System Operations
-
-### Cleanup old uploads
-
-```bash
-# Dry run: show files > 30 days old
-find /opt/autosu-studio/data/uploads/ -type f -mtime +30 -ls
-
-# Delete
-find /opt/autosu-studio/data/uploads/ -type f -mtime +30 -delete
-
-# Or do it via DB (safer — checks job status):
-# 1. Find jobs > 30 days old that are done/error
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
-  SELECT id, user_id FROM jobs
-  WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)
-    AND status IN ('done', 'error');
-"
-
-# 2. For each (id, user_id), rm files
-# (use a script for automation)
-```
-
-### Disk space emergency
-
-```bash
-# What's using space?
-du -h /opt/autosu-studio/data/* | sort -hr | head -20
-
-# If uploads/ is huge, delete oldest:
-ls -t /opt/autosu-studio/data/uploads/*/*/*.mp4 | tail -100 | xargs rm -f
-
-# If outputs/ is huge:
-ls -t /opt/autosu-studio/data/outputs/*/*/*/*.mp4 | tail -100 | xargs rm -f
-
-# If cache/ is huge (HF model re-downloads):
-du -h /opt/autosu-studio/data/cache/* 2>/dev/null
-# Usually safe to clear — will re-download
-```
-
-### Permission issues
-
-```bash
-# Fix ownership (if files end up as root)
-sudo chown -R sj88:sj88 /opt/autosu-studio/data/
-sudo chown -R sj88:sj88 /opt/autosu-studio/models/
-
-# Fix perms
-sudo chmod 600 /opt/autosu-studio/.env
-sudo chmod 700 /opt/autosu-studio/data/uploads/
-sudo chmod 755 /opt/autosu-studio/data/outputs/
-```
-
----
-
-## GPU / VRAM Management
-
-### Check VRAM
-
-```bash
-# Quick
-nvidia-smi --query-gpu=memory.used,memory.free,memory.total --format=csv,noheader
-
-# Detailed
-nvidia-smi
-```
-
-### Find VRAM hogs
-
-```bash
-# All processes using GPU
-nvidia-smi pmon -c 1
-
-# Sort by VRAM
-nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader | sort -t, -k3 -hr
-```
-
-### Pathumma model loaded?
-
-```bash
-# Check if model is in process memory
-ps -eo pid,rss,cmd | grep python | grep -v grep
-
-# Or in app:
-curl -s https://freesub.cutdee.com/api/autosu/runtime
-# Returns: {model_loaded: "pathumma", vram_mb: 2337, ...}
-```
-
-### Kill a GPU process
-
-```bash
-# Find PID
-nvidia-smi pmon -c 1
-
-# Kill (graceful → force)
-kill 12345
-sleep 2
-kill -9 12345  # if still alive
-```
-
-### Free VRAM without restart
-
-```bash
-# If model is stuck loaded:
-# 1. Check if any job is running
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT id FROM jobs WHERE status='running'"
-
-# 2. If no, restart service to clean unload
-sudo systemctl restart autosu-studio.service
-# Model will be loaded on next job (1.5s)
-```
-
----
-
-## Deploy Code Changes
-
-### Standard deploy (rsync + restart)
-
-```bash
-# From your dev machine, push code to server:
-rsync -avz --delete \
-  --exclude '.env' --exclude 'data/' --exclude 'models/' --exclude '.venv/' \
-  /local/autosu-studio/ sj88@157.85.107.40:/opt/autosu-studio/
-
-# On server:
-cd /opt/autosu-studio
-source .venv/bin/activate
-pip install -r requirements.txt  # if requirements changed
-deactivate
-
-# Restart
-sudo systemctl restart autosu-studio.service
-
-# Verify
-curl -s https://freesub.cutdee.com/healthz
-```
-
-### Hot reload (dev only)
-
-```bash
-# In dev mode with debug enabled:
-# uvicorn --reload  (auto-restart on .py change)
-# Don't use in prod
-```
-
-### Rollback
-
-```bash
-# Tag a release before deploy
-cd /opt/autosu-studio
-git tag v1.4.2
-git push origin v1.4.2
-
-# To rollback:
-git checkout v1.4.1
-sudo systemctl restart autosu-studio.service
-```
-
-### Static files (manual, proposal)
-
-```bash
-# Update user manual
-rsync -avz /local/autosu-studio/deploy/manual/ sj88@157.85.107.40:/var/www/manual/
-# nginx serves with 7-day cache — purge if needed:
-# See TROUBLESHOOTING.md for cache purging
-```
-
----
-
-## Monitoring Setup
-
-### 5-min cron (recommended)
-
-Already deployed: `/etc/cron.d/autosu-monitor`
-
-```bash
-# View cron
-cat /etc/cron.d/autosu-monitor
-
-# Sample content:
-*/5 * * * * sj88 /opt/autosu-studio/scripts/monitor.sh >> /var/log/autosu-monitor.log 2>&1
-```
-
-### Simple monitor script
-
-```bash
-#!/bin/bash
-# /opt/autosu-studio/scripts/monitor.sh
-
-# Check service
-if ! systemctl is-active --quiet autosu-studio.service; then
-  echo "[ALERT] autosu-studio.service is not active"
-  sudo systemctl restart autosu-studio.service
-  echo "[ACTION] restart attempted at $(date)"
-fi
-
-# Check health endpoint
-HTTP_CODE=$(curl -sk -o /dev/null -w "%{http_code}" https://freesub.cutdee.com/healthz)
-if [ "$HTTP_CODE" != "200" ]; then
-  echo "[ALERT] /healthz returned $HTTP_CODE (expected 200)"
-fi
-
-# Check disk
-DISK_PCT=$(df /opt | tail -1 | awk '{print $5}' | tr -d '%')
-if [ "$DISK_PCT" -gt 90 ]; then
-  echo "[ALERT] /opt is ${DISK_PCT}% full"
-fi
-
-# Check VRAM
-VRAM_USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)
-if [ "$VRAM_USED" -gt 5500 ]; then
-  echo "[WARN] GPU VRAM high: ${VRAM_USED} MiB"
-fi
-```
-
-### Metrics endpoint
-
-```bash
-# Built-in:
-curl https://freesub.cutdee.com/api/dashboard/stats
-# Returns: job counts, user counts, output bytes, etc.
-
-curl https://freesub.cutdee.com/api/autosu/runtime
-# Returns: model loaded, VRAM, queue size
-```
-
----
-
-## Scaling Operations
-
-### Vertical scale (bigger GPU)
-
-```bash
-# 1. Stop service
-sudo systemctl stop autosu-studio.service
-
-# 2. Verify all jobs done
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT COUNT(*) FROM jobs WHERE status='running'"
-
-# 3. Migrate to bigger instance
-# (depends on VPS provider — usually reinstall + restore from snapshot)
-
-# 4. Start service
-sudo systemctl start autosu-studio.service
-```
-
-### Horizontal scale (multiple workers)
-
-Currently: 1 worker thread, 1 job at a time. To scale to 2-3:
-
-```bash
-# Edit .env
-APP_WORKER_MAX_CONCURRENCY=2  # ⚠️ uses 2x VRAM — may not fit
-
-# ⚠️ Only do this if:
-# - VRAM > 12 GB (e.g., A4000, A5000, A100)
-# - No other GPU processes
-# - Tested OOM-free with Pathumma x2
-```
-
-### Load balance (multiple VPS)
-
-Requires:
-- Shared DB (or replication)
-- Shared storage (NFS, S3, or rsync)
-- Load balancer (nginx upstream, Caddy, HAProxy)
-
-**Out of scope for current single-VPS deploy.**
-
----
-
-## Emergency Procedures
-
-### Service won't start
-
-```bash
-# 1. Check status
-sudo systemctl status autosu-studio.service
-
-# 2. Get error
-sudo journalctl -u autosu-studio -n 50 --no-pager
-
-# Common causes:
-# - Port 55501 already in use: sudo lsof -i :55501
-# - .env missing: ls -la /opt/autosu-studio/.env
-# - Python module missing: source .venv/bin/activate && python -c "import app.main"
-# - DB connection failed: mysql -h 62.84.178.0 -u autosu -p
-```
-
-### Service keeps restarting
-
-```bash
-# Rate limit: systemd may stop restarting if too many crashes
-sudo systemctl reset-failed autosu-studio.service
-sudo systemctl start autosu-studio.service
-```
-
-### Out of disk
-
-```bash
-# 1. Find biggest files
-du -h /opt/autosu-studio/data/* 2>/dev/null | sort -hr | head -10
-
-# 2. Quick wins
-rm -rf /opt/autosu-studio/data/cache/*  # HF cache (re-downloads)
-rm -rf /tmp/*  # temp files
-
-# 3. Old outputs
-find /opt/autosu-studio/data/outputs/ -mtime +30 -name "*.mp4" -delete
-
-# 4. Old uploads
-find /opt/autosu-studio/data/uploads/ -mtime +30 -name "*.mp4" -delete
-```
-
-### OOM (out of memory)
-
-```bash
-# 1. Check dmesg
-dmesg | grep -i "out of memory" | tail
-
-# 2. Check current usage
-free -h
-ps -eo pid,rss,cmd --sort -rss | head
-
-# 3. Kill the biggest Python process
-# (the app or a runaway ffmpeg)
-```
-
-### Database unreachable
-
-```bash
-# 1. Test connection
-mysql -h 62.84.178.0 -u autosu -p -e "SELECT 1"
-
-# 2. If timeout, check if MySQL host is up
-ping 62.84.178.0
-
-# 3. Fall back to SQLite
-sudo systemctl stop autosu-studio.service
-# Edit .env: DB_BACKEND=sqlite
-# Note: this loses MySQL data unless you dump/restore
-sudo systemctl start autosu-studio.service
-
-# 4. Fix MySQL, switch back
-```
-
-### Cert expired
-
-```bash
-# Manual renew
-sudo certbot renew --force-renewal
-sudo systemctl reload nginx
-
-# Verify
-echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.com:443 2>/dev/null | openssl x509 -noout -dates
-```
-
-### GPU stuck / CUDA error
-
-```bash
-# 1. Reset GPU
-sudo nvidia-smi --gpu-reset  # if no running process
-
-# 2. Restart service
-sudo systemctl restart autosu-studio.service
-
-# 3. Reboot as last resort
-sudo reboot
-```
-
----
-
-## Routine Maintenance
-
-### Weekly
-
-- [ ] Check `/var/log` size
-- [ ] Review error logs
-- [ ] Verify cron jobs ran
-- [ ] Check disk usage
-
-### Monthly
-
-- [ ] `apt update && apt upgrade` (security patches)
-- [ ] `certbot renew --dry-run`
-- [ ] MySQL backup test (restore to a test DB)
-- [ ] Review user feedback / support tickets
-
-### Quarterly
-
-- [ ] Rotate old data (> 90 days)
-- [ ] Review VRAM/CPU trends (sizing decisions)
-- [ ] Update dependencies: `pip list --outdated`
-- [ ] Re-test failover / restore procedure
-- [ ] Renew domain (if applicable)
-
-### Yearly
-
-- [ ] OS upgrade (LTS if applicable)
-- [ ] Rotate secrets (DB password, API keys, JWT secret)
-- [ ] Renew SSL cert (auto via certbot)
-- [ ] Capacity review
-
----
-
-## Related Documents
-
-- **ARCHITECTURE.md** — System overview
-- **DATABASE.md** — Schema, queries
-- **TROUBLESHOOTING.md** — Issue cookbook
-- **CHANGELOG.md** — Version history
-- **CONTRIBUTING.md** — How to make changes
-- **SECURITY.md** — Secrets handling
+Retention cleanup ทำใน worker ทุก 15 นาที; output/input policy อยู่ใน `.env` การเปลี่ยน
+retention เป็น destructive policy change ต้อง backupและบันทึกเหตุผลก่อน
