@@ -461,15 +461,39 @@ const NewJobPage = {
     if (!list) return;
     if (NewJobPage.queue.length === 0) {
       list.innerHTML = '';
+      this.renderBatchSummary();
       return;
     }
+
+    // Compact grid view for 5+ files
+    const useGrid = NewJobPage.queue.length >= 5;
+    const containerCls = useGrid ? 'upload-queue-grid' : 'upload-queue-list';
+
+    list.className = containerCls;
     list.innerHTML = NewJobPage.queue.map((q, i) => {
-      const statusBadge = q.status === 'pending' ? '<span class="badge badge-pending">Queued</span>'
-        : q.status === 'uploading' ? '<span class="badge badge-running">Uploading</span>'
-        : q.status === 'processing' ? '<span class="badge badge-running">Processing</span>'
-        : q.status === 'done' ? '<span class="badge badge-done">Done</span>'
-        : q.status === 'error' ? '<span class="badge badge-error">Error</span>'
+      const statusBadge = q.status === 'pending' ? '<span class="badge badge-pending">⏳</span>'
+        : q.status === 'uploading' ? '<span class="badge badge-running">⬆️</span>'
+        : q.status === 'processing' ? '<span class="badge badge-running">⚙️</span>'
+        : q.status === 'done' ? '<span class="badge badge-done">✓</span>'
+        : q.status === 'error' ? '<span class="badge badge-error">✗</span>'
         : '<span class="badge">?</span>';
+
+      if (useGrid) {
+        // Compact card for grid view
+        return `
+          <div class="upload-queue-card ${q.status}" data-i="${i}" title="${escapeHtml(q.filename)}">
+            <div class="upload-queue-card-top">
+              <span class="upload-queue-card-name">${escapeHtml(q.filename)}</span>
+              <button class="upload-queue-remove" data-i="${i}" title="Remove">×</button>
+            </div>
+            <div class="upload-queue-bar"><div style="width:${q.pct}%;"></div></div>
+            <div class="upload-queue-card-status">
+              ${statusBadge} ${q.pct}%
+            </div>
+          </div>
+        `;
+      }
+      // List view for < 5 files
       return `
         <div class="upload-queue-row" data-i="${i}">
           <div class="upload-queue-name" title="${escapeHtml(q.filename)}">${escapeHtml(q.filename)} · ${fmt.bytes(q.size)}</div>
@@ -485,6 +509,84 @@ const NewJobPage = {
         NewJobPage.removeFromQueue(parseInt(b.dataset.i));
       });
     });
+    // Add "Download all" button when applicable
+    this.renderBatchSummary();
+  },
+
+  renderBatchSummary() {
+    // Render batch summary header (always visible above queue)
+    let summary = $('#batch-summary');
+    const q = NewJobPage.queue;
+    if (q.length === 0) {
+      if (summary) summary.remove();
+      return;
+    }
+    const done = q.filter(x => x.status === 'done' && x.job_id).length;
+    const error = q.filter(x => x.status === 'error').length;
+    const running = q.filter(x => x.status === 'uploading' || x.status === 'processing').length;
+    const pending = q.filter(x => x.status === 'pending').length;
+    const total = q.length;
+    const totalSize = q.reduce((s, x) => s + (x.size || 0), 0);
+    const overallPct = total ? Math.round((done / total) * 100) : 0;
+
+    if (!summary) {
+      summary = document.createElement('div');
+      summary.id = 'batch-summary';
+      const queue = $('#upload-queue');
+      if (queue && queue.parentNode) queue.parentNode.insertBefore(summary, queue);
+    }
+
+    const downloadEnabled = done > 0;
+    const allDone = done + error === total && done > 0;
+
+    summary.innerHTML = `
+      <div class="batch-summary-header">
+        <div class="batch-summary-stats">
+          <strong>📦 ${t('batch.title') || 'Batch'}:</strong>
+          <span class="batch-stat done">✓ ${done}</span>
+          ${running ? `<span class="batch-stat running">⚙️ ${running}</span>` : ''}
+          ${pending ? `<span class="batch-stat pending">⏳ ${pending}</span>` : ''}
+          ${error ? `<span class="batch-stat error">✗ ${error}</span>` : ''}
+          <span class="batch-stat total">(${total} ${t('batch.total') || 'files'}, ${fmt.bytes(totalSize)})</span>
+        </div>
+        <div class="batch-summary-actions">
+          ${downloadEnabled ? `<button class="btn btn-primary" id="btn-bulk-download">
+            ⬇️ ${t('batch.download_all') || 'Download all'} (${done} ${fmt.bytes(0).replace('0 B', 'files')})
+          </button>` : ''}
+        </div>
+      </div>
+      <div class="batch-summary-bar"><div style="width:${overallPct}%;"></div></div>
+      ${allDone ? `<div class="batch-summary-complete">🎉 ${t('batch.complete') || 'All done!'} <a href="/history">${t('batch.view_history') || 'View in history'}</a></div>` : ''}
+    `;
+
+    const dlBtn = $('#btn-bulk-download');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => NewJobPage.bulkDownload());
+    }
+  },
+
+  async bulkDownload() {
+    // Get all job_ids that are done
+    const doneJobs = NewJobPage.queue.filter(x => x.status === 'done' && x.job_id);
+    if (doneJobs.length === 0) {
+      toast(t('batch.no_done') || 'No completed jobs to download', 'warn');
+      return;
+    }
+    if (doneJobs.length > 50) {
+      toast(t('batch.too_many') || 'Max 50 jobs per download. Please download in batches.', 'warn');
+      // Take first 50
+    }
+    const ids = doneJobs.slice(0, 50).map(x => x.job_id).join(',');
+    const url = `/api/jobs/download/bulk?ids=${ids}`;
+    // Trigger download
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast(`${doneJobs.length} ${t('batch.downloading') || 'files downloading...'}`, 'info');
   },
   async startUpload(idx) {
     const item = NewJobPage.queue[idx];

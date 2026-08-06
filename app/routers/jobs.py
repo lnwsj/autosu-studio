@@ -458,6 +458,87 @@ from asyncio import sleep as asyncio_sleep
 from asyncio import CancelledError as asyncio_cancelled_error
 
 
+@router.get("/download/bulk")
+def download_bulk_outputs(
+    user: Annotated[dict, Depends(get_current_user)],
+    ids: str = Query(..., description="Comma-separated job IDs (max 50)"),
+) -> Response:
+    """Bulk download multiple jobs as a single ZIP.
+
+    Each job's outputs are stored under a folder named by the first 8 chars
+    of the job_id. Only `done` jobs are included; non-done are skipped with
+    a manifest file noting which IDs were excluded.
+    """
+    import io
+    import zipfile
+    from datetime import datetime
+
+    job_ids = [jid.strip() for jid in ids.split(",") if jid.strip()]
+    if not job_ids:
+        raise HTTPException(status_code=400, detail="no job ids provided")
+    if len(job_ids) > 50:
+        raise HTTPException(status_code=400, detail="max 50 jobs per download")
+
+    # Fetch all jobs (verify ownership)
+    jobs = []
+    skipped = []
+    for jid in job_ids:
+        job = job_service.get_job(jid, user_id=int(user["id"]))
+        if not job:
+            skipped.append({"id": jid, "reason": "not found or forbidden"})
+            continue
+        if job.status != "done":
+            skipped.append({"id": jid, "reason": f"status is {job.status}, not done"})
+            continue
+        if not job.output_paths:
+            skipped.append({"id": jid, "reason": "no output files"})
+            continue
+        jobs.append(job)
+
+    if not jobs:
+        raise HTTPException(status_code=404, detail="no valid jobs to download")
+
+    # Build ZIP
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for job in jobs:
+            folder = f"autosu-{job.id[:8]}-{job.input_filename.rsplit('.', 1)[0] if job.input_filename else 'job'}/"
+            for p in job.output_paths:
+                src = Path(p)
+                if not src.exists():
+                    continue
+                # arcname = folder + filename
+                zf.write(src, arcname=folder + src.name)
+
+        # Add manifest
+        manifest = {
+            "generated_at": datetime.now().isoformat(),
+            "total_jobs": len(jobs),
+            "skipped": skipped,
+            "jobs": [
+                {
+                    "id": j.id,
+                    "filename": j.input_filename,
+                    "size_bytes": j.total_output_bytes,
+                    "completed_at": j.finished_at,
+                }
+                for j in jobs
+            ],
+        }
+        zf.writestr("manifest.json", json.dumps(manifest, indent=2))
+
+    buf.seek(0)
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="autosu-bulk-{timestamp}.zip"',
+            "X-Bulk-Count": str(len(jobs)),
+            "X-Bulk-Skipped": str(len(skipped)),
+        },
+    )
+
 @router.get("/{job_id}/download")
 def download_outputs(
     job_id: str,
@@ -501,6 +582,7 @@ def download_outputs(
             "Content-Disposition": f'attachment; filename="autosu-{job_id[:8]}.zip"',
         },
     )
+
 
 
 @router.get("/{job_id}/output/{name}")
