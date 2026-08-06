@@ -459,7 +459,7 @@ All endpoints require JWT (`Authorization: Bearer <jwt>`) or PAT (`Authorization
 ### Create a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/me/webhooks \
+curl -X POST https://aisub.cutdee.com/api/me/webhooks \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -494,7 +494,7 @@ Use `events: "*"` (or `["*"]`) to subscribe to all events.
 ### List webhooks
 
 ```bash
-curl https://freesub.cutdee.com/api/me/webhooks \
+curl https://aisub.cutdee.com/api/me/webhooks \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -503,14 +503,14 @@ The list response never includes `secret`.
 ### View one
 
 ```bash
-curl https://freesub.cutdee.com/api/me/webhooks/1 \
+curl https://aisub.cutdee.com/api/me/webhooks/1 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Update a webhook
 
 ```bash
-curl -X PATCH https://freesub.cutdee.com/api/me/webhooks/1 \
+curl -X PATCH https://aisub.cutdee.com/api/me/webhooks/1 \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"active": false, "events": ["job.done"]}'
@@ -521,7 +521,7 @@ All fields optional: `url`, `events`, `active`, `description`.
 ### Delete a webhook
 
 ```bash
-curl -X DELETE https://freesub.cutdee.com/api/me/webhooks/1 \
+curl -X DELETE https://aisub.cutdee.com/api/me/webhooks/1 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -530,7 +530,7 @@ Cascades to all `webhook_deliveries` rows for this webhook.
 ### Test a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/me/webhooks/1/test \
+curl -X POST https://aisub.cutdee.com/api/me/webhooks/1/test \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -632,7 +632,7 @@ jobs:
       - name: Download output
         run: |
           curl -L -o output.mp4 \
-            "https://freesub.cutdee.com/api/jobs/${{ github.event.client_payload.job_id }}/output/my_video.autosu.mp4" \
+            "https://aisub.cutdee.com/api/jobs/${{ github.event.client_payload.job_id }}/output/my_video.autosu.mp4" \
             -H "Authorization: Bearer ${{ secrets.AUTOSU_PAT }}"
       
       - name: Upload to S3
@@ -659,7 +659,7 @@ async def handle(request: Request, ...):
             body=f"""
             <h1>Hi {user.name}!</h1>
             <p>Your video is ready:</p>
-            <p><a href="https://freesub.cutdee.com/jobs/{job['id']}">View & Download</a></p>
+            <p><a href="https://aisub.cutdee.com/jobs/{job['id']}">View & Download</a></p>
             """,
         )
     return {"ok": True}

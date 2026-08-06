@@ -48,15 +48,15 @@ We have **basic metrics** via:
 
 ```bash
 # Service version
-curl https://freesub.cutdee.com/version
+curl https://aisub.cutdee.com/version
 # {"version": "1.4.2", "name": "autosu-studio"}
 
 # Service stats
-curl https://freesub.cutdee.com/api/stats
+curl https://aisub.cutdee.com/api/stats
 # {"uptime_sec": 86400, "requests_total": 12345, "errors_total": 23}
 
 # Runtime
-curl https://freesub.cutdee.com/api/autosu/runtime
+curl https://aisub.cutdee.com/api/autosu/runtime
 # {"model_loaded": "pathumma", "vram_used_mb": 2337, ...}
 ```
 
@@ -64,7 +64,7 @@ curl https://freesub.cutdee.com/api/autosu/runtime
 
 ```bash
 # User's own stats
-curl https://freesub.cutdee.com/api/dashboard/stats \
+curl https://aisub.cutdee.com/api/dashboard/stats \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -72,7 +72,7 @@ curl https://freesub.cutdee.com/api/dashboard/stats \
 
 ```bash
 # Global stats
-curl https://freesub.cutdee.com/api/dashboard/admin \
+curl https://aisub.cutdee.com/api/dashboard/admin \
   -H "Authorization: Bearer <admin-token>"
 ```
 
@@ -162,7 +162,7 @@ netstat -tn 2>/dev/null | awk '{print $5}' | cut -d: -f1 | sort | uniq -c | sort
 systemctl show autosu-studio --property=ActiveEnterTimestamp
 
 # Via our API
-curl https://freesub.cutdee.com/api/stats | jq .uptime_sec
+curl https://aisub.cutdee.com/api/stats | jq .uptime_sec
 ```
 
 ---
@@ -173,14 +173,14 @@ curl https://freesub.cutdee.com/api/stats | jq .uptime_sec
 
 ```bash
 # Total (cumulative)
-curl https://freesub.cutdee.com/api/stats | jq .requests_total
+curl https://aisub.cutdee.com/api/stats | jq .requests_total
 ```
 
 ### Error rate
 
 ```bash
 # Total errors
-curl https://freesub.cutdee.com/api/stats | jq .errors_total
+curl https://aisub.cutdee.com/api/stats | jq .errors_total
 
 # Per minute (from journal)
 sudo journalctl -u autosu-studio --since "1 minute ago" | grep -E "ERROR|Traceback" | wc -l
@@ -194,7 +194,7 @@ For now, sample manually:
 
 ```bash
 # Time a request
-time curl -s -o /dev/null https://freesub.cutdee.com/api/dashboard/stats \
+time curl -s -o /dev/null https://aisub.cutdee.com/api/dashboard/stats \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -211,7 +211,7 @@ ss -tan | grep :55501 | wc -l
 ### Worker status
 
 ```bash
-curl https://freesub.cutdee.com/api/autosu/runtime
+curl https://aisub.cutdee.com/api/autosu/runtime
 ```
 
 ```json

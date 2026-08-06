@@ -218,13 +218,15 @@ def _whisper_release_cached_models(keys: list[str], *, log: LogCallback, reason:
 
 
 def autosu_release_all(*, log: LogCallback | None = None) -> dict[str, int]:
-    """Public hook: release ALL whisper models + clear CUDA + gc.
+    """Public hook: release ALL whisper + pathumma models, clear CUDA, gc.
 
     Returns a summary dict for logging.
     """
     log = log or _noop
-    keys = list(_WHISPER_MODEL_CACHE.keys())
-    released = _whisper_release_cached_models(keys, log=log, reason="manual")
+    whisper_keys = list(_WHISPER_MODEL_CACHE.keys())
+    whisper_released = _whisper_release_cached_models(whisper_keys, log=log, reason="manual")
+    pathumma_keys = list(_PATHUMMA_MODEL_CACHE.keys())
+    pathumma_released = _pathumma_release_cached_models(pathumma_keys, log=log, reason="manual")
     try:
         import gc as _gc
         _gc.collect()
@@ -238,7 +240,11 @@ def autosu_release_all(*, log: LogCallback | None = None) -> dict[str, int]:
                 _t.cuda.ipc_collect()
     except Exception:
         pass
-    return {"whisper_released": released, "remaining_cached": len(_WHISPER_MODEL_CACHE)}
+    return {
+        "whisper_released": whisper_released,
+        "pathumma_released": pathumma_released,
+        "remaining_cached": len(_WHISPER_MODEL_CACHE) + len(_PATHUMMA_MODEL_CACHE),
+    }
 
 
 def get_memory_stats() -> dict[str, Any]:
@@ -364,6 +370,27 @@ def _pathumma_release_cached_models(keys: list[str], *, log: LogCallback, reason
     return released
 
 
+def _pathumma_idle_unload_seconds() -> float:
+    """Seconds of Pathumma idle before the cached model is freed. Mirrors the
+    Whisper idle-unload knob so deployments can tune both with one value.
+    """
+    return _env_float("APP_WHISPER_IDLE_UNLOAD_SEC", 300.0)
+
+
+def _pathumma_sweep_idle_models(now: float, *, log: LogCallback) -> None:
+    """Unload Pathumma models that have been idle past the threshold."""
+    idle_sec = _pathumma_idle_unload_seconds()
+    if idle_sec <= 0:
+        return  # 0 / negative = disabled (keep forever)
+    stale: list[str] = []
+    for key, (_cached, last_used) in list(_PATHUMMA_MODEL_CACHE.items()):
+        if now - last_used >= idle_sec:
+            stale.append(key)
+    if not stale:
+        return
+    _pathumma_release_cached_models(stale, log=log, reason="idle")
+
+
 def _get_pathumma_model_cached(model_dir: str, device: str, log: LogCallback) -> tuple[Any, Any, bool]:
     """Return cached Pathumma (model, processor) tuple, else load + cache.
 
@@ -378,6 +405,10 @@ def _get_pathumma_model_cached(model_dir: str, device: str, log: LogCallback) ->
         cached, _ = entry
         _PATHUMMA_MODEL_CACHE[key] = (cached, now)
         return cached, True
+    # Sweep stale pathumma entries before loading (mirror whisper).
+    if now - _PATHUMMA_LAST_SWEEP_MONOTONIC >= _whisper_sweep_interval_seconds():
+        _pathumma_sweep_idle_models(now, log=log)
+        _PATHUMMA_LAST_SWEEP_MONOTONIC = now
     log(f"[AutoSu] loading pathumma model dir={model_dir} device={device}")
     import torch  # local
     from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq

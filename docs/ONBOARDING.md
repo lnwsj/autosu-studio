@@ -1,6 +1,6 @@
 # 👋 Developer Onboarding Guide
 
-> **Audience:** New developers joining the AutoSu Studio team.
+> **Audience:** New developers joining the AiSub Studio team.
 > **Goal:** Get productive in 1 week.
 > **Last updated:** 2026-08-05
 > **Production boundary:** AiSub uses `aisub.cutdee.com`, `/opt/aisub-studio`, and
@@ -26,7 +26,7 @@
 
 ## Welcome
 
-Welcome to AutoSu Studio! This guide will get you from zero to productive in 1 week.
+Welcome to AiSub Studio! This guide will get you from zero to productive in 1 week.
 
 ### What is AutoSu Studio?
 

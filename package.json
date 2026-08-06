@@ -2,8 +2,15 @@
   "name": "aisub-studio-evidence",
   "private": true,
   "version": "2.0.0",
+  "description": "Paired-evidence harness for AiSub Studio (run-paired-evidence.mjs). Production verification bundles live under docs/reports/. See docs/HARNESS.md.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "evidence": "node scripts/run-paired-evidence.mjs"
+    "evidence": "node scripts/run-paired-evidence.mjs",
+    "evidence:local": "node scripts/run-paired-evidence.mjs --base http://127.0.0.1:55502 --tag local",
+    "evidence:production": "node scripts/run-paired-evidence.mjs --base https://aisub.cutdee.com --tag production"
   },
   "devDependencies": {
     "playwright": "1.62.1"

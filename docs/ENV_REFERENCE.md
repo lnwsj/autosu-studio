@@ -1,6 +1,6 @@
 # 🔧 Environment Variables — Complete Reference
 
-> **Audience:** DevOps, SRE, anyone configuring AutoSu Studio in `.env` or systemd unit.
+> **Audience:** DevOps, SRE, anyone configuring AiSub Studio in `.env` or systemd unit.
 > **Last updated:** 2026-08-05
 > **Source of truth:** `app/config.py:33-199` (pydantic-settings `Settings`) + legacy `os.getenv` calls in `app/core/autosu_engine.py`.
 > **AiSub production overlay:** `aisub.cutdee.com` uses the fail-closed values in [`../env.prod.example`](../env.prod.example): loopback port `55502`, explicit host/CORS allowlists, and guest/gallery/webhooks/realtime disabled.
@@ -85,7 +85,7 @@ See [DATABASE.md](../../DATABASE.md) for schema details, [scripts/migrate_sqlite
 
 | Var | Type | Default | Effect |
 |---|---|---|---|
-| `APP_AUTH_SECRET` / `AUTH_SECRET` | str | `"autosu-studio-change-me-in-production"` | **JWT signing key (HS256)**. **Production requires ≥48 chars** (see guardrails) |
+| `APP_AUTH_SECRET` / `AUTH_SECRET` | str | `"aisub-studio-change-me-in-production"` | **JWT signing key (HS256)**. **Production requires ≥48 chars** (see guardrails) |
 | `APP_AUTH_ACCESS_TTL_SEC` / `AUTH_ACCESS_TTL_SEC` | int | `900` (15 min) | JWT access token lifetime |
 | `APP_AUTH_REFRESH_TTL_SEC` / `AUTH_REFRESH_TTL_SEC` | int | `2592000` (30 days) | Refresh token lifetime |
 | `APP_BCRYPT_ROUNDS` / `BCRYPT_ROUNDS` | int | `12` | Password hashing cost. `14` for prod if CPU allows |
@@ -228,8 +228,8 @@ If you set both `APP_*` and the matching `AUTOSU_*` to **different values**, the
 
 Known-weak secrets (rejected in production):
 - `""` (empty)
-- `"autosu-studio-change-me-in-production"`
-- `"autosu-studio-change-me-please-this-is-not-secure"`
+- `"aisub-studio-change-me-in-production"`
+- `"aisub-studio-change-me-please-this-is-not-secure"`
 - `"change-me"`
 
 The `.env.example` ships with a weak default for **local dev only**. Before deploying, generate a real secret:
@@ -238,4 +238,4 @@ The `.env.example` ships with a weak default for **local dev only**. Before depl
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Then set `APP_AUTH_SECRET=<that-value>` in your `.env` and `systemctl restart autosu-studio`.
+Then set `APP_AUTH_SECRET=<that-value>` in your `.env` and `systemctl restart aisub-studio`.
