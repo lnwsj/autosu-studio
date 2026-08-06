@@ -572,12 +572,17 @@ const NewJobPage = {
       toast(t('batch.no_done') || 'No completed jobs to download', 'warn');
       return;
     }
-    if (doneJobs.length > 50) {
-      toast(t('batch.too_many') || 'Max 50 jobs per download. Please download in batches.', 'warn');
-      // Take first 50
+    let url;
+    // Prefer batch download if we have a batch_id
+    if (NewJobPage._batchId) {
+      url = `/api/batches/${NewJobPage._batchId}/download`;
+    } else {
+      if (doneJobs.length > 50) {
+        toast(t('batch.too_many') || 'Max 50 jobs per download. Please download in batches.', 'warn');
+      }
+      const ids = doneJobs.slice(0, 50).map(x => x.job_id).join(',');
+      url = `/api/jobs/download/bulk?ids=${ids}`;
     }
-    const ids = doneJobs.slice(0, 50).map(x => x.job_id).join(',');
-    const url = `/api/jobs/download/bulk?ids=${ids}`;
     // Trigger download
     const a = document.createElement('a');
     a.href = url;
@@ -595,6 +600,22 @@ const NewJobPage = {
     item.pct = 0;
     NewJobPage.renderQueue();
     try {
+      // If this is a batch (3+ files), create batch first (only once)
+      if (!NewJobPage._batchId && NewJobPage.queue.length >= 3) {
+        try {
+          const settings = NewJobPage.collectSettings();
+          const batch = await api('POST', '/api/batches', {
+            name: `batch-${new Date().toISOString().slice(0, 16).replace('T', '-')}`,
+            settings,
+          });
+          NewJobPage._batchId = batch.batch_id;
+          item.batchId = batch.batch_id;
+          console.log('Created batch:', batch.batch_id);
+        } catch (e) {
+          console.warn('Failed to create batch (non-fatal):', e);
+        }
+      }
+
       // init
       const init = await api('POST', '/api/uploads/init', {
         filename: item.filename,
@@ -629,6 +650,7 @@ const NewJobPage = {
       const complete = await api('POST', `/api/uploads/${item.upload_id}/complete`, {
         filename: item.filename,
         settings,
+        batch_id: NewJobPage._batchId || '',
       });
       item.jobId = complete.job_id;
       item.status = 'done';
