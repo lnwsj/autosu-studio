@@ -1,0 +1,52 @@
+/* Job-detail playback for authenticated normalize outputs. */
+.job-output-panel {
+  overflow: hidden;
+}
+
+.job-output-status {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.job-output-player {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 220px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.job-output-video {
+  display: block;
+  width: 100%;
+  max-height: min(70vh, 720px);
+  background: #000;
+  object-fit: contain;
+}
+
+.job-output-video.hidden {
+  display: none;
+}
+
+.job-output-hint {
+  margin: 0.75rem 0 0;
+  text-align: center;
+}
+
+.job-output-hint.is-error,
+.job-output-status.is-error {
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .job-output-player {
+    min-height: 180px;
+  }
+
+  .job-output-video {
+    max-height: 58vh;
+  }
+}

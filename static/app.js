@@ -6,7 +6,6 @@
 // 1. CONFIG & STATE
 // ---------------------------------------------------------------------------
 const API = window.location.origin;
-const WS_URL = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host;
 const LS_KEY = 'autosu_auth_v1';
 const THEME_KEY = 'autosu_theme_v1';
 
@@ -17,10 +16,73 @@ const Store = {
   currentView: 'new',
   templates: [],
   defaults: null,
+  features: {
+    guest: false,
+    gallery: false,
+    webhooks: false,
+    realtime: false,
+    spellfix: false,
+    availableModels: [],
+    maxUploadBytes: 500 * 1024 * 1024,
+  },
   // Active upload tracking
   activeUpload: null,  // { upload_id, filename, size, file, xhr }
   selectedTemplate: 'yellow_pop',
+  lastRequestId: null,
+  lastResponseRequestId: null,
 };
+
+const Evidence = {
+  pending: new Map(),
+  next(path = '') {
+    const uuid = globalThis.crypto?.randomUUID?.()
+      || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const requestId = `ui-${uuid}`;
+    Store.lastRequestId = requestId;
+    Store.lastResponseRequestId = null;
+    Evidence.lastPath = String(path || '');
+    Evidence.lastAt = new Date().toISOString();
+    Evidence.pending.set(requestId, { path: Evidence.lastPath, at: Evidence.lastAt });
+    if (Evidence.pending.size > 64) {
+      Evidence.pending.delete(Evidence.pending.keys().next().value);
+    }
+    return requestId;
+  },
+  headers(path, headers = {}) {
+    const requestId = Evidence.next(path);
+    return { ...headers, 'X-Request-ID': requestId };
+  },
+  record(resp) {
+    const echoed = resp?.headers?.get?.('X-Request-ID') || null;
+    Store.lastResponseRequestId = echoed;
+    if (echoed) {
+      const meta = Evidence.pending.get(echoed);
+      Store.lastRequestId = echoed;
+      if (meta) {
+        Evidence.lastPath = meta.path;
+        Evidence.lastAt = meta.at;
+      }
+      Evidence.pending.delete(echoed);
+    }
+    return resp;
+  },
+  snapshot() {
+    return {
+      request_id: Store.lastRequestId,
+      response_request_id: Store.lastResponseRequestId,
+      request_id_match: Boolean(Store.lastRequestId)
+        && Store.lastRequestId === Store.lastResponseRequestId,
+      path: Evidence.lastPath || '',
+      at: Evidence.lastAt || '',
+    };
+  },
+};
+
+Object.defineProperty(window, 'AutoSuEvidence', {
+  value: Object.freeze({ getLastRequest: () => ({ ...Evidence.snapshot() }) }),
+  configurable: false,
+  writable: false,
+});
 
 // ---------------------------------------------------------------------------
 // 2. UTILITIES
@@ -52,7 +114,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------------------------------------------------------------------------
 async function api(method, path, body = null, options = {}) {
   const url = path.startsWith('http') ? path : `${API}${path}`;
-  const init = { method, headers: { ...(options.headers || {}) } };
+  const init = { method, headers: Evidence.headers(path, options.headers || {}) };
   if (Store.accessToken && !options.noAuth) {
     init.headers['Authorization'] = `Bearer ${Store.accessToken}`;
   }
@@ -64,7 +126,7 @@ async function api(method, path, body = null, options = {}) {
     payload = body;
   }
   init.body = payload;
-  let resp = await fetch(url, init);
+  let resp = Evidence.record(await fetch(url, init));
   // Auto-refresh on 401 (only once, only if we have a refresh token)
   if (resp.status === 401 && Store.refreshToken && !options._retried) {
     const refreshed = await tryRefresh();
@@ -97,19 +159,53 @@ class ApiError extends Error {
   }
 }
 
+async function loadPublicConfig() {
+  try {
+    const config = await api('GET', '/api/config', null, { noAuth: true });
+    Store.features = {
+      guest: config.guest_enabled === true,
+      gallery: config.gallery_enabled === true,
+      webhooks: config.webhooks_enabled === true,
+      realtime: config.realtime_enabled === true,
+      spellfix: config.spellfix_enabled === true
+        || config.capabilities?.ai_spellfix === true
+        || config.provider_capabilities?.ai_spellfix === true,
+      availableModels: Array.isArray(config.available_models)
+        ? config.available_models.map((value) => String(value))
+        : [],
+      maxUploadBytes: Number(config.max_upload_bytes) > 0
+        ? Number(config.max_upload_bytes)
+        : Store.features.maxUploadBytes,
+    };
+  } catch (error) {
+    console.warn('Public config unavailable; optional features remain disabled.', error);
+  }
+}
+
+async function apiFetch(path, options = {}, { noAuth = false } = {}) {
+  const url = path instanceof URL
+    ? path.toString()
+    : (String(path).startsWith('http') ? String(path) : `${API}${path}`);
+  const evidencePath = path instanceof URL ? path.pathname : String(path);
+  const headers = Evidence.headers(evidencePath, options.headers || {});
+  if (Store.accessToken && !noAuth && !headers.Authorization) {
+    headers.Authorization = `Bearer ${Store.accessToken}`;
+  }
+  return Evidence.record(await fetch(url, { ...options, headers }));
+}
+
 async function tryRefresh() {
   if (!Store.refreshToken) return false;
   try {
-    const resp = await fetch(`${API}/api/auth/refresh`, {
+    const resp = Evidence.record(await fetch(`${API}/api/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Evidence.headers('/api/auth/refresh', { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ refresh_token: Store.refreshToken }),
-    });
+    }));
     if (!resp.ok) return false;
     const data = await resp.json();
     Store.accessToken = data.access_token;
-    // Note: refresh endpoint currently only returns access_token; we keep the
-    // existing refresh_token unless server rotates (TODO).
+    Store.refreshToken = data.refresh_token || Store.refreshToken;
     Auth.persist();
     return true;
   } catch {
@@ -162,27 +258,18 @@ const Auth = {
     return data;
   },
   async logout() {
-    const wasGuest = Store.user?.role === 'guest' || (Store.user?.email || '').includes('@anonymous.local');
     try {
-      if (Store.refreshToken && !wasGuest) {
+      if (Store.refreshToken) {
         await api('POST', '/api/auth/logout', { refresh_token: Store.refreshToken }, { noAuth: true });
       }
     } catch {}
     Store.user = null;
     Store.accessToken = null;
     Store.refreshToken = null;
+    JobDetail.stopPolling();
+    JobDetail.releaseMedia();
+    JobDetail.currentJobId = null;
     localStorage.removeItem(LS_KEY);
-    if (wasGuest) {
-      // For guest, signing out = creating a fresh guest (no real "logout")
-      try {
-        const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
-        Auth.setSession(data);
-        await afterLogin();
-        return;
-      } catch (err) {
-        console.warn('re-guest failed:', err);
-      }
-    }
     showAuthScreen();
   },
   async refreshMe() {
@@ -220,7 +307,6 @@ const Theme = {
 // ---------------------------------------------------------------------------
 const Router = {
   routes: {
-    '#/gallery': 'view-gallery',
     '#/dashboard': 'view-dashboard',
     '#/new': 'view-new',
     '#/jobs': 'view-jobs',
@@ -237,6 +323,7 @@ const Router = {
       if (a) {
         e.preventDefault();
         location.hash = a.getAttribute('href');
+        closeMobileMenu();
       }
       const back = e.target.closest('[data-route]');
       if (back) {
@@ -246,7 +333,7 @@ const Router = {
     });
   },
   go() {
-    const hash = location.hash || '#/gallery';
+    const hash = location.hash || '#/dashboard';
     if (hash.startsWith('#/jobs/') && hash !== '#/jobs/' && hash.length > 7) {
       const jobId = hash.substring(7);
       showView('view-job-detail');
@@ -254,26 +341,39 @@ const Router = {
       Router.activateNav(null);
       return;
     }
-    const viewId = Router.routes[hash] || 'view-new';
+    JobDetail.stopPolling();
+    JobDetail.releaseMedia();
+    JobDetail.currentJobId = null;
+    if (!Router.routes[hash]) {
+      location.hash = '#/new';
+      return;
+    }
+    const viewId = Router.routes[hash];
     showView(viewId);
     Store.currentView = viewId;
     Router.activateNav(hash);
     // Lazy-load
     if (viewId === 'view-jobs') JobsList.refresh();
     if (viewId === 'view-settings') SettingsPage.refresh();
-    if (viewId === 'view-developer') { DeveloperPage.refresh(); WebhookPage.refresh(); }
+    if (viewId === 'view-developer') DeveloperPage.refresh();
     if (viewId === 'view-history') HistoryPage.refresh();
     if (viewId === 'view-normalize') NormalizePage.refresh();
     if (viewId === 'view-dashboard') DashboardPage.refresh();
-    if (viewId === 'view-gallery') GalleryPage.refresh();
     // Re-apply i18n on view change (in case dynamic content)
     applyTranslations();
   },
   activateNav(hash) {
     $$('.nav-link').forEach((a) => {
       const route = a.dataset.route;
-      a.classList.toggle('active', `#/${route}` === hash);
+      const active = `#/${route}` === hash
+        || (route === 'new' && hash === '#/normalize')
+        || (route === 'jobs' && (hash === '#/history' || hash?.startsWith('#/jobs/')))
+        || (route === 'settings' && hash === '#/developer');
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
+    closeMobileMenu();
   },
 };
 
@@ -281,6 +381,22 @@ function showView(id) {
   $$('.view').forEach((v) => v.classList.add('hidden'));
   const el = document.getElementById(id);
   if (el) el.classList.remove('hidden');
+}
+
+function closeMobileMenu() {
+  const nav = $('#app-nav');
+  const button = $('#btn-menu');
+  nav?.classList.remove('open');
+  button?.setAttribute('aria-expanded', 'false');
+}
+
+function toggleMobileMenu() {
+  const nav = $('#app-nav');
+  const button = $('#btn-menu');
+  if (!nav || !button) return;
+  const open = !nav.classList.contains('open');
+  nav.classList.toggle('open', open);
+  button.setAttribute('aria-expanded', String(open));
 }
 
 // ---------------------------------------------------------------------------
@@ -297,19 +413,8 @@ function showApp() {
   $('#app-shell').classList.remove('hidden');
   $('#app-loading').classList.add('hidden');
   $('#user-email').textContent = Store.user?.email || '';
-  // Show guest pill if user is anonymous
-  const pill = $('#guest-pill');
-  if (pill) {
-    const isGuest = (Store.user?.email || '').includes('@anonymous.local') || Store.user?.role === 'guest';
-    pill.classList.toggle('hidden', !isGuest);
-  }
-  // Hide Logout button for guest (they can just keep using the site)
   const logoutBtn = $('#btn-logout');
-  if (logoutBtn && Store.user?.role === 'guest') {
-    logoutBtn.textContent = '🚪 Sign up';
-  } else if (logoutBtn) {
-    logoutBtn.textContent = 'Logout';
-  }
+  if (logoutBtn) logoutBtn.textContent = t('auth.logout.label');
   Router.go();
 }
 
@@ -317,32 +422,29 @@ function setupAuthScreen() {
   let mode = 'login';
   const setMode = (m) => {
     mode = m;
-    $$('.auth-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === m));
+    $$('.auth-tab').forEach((t) => {
+      const selected = t.dataset.tab === m;
+      t.classList.toggle('active', selected);
+      t.setAttribute('aria-selected', String(selected));
+      t.tabIndex = selected ? 0 : -1;
+    });
     $('#auth-display-name-field').style.display = m === 'register' ? 'flex' : 'none';
     $('#auth-submit').textContent = m === 'register' ? 'Create Account' : 'Sign In';
     $('#auth-error').textContent = '';
     $('#auth-form').reset();
   };
-  $$('.auth-tab').forEach((t) => t.addEventListener('click', () => setMode(t.dataset.tab)));
-  // Guest button: instant anon access
-  const guestBtn = $('#auth-guest');
-  if (guestBtn) {
-    guestBtn.addEventListener('click', async () => {
-      guestBtn.disabled = true;
-      guestBtn.textContent = '⏳ Creating…';
-      $('#auth-error').textContent = '';
-      try {
-        const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
-        Auth.setSession(data);
-        toast('Welcome, guest! Your jobs are saved.', 'success');
-        await afterLogin();
-      } catch (err) {
-        $('#auth-error').textContent = err.message || 'Guest login failed';
-        guestBtn.disabled = false;
-        guestBtn.textContent = '🚀 Continue as Guest — no signup';
-      }
+  const authTabs = $$('.auth-tab');
+  authTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => setMode(tab.dataset.tab));
+    tab.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      const next = authTabs[(index + delta + authTabs.length) % authTabs.length];
+      setMode(next.dataset.tab);
+      next.focus();
     });
-  }
+  });
   $('#auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('#auth-email').value.trim();
@@ -381,6 +483,7 @@ async function afterLogin() {
     Store.templates = data.templates || [];
     Store.defaults = data.settings || {};
     Store.selectedTemplate = Store.defaults.subtitle_template_id || 'yellow_pop';
+    NewJobPage.applyDefaults(Store.defaults);
   } catch (err) {
     console.error('Failed to load autosu settings:', err);
   }
@@ -398,6 +501,12 @@ const NewJobPage = {
     const dz = $('#dropzone');
     const input = $('#file-input');
     dz.addEventListener('click', () => input.click());
+    dz.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        input.click();
+      }
+    });
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
     dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
     dz.addEventListener('drop', (e) => {
@@ -422,9 +531,46 @@ const NewJobPage = {
     // Submit
     $('#btn-submit-job').addEventListener('click', NewJobPage.submit);
   },
+  applyDefaults(defaults = {}) {
+    const assignValue = (id, value) => {
+      const el = $(`#${id}`);
+      if (el && value !== undefined && value !== null) el.value = String(value);
+    };
+    const installedModels = Store.features.availableModels;
+    let defaultModel = defaults.model_name || 'pathumma';
+    if (installedModels.length && !installedModels.includes(defaultModel)) {
+      defaultModel = installedModels.includes('small') ? 'small' : installedModels[0];
+    }
+    assignValue('opt-model', defaultModel);
+    assignValue('opt-language', defaults.language || 'th');
+    assignValue('opt-position', defaults.position || 'middle');
+    assignValue('opt-words', defaults.max_words_per_line ?? 4);
+    assignValue('opt-font-color', defaults.font_color || '#FFE84D');
+    const spellfix = $('#opt-spellfix');
+    if (spellfix) {
+      spellfix.disabled = !Store.features.spellfix;
+      spellfix.checked = Store.features.spellfix && defaults.ai_spellfix_before_burn === true;
+    }
+    const spellfixLabel = $('#spellfix-toggle');
+    if (spellfixLabel) spellfixLabel.classList.toggle('hidden', !Store.features.spellfix);
+    const model = $('#opt-model')?.value || 'pathumma';
+    $$('input[name="opt-model-radio"]').forEach((radio) => {
+      const unavailable = installedModels.length > 0 && !installedModels.includes(radio.value);
+      radio.disabled = unavailable;
+      radio.closest('.model-card')?.classList.toggle('model-unavailable', unavailable);
+      radio.closest('.model-card')?.setAttribute(
+        'title',
+        unavailable ? 'This model is not installed on this server.' : '',
+      );
+      radio.checked = radio.value === model;
+    });
+    $$('#opt-model option').forEach((option) => {
+      option.disabled = installedModels.length > 0 && !installedModels.includes(option.value);
+    });
+  },
   handleFile(file) {
-    if (file.size > 500 * 1024 * 1024) {
-      toast(`"${file.name}" is too large (max 500 MB)`, 'error');
+    if (file.size > Store.features.maxUploadBytes) {
+      toast(`"${file.name}" is too large (max ${fmt.bytes(Store.features.maxUploadBytes)})`, 'error');
       return;
     }
     // Avoid duplicates
@@ -441,14 +587,10 @@ const NewJobPage = {
     NewJobPage.refreshSubmit();
     NewJobPage.checkPreflight();
     NewJobPage.checkAiSuggest();
-    // Auto-start upload of just-added item if it's the first (UX: drop → uploads)
-    if (NewJobPage.queue.length === 1 && item.status === 'pending') {
-      NewJobPage.startUpload(0);
-    }
   },
   removeFromQueue(idx) {
     const item = NewJobPage.queue[idx];
-    if (item && item.status === 'uploading') {
+    if (item && (item.status === 'uploading' || item.status === 'creating')) {
       toast('Cannot remove a file that is uploading', 'error');
       return;
     }
@@ -464,10 +606,10 @@ const NewJobPage = {
       return;
     }
     list.innerHTML = NewJobPage.queue.map((q, i) => {
-      const statusBadge = q.status === 'pending' ? '<span class="badge badge-pending">Queued</span>'
+      const statusBadge = q.status === 'pending' ? '<span class="badge badge-pending">Ready</span>'
         : q.status === 'uploading' ? '<span class="badge badge-running">Uploading</span>'
-        : q.status === 'processing' ? '<span class="badge badge-running">Processing</span>'
-        : q.status === 'done' ? '<span class="badge badge-done">Done</span>'
+        : q.status === 'creating' ? '<span class="badge badge-running">Creating job</span>'
+        : q.status === 'done' ? '<span class="badge badge-done">Queued</span>'
         : q.status === 'error' ? '<span class="badge badge-error">Error</span>'
         : '<span class="badge">?</span>';
       return `
@@ -475,7 +617,7 @@ const NewJobPage = {
           <div class="upload-queue-name" title="${escapeHtml(q.filename)}">${escapeHtml(q.filename)} · ${fmt.bytes(q.size)}</div>
           <div class="upload-queue-bar"><div style="width:${q.pct}%;"></div></div>
           <div class="upload-queue-pct">${statusBadge} ${q.pct}%</div>
-          <button class="upload-queue-remove" data-i="${i}" title="Remove">×</button>
+          <button class="upload-queue-remove" data-i="${i}" type="button" title="Remove" aria-label="Remove ${escapeHtml(q.filename)}">×</button>
         </div>
       `;
     }).join('');
@@ -509,12 +651,10 @@ const NewJobPage = {
         const end = Math.min(start + item.chunk_size, file.size);
         const blob = file.slice(start, end);
         const buf = await blob.arrayBuffer();
-        const resp = await fetch(`${API}/api/uploads/${item.upload_id}/chunk?index=${i}`, {
+        const chunkPath = `/api/uploads/${item.upload_id}/chunk?index=${i}`;
+        const resp = await apiFetch(chunkPath, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${Store.accessToken}`,
-            'Content-Type': 'application/octet-stream',
-          },
+          headers: { 'Content-Type': 'application/octet-stream' },
           body: buf,
         });
         if (!resp.ok) throw new Error(`Chunk ${i} failed: ${resp.status}`);
@@ -524,23 +664,24 @@ const NewJobPage = {
       }
       // complete
       const settings = NewJobPage.collectSettings();
-      const complete = await api('POST', `/api/uploads/${item.upload_id}/complete`, {
-        filename: item.filename,
+      const complete = await api('POST', `/api/uploads/${item.upload_id}/complete`);
+      item.status = 'creating';
+      NewJobPage.renderQueue();
+      const created = await api('POST', '/api/jobs', {
+        upload_id: complete.upload_id || item.upload_id,
         settings,
       });
-      item.jobId = complete.job_id;
+      item.jobId = created.job?.id || created.job_id || created.id;
+      if (!item.jobId) throw new Error('Job API did not return a job id');
       item.status = 'done';
       NewJobPage.renderQueue();
-      // Navigate to first job detail
-      if (idx === 0 || !NewJobPage._navigated) {
-        NewJobPage._navigated = true;
-        location.hash = `#/jobs/${complete.job_id}`;
-      }
+      NewJobPage.refreshSubmit();
     } catch (err) {
       console.error('Upload failed:', err);
       item.status = 'error';
       item.error = err.message;
       NewJobPage.renderQueue();
+      NewJobPage.refreshSubmit();
       toast(`Upload failed: ${err.message}`, 'error');
     }
   },
@@ -552,14 +693,21 @@ const NewJobPage = {
       position: $('#opt-position').value,
       max_words_per_line: parseInt($('#opt-words').value, 10) || 4,
       font_color: $('#opt-font-color').value,
-      ai_spellfix_before_burn: $('#opt-spellfix').checked,
+      ai_spellfix_before_burn: Store.features.spellfix && $('#opt-spellfix').checked,
     };
   },
   refreshSubmit() {
-    const ok = NewJobPage.queue.length > 0 && NewJobPage.queue.some((q) => q.status === 'done');
-    $('#btn-submit-job').disabled = !ok;
-    // Trigger preflight check
-    if (ok) NewJobPage.checkPreflight();
+    const hasFiles = NewJobPage.queue.length > 0;
+    const busy = NewJobPage.queue.some((q) => q.status === 'uploading' || q.status === 'creating');
+    const hasPending = NewJobPage.queue.some((q) => q.status === 'pending');
+    const firstNext = $('.wizard-next[data-from="1"]');
+    if (firstNext) firstNext.disabled = !hasFiles;
+    const hint = $('#wizard-hint-1');
+    if (hint) hint.textContent = hasFiles
+      ? `${NewJobPage.queue.length} file${NewJobPage.queue.length === 1 ? '' : 's'} ready — settings can still be changed`
+      : 'Add a video to continue';
+    $('#btn-submit-job').disabled = !hasPending || busy || NewJobPage.preflight.hasError;
+    if (hasFiles) Wizard.unlockStep(2);
   },
   preflight: { last: null, hasError: false },
   aiSuggest: { last: null, loading: false, lastKey: '' },
@@ -579,7 +727,7 @@ const NewJobPage = {
     const grid = $('#ai-suggest-grid');
     const source = $('#ai-suggest-source');
     panel.classList.remove('hidden');
-    grid.innerHTML = '<div class="ai-suggest-loading">⏳ Asking AI for suggestions…</div>';
+    grid.innerHTML = '<div class="ai-suggest-loading">⏳ Generating style suggestions…</div>';
     source.textContent = '';
     NewJobPage.aiSuggest.loading = true;
     try {
@@ -625,10 +773,14 @@ const NewJobPage = {
         const tid = btn.dataset.id;
         Store.selectedTemplate = tid;
         // Update picker UI
-        $$('.template-card').forEach((c) => c.classList.toggle('selected', c.dataset.id === tid));
+        $$('.template-card').forEach((c) => {
+          const selected = c.dataset.id === tid;
+          c.classList.toggle('selected', selected);
+          c.querySelector('.template-select')?.setAttribute('aria-checked', String(selected));
+        });
         // Highlight this card briefly
         grid.querySelectorAll('.ai-suggest-card').forEach((c) => c.classList.remove('applied'));
-        card.classList.add('applied');
+        btn.closest('.ai-suggest-card')?.classList.add('applied');
         toast(`✨ Applied: ${tid}`, 'success');
         NewJobPage.refreshSubmit();
       });
@@ -694,15 +846,14 @@ const NewJobPage = {
         if (w.level === 'error') NewJobPage.preflight.hasError = true;
       }
     }
-    // Block submit if any error
+    // Re-evaluate all queue and preflight gates together.
     const submitBtn = $('#btn-submit-job');
     if (NewJobPage.preflight.hasError) {
-      submitBtn.disabled = true;
       submitBtn.title = 'Resolve errors above before starting';
     } else {
-      submitBtn.disabled = false;
       submitBtn.title = '';
     }
+    NewJobPage.refreshSubmit();
   },
   async submit() {
     // Upload all pending files in queue
@@ -718,7 +869,6 @@ const NewJobPage = {
       return;
     }
     $('#btn-submit-job').disabled = true;
-    NewJobPage._navigated = false;
     // Upload serially (server worker is single-threaded anyway)
     for (const { i } of pending) {
       await NewJobPage.startUpload(i);
@@ -739,18 +889,24 @@ const NewJobPage = {
       card.className = `template-card ${t.id === Store.selectedTemplate ? 'selected' : ''}`;
       card.dataset.id = t.id;
       card.innerHTML = `
-        <div class="template-sample sample-${t.sample_class}">Aa</div>
-        <div class="template-name">${escapeHtml(t.name)}</div>
-        <div class="template-id">${escapeHtml(t.id)}</div>
+        <button class="template-select" type="button" role="radio" aria-checked="${String(t.id === Store.selectedTemplate)}" aria-label="Select ${escapeHtml(t.name)}">
+          <span class="template-sample sample-${escapeHtml(t.sample_class)}">Aa</span>
+          <span class="template-name">${escapeHtml(t.name)}</span>
+          <span class="template-id">${escapeHtml(t.id)}</span>
+        </button>
         <button class="btn btn-ghost btn-tiny btn-preview-tpl" data-id="${escapeHtml(t.id)}" type="button" title="Watch 5-second preview" data-i18n-title="newjob.preview">▶ Preview</button>
       `;
       card.title = t.description;
-      card.addEventListener('click', (ev) => {
-        if (ev.target.closest('.btn-preview-tpl')) return; // preview button handles its own click
+      const selectTemplate = () => {
         Store.selectedTemplate = t.id;
-        $$('.template-card', grid).forEach((c) => c.classList.toggle('selected', c.dataset.id === t.id));
+        $$('.template-card', grid).forEach((c) => {
+          const selected = c.dataset.id === t.id;
+          c.classList.toggle('selected', selected);
+          c.querySelector('.template-select')?.setAttribute('aria-checked', String(selected));
+        });
         NewJobPage.refreshSubmit();
-      });
+      };
+      card.querySelector('.template-select')?.addEventListener('click', selectTemplate);
       // Preview button — open modal
       const previewBtn = card.querySelector('.btn-preview-tpl');
       if (previewBtn) {
@@ -761,6 +917,7 @@ const NewJobPage = {
       }
       grid.appendChild(card);
     }
+    applyTranslations(grid);
   },
 };
 
@@ -788,6 +945,9 @@ const JobsList = {
   rowEl(j) {
     const row = document.createElement('div');
     row.className = 'job-row';
+    row.tabIndex = 0;
+    row.setAttribute('role', 'link');
+    row.setAttribute('aria-label', `Open job ${j.input_filename || j.id}`);
     row.innerHTML = `
       <div class="job-row-info">
         <div class="job-row-filename">${escapeHtml(j.input_filename || j.id)}</div>
@@ -802,6 +962,12 @@ const JobsList = {
       </div>
     `;
     row.addEventListener('click', () => { location.hash = `#/jobs/${j.id}`; });
+    row.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        location.hash = `#/jobs/${j.id}`;
+      }
+    });
     return row;
   },
 };
@@ -811,77 +977,85 @@ const JobsList = {
 // ---------------------------------------------------------------------------
 const JobDetail = {
   currentJobId: null,
-  eventSource: null,
-  ws: null,
-  wsRetryCount: 0,
-  async open(jobId) {
-    JobDetail.currentJobId = jobId;
-    $('#jd-id').textContent = jobId.slice(0, 12);
-    JobDetail.refresh();
-    // Close any existing connection
-    if (JobDetail.eventSource) JobDetail.eventSource.close();
-    if (JobDetail.ws) { try { JobDetail.ws.close(); } catch {} JobDetail.ws = null; }
-    // Try WebSocket first (faster, lower overhead)
-    const wsUrl = `${WS_URL}/ws/jobs/${jobId}?token=${encodeURIComponent(Store.accessToken || '')}`;
-    try {
-      JobDetail.ws = new WebSocket(wsUrl);
-      JobDetail.ws.onopen = () => {
-        JobDetail.wsRetryCount = 0;
-        JobDetail.markConnection('live');
-      };
-      JobDetail.ws.onmessage = (e) => {
-        try { JobDetail.handleWsMessage(JSON.parse(e.data)); } catch {}
-      };
-      JobDetail.ws.onerror = () => {
-        // WS failed — fall back to SSE
-        JobDetail.markConnection('polling');
-      };
-      JobDetail.ws.onclose = (ev) => {
-        JobDetail.markConnection('idle');
-        // If the job is still running, retry WS (or fall back to SSE)
-        const jid = JobDetail.currentJobId;
-        if (!jid) return;
-        if (JobDetail._statusLive && JobDetail.wsRetryCount < 3 && ev && ev.code !== 1000) {
-          JobDetail.wsRetryCount += 1;
-          setTimeout(() => JobDetail.open(jid), 1500);
-        } else {
-          JobDetail.startSse(jid);
-        }
-      };
-    } catch (err) {
-      JobDetail.startSse(jobId);
+  pollTimer: null,
+  pollBusy: false,
+  compareUrls: [],
+  compareKey: '',
+  compareLoadVersion: 0,
+  outputUrl: '',
+  outputKey: '',
+  outputLoadVersion: 0,
+  resetVideo(video) {
+    if (!video) return;
+    try { video.pause(); } catch {}
+    video.removeAttribute('src');
+    try { video.load(); } catch {}
+  },
+  revokeUrls(urls) {
+    for (const url of urls || []) {
+      if (!url) continue;
+      try { URL.revokeObjectURL(url); } catch {}
     }
   },
-  handleWsMessage(d) {
-    if (!d || !d.type) return;
-    if (d.type === 'snapshot') {
-      // Initial state from server
-      JobDetail.applyStatus(d.job);
-    } else if (d.type === 'progress') {
-      $('#jd-bar').style.width = `${d.pct}%`;
-      $('#jd-msg').textContent = d.msg;
-      if (d.status) {
-        $('#jd-status').className = `badge badge-${d.status}`;
-        $('#jd-status').textContent = d.status;
-        JobDetail._statusLive = ['done', 'error', 'cancelled'].includes(d.status) ? false : true;
-      }
-    } else if (d.type === 'event') {
-      JobDetail.appendEvent(d);
-    } else if (d.type === 'done') {
-      JobDetail.markConnection('idle');
-      toast('Job complete!', 'success');
-      JobDetail.refresh();
-    } else if (d.type === 'error') {
-      JobDetail.markConnection('idle');
-      toast(`Job failed: ${d.message || ''}`, 'error');
-      JobDetail.refresh();
-    } else if (d.type === 'cancelled') {
-      JobDetail.markConnection('idle');
-      toast('Job cancelled', 'info');
-      JobDetail.refresh();
-    } else if (d.type === 'ping') {
-      // keep-alive — no-op
+  clearCompare() {
+    JobDetail.compareLoadVersion += 1;
+    const urls = JobDetail.compareUrls.slice();
+    JobDetail.resetVideo($('#jd-compare-before'));
+    JobDetail.resetVideo($('#jd-compare-after'));
+    JobDetail.compareUrls = [];
+    JobDetail.compareKey = '';
+    JobDetail.comparePlaying = false;
+    JobDetail.revokeUrls(urls);
+    const playBtn = $('#jd-compare-play');
+    if (playBtn) playBtn.textContent = '▶ Play Both';
+    const panel = $('#jd-compare-panel');
+    if (panel) panel.style.display = 'none';
+  },
+  clearOutput() {
+    JobDetail.outputLoadVersion += 1;
+    const url = JobDetail.outputUrl;
+    const video = $('#jd-output-video');
+    JobDetail.resetVideo(video);
+    if (video) video.classList.add('hidden');
+    JobDetail.outputUrl = '';
+    JobDetail.outputKey = '';
+    JobDetail.revokeUrls(url ? [url] : []);
+    const panel = $('#jd-output-panel');
+    if (panel) {
+      panel.classList.add('hidden');
+      panel.setAttribute('aria-busy', 'false');
     }
+    const status = $('#jd-output-status');
+    if (status) {
+      status.textContent = '';
+      status.classList.remove('is-error');
+    }
+    const hint = $('#jd-output-hint');
+    if (hint) {
+      hint.textContent = 'Loading normalized video…';
+      hint.classList.remove('is-error');
+    }
+  },
+  releaseMedia() {
+    JobDetail.clearCompare();
+    JobDetail.clearOutput();
+  },
+  setProgress(pct, message) {
+    const value = Math.max(0, Math.min(100, Number(pct) || 0));
+    const bar = $('#jd-bar');
+    const progress = $('#jd-progressbar');
+    const msg = $('#jd-msg');
+    if (bar) bar.style.width = `${value}%`;
+    if (progress) progress.setAttribute('aria-valuenow', String(value));
+    if (msg && message !== undefined) msg.textContent = message || '';
+  },
+  async open(jobId) {
+    JobDetail.stopPolling();
+    JobDetail.releaseMedia();
+    JobDetail.currentJobId = jobId;
+    $('#jd-id').textContent = jobId.slice(0, 12);
+    const initial = await JobDetail.refresh();
+    if (initial && JobDetail._statusLive) JobDetail.startPolling(jobId);
   },
   applyStatus(j) {
     if (!j) return;
@@ -892,8 +1066,7 @@ const JobDetail = {
     $('#jd-finished').textContent = fmt.date(j.finished_at);
     $('#jd-status').className = `badge badge-${j.status}`;
     $('#jd-status').textContent = j.status;
-    $('#jd-bar').style.width = `${j.progress_pct || 0}%`;
-    $('#jd-msg').textContent = j.progress_msg || (j.error ? `❌ ${j.error}` : '');
+    JobDetail.setProgress(j.progress_pct, j.progress_msg || (j.error ? `❌ ${j.error}` : ''));
     JobDetail._statusLive = ['pending', 'running'].includes(j.status);
     // Update button visibility too (real-time)
     if (typeof j.output_paths !== 'undefined') {
@@ -907,53 +1080,46 @@ const JobDetail = {
     if (!el) return;
     el.classList.remove('conn-live', 'conn-polling', 'conn-idle');
     el.classList.add(`conn-${state}`);
-    el.textContent = state === 'live' ? '🟢 Live' : state === 'polling' ? '🟡 Polling' : '⚫ Idle';
-    el.title = state === 'live' ? 'WebSocket connected — updates push instantly'
-      : state === 'polling' ? 'SSE polling active'
+    el.textContent = state === 'live' ? 'Live' : state === 'polling' ? 'Polling' : 'Idle';
+    el.title = state === 'live' ? 'Live updates active'
+      : state === 'polling' ? 'Authenticated status polling active'
       : 'No live updates';
   },
-  startSse(jobId) {
-    if (JobDetail.eventSource) JobDetail.eventSource.close();
-    JobDetail.eventSource = new EventSource(
-      `${API}/api/jobs/${jobId}/events/stream?token=${encodeURIComponent(Store.accessToken || '')}`
-    );
+  stopPolling() {
+    if (JobDetail.pollTimer) clearInterval(JobDetail.pollTimer);
+    JobDetail.pollTimer = null;
+    JobDetail.pollBusy = false;
+  },
+  startPolling(jobId) {
+    JobDetail.stopPolling();
     JobDetail.markConnection('polling');
-    JobDetail.eventSource.addEventListener('progress', (e) => {
+    const poll = async () => {
+      if (JobDetail.pollBusy || JobDetail.currentJobId !== jobId) return;
+      JobDetail.pollBusy = true;
       try {
-        const d = JSON.parse(e.data);
-        $('#jd-bar').style.width = `${d.pct}%`;
-        $('#jd-msg').textContent = d.msg;
-        $('#jd-status').className = `badge badge-${d.status}`;
-        $('#jd-status').textContent = d.status;
-      } catch {}
-    });
-    JobDetail.eventSource.addEventListener('event', (e) => {
-      try { JobDetail.appendEvent(JSON.parse(e.data)); } catch {}
-    });
-    JobDetail.eventSource.addEventListener('finished', (e) => {
-      try {
-        const d = JSON.parse(e.data);
-        JobDetail.refresh();
-        JobDetail.eventSource.close();
-        if (d.status === 'done') toast('Job complete!', 'success');
-        else if (d.status === 'error') toast(`Job failed: ${d.error}`, 'error');
-      } catch {}
-    });
+        const job = await api('GET', `/api/jobs/${jobId}`);
+        JobDetail.applyStatus(job);
+        if (!JobDetail._statusLive) {
+          JobDetail.stopPolling();
+          JobDetail.markConnection('idle');
+          if (job.status === 'done') toast('Job complete!', 'success');
+          else if (job.status === 'error') toast(`Job failed: ${job.error || ''}`, 'error');
+          await JobDetail.refresh();
+        }
+      } catch (error) {
+        console.warn('Job polling failed:', error);
+      } finally {
+        JobDetail.pollBusy = false;
+      }
+    };
+    JobDetail.pollTimer = setInterval(poll, 3000);
   },
   async refresh() {
     const id = JobDetail.currentJobId;
     if (!id) return;
     try {
       const j = await api('GET', `/api/jobs/${id}`);
-      $('#jd-filename').textContent = j.input_filename;
-      $('#jd-size').textContent = fmt.bytes(j.input_size);
-      $('#jd-created').textContent = fmt.date(j.created_at);
-      $('#jd-started').textContent = fmt.date(j.started_at);
-      $('#jd-finished').textContent = fmt.date(j.finished_at);
-      $('#jd-status').className = `badge badge-${j.status}`;
-      $('#jd-status').textContent = j.status;
-      $('#jd-bar').style.width = `${j.progress_pct}%`;
-      $('#jd-msg').textContent = j.progress_msg || (j.error ? `❌ ${j.error}` : '');
+      JobDetail.applyStatus(j);
       // Actions
       $('#jd-download').classList.toggle('hidden', j.status !== 'done' || !j.output_paths?.length);
       $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
@@ -963,15 +1129,23 @@ const JobDetail = {
       const isDone = j.status === 'done' && (j.mode === 'autosu_only' || j.mode === 'autosu');
       await JobDetail.loadCues(isDone);
       await JobDetail.loadTemplates(isDone);
-      // Compare before/after (only for done jobs with both input + output)
-      JobDetail.loadCompare(j);
+      // Compare before/after (only for done subtitle jobs). Await the private
+      // response bodies so their Blob URLs cannot be replaced mid-stream.
+      await JobDetail.loadCompare(j);
+      if (JobDetail.currentJobId !== id) return null;
       // Events
       const ev = await api('GET', `/api/jobs/${id}/events?limit=300`);
+      if (JobDetail.currentJobId !== id) return null;
       const box = $('#jd-events');
       box.innerHTML = '';
       for (const e of ev.events) JobDetail.appendEvent(e);
+      // Normalize jobs expose their finished MP4 through an authenticated
+      // endpoint, so load it as a Blob only after the lightweight detail data.
+      await JobDetail.loadOutput(j);
+      return j;
     } catch (err) {
       toast(`Failed to load job: ${err.message}`, 'error');
+      return null;
     }
   },
   async loadCues(show) {
@@ -1018,6 +1192,8 @@ const JobDetail = {
   editCue(i) {
     const c = JobDetail.cues[i];
     if (!c) return;
+    const list = $('#jd-cues-list');
+    if (!list) return;
     const cell = list.querySelector(`.cue-text[data-i="${i}"]`);
     if (!cell) return;
     cell.innerHTML = `<textarea data-i="${i}">${escapeHtml(c.text)}</textarea>`;
@@ -1032,18 +1208,7 @@ const JobDetail = {
   },
   async loadTemplates(show) {
     const row = $('#jd-reburn-row');
-    if (!show) { row.style.display = 'none'; return; }
-    row.style.display = '';
-    if ($('#jd-reburn-template').options.length) return;
-    try {
-      const r = await api('GET', '/api/autosu/templates');
-      const sel = $('#jd-reburn-template');
-      sel.innerHTML = (r.templates || []).map((t) =>
-        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
-      ).join('');
-    } catch (e) {
-      // ignore — re-burn won't work without templates
-    }
+    if (row) row.style.display = 'none';
   },
   async reburn() {
     const tpl = $('#jd-reburn-template').value;
@@ -1079,7 +1244,7 @@ const JobDetail = {
     const a = document.createElement('a');
     a.href = `${API}/api/jobs/${JobDetail.currentJobId}/export.srt`;
     try {
-      const r = await fetch(a.href, { headers: { Authorization: `Bearer ${Store.accessToken}` } });
+      const r = await apiFetch(a.href);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const blob = await r.blob();
       triggerDownload(blob, `${JobDetail.currentJobId.slice(0, 8)}.srt`);
@@ -1089,7 +1254,7 @@ const JobDetail = {
     const a = document.createElement('a');
     a.href = `${API}/api/jobs/${JobDetail.currentJobId}/export.vtt`;
     try {
-      const r = await fetch(a.href, { headers: { Authorization: `Bearer ${Store.accessToken}` } });
+      const r = await apiFetch(a.href);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const blob = await r.blob();
       triggerDownload(blob, `${JobDetail.currentJobId.slice(0, 8)}.vtt`);
@@ -1098,28 +1263,144 @@ const JobDetail = {
   compareLayout: 'side',
   comparePlaying: false,
   compareBinding: false,
+  async loadOutput(j) {
+    const panel = $('#jd-output-panel');
+    const video = $('#jd-output-video');
+    const status = $('#jd-output-status');
+    const hint = $('#jd-output-hint');
+    if (!panel || !video) return;
+
+    const isNormalizeDone = j.status === 'done'
+      && (j.mode === 'normalize_only' || j.mode === 'normalize');
+    const outputName = isNormalizeDone && Array.isArray(j.output_paths)
+      ? j.output_paths.find((path) => /\.mp4$/i.test(String(path)))?.split(/[\\/]/).pop()
+      : '';
+    if (!isNormalizeDone || !outputName) {
+      JobDetail.clearOutput();
+      return;
+    }
+
+    const outputKey = `${j.id}:${outputName}`;
+    if (JobDetail.outputKey === outputKey && JobDetail.outputUrl) {
+      panel.classList.remove('hidden');
+      return;
+    }
+
+    JobDetail.clearOutput();
+    const loadVersion = ++JobDetail.outputLoadVersion;
+    panel.classList.remove('hidden');
+    panel.setAttribute('aria-busy', 'true');
+    if (status) status.textContent = 'Loading…';
+    if (hint) hint.textContent = 'Loading the authenticated normalized MP4…';
+
+    try {
+      const response = await apiFetch(`/api/jobs/${j.id}/output/${encodeURIComponent(outputName)}`);
+      if (!response.ok) throw new Error(`Output video failed: HTTP ${response.status}`);
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('Output video is empty');
+      if (loadVersion !== JobDetail.outputLoadVersion || JobDetail.currentJobId !== j.id) return;
+
+      const nextUrl = URL.createObjectURL(blob);
+      if (loadVersion !== JobDetail.outputLoadVersion || JobDetail.currentJobId !== j.id) {
+        JobDetail.revokeUrls([nextUrl]);
+        return;
+      }
+
+      JobDetail.outputUrl = nextUrl;
+      JobDetail.outputKey = outputKey;
+      video.src = nextUrl;
+      video.classList.remove('hidden');
+      video.load();
+      panel.setAttribute('aria-busy', 'false');
+      if (status) status.textContent = `Ready · ${fmt.bytes(blob.size)}`;
+      if (hint) hint.textContent = 'Authenticated normalized output ready to play.';
+    } catch (error) {
+      if (loadVersion !== JobDetail.outputLoadVersion || JobDetail.currentJobId !== j.id) return;
+      JobDetail.clearOutput();
+      panel.classList.remove('hidden');
+      panel.setAttribute('aria-busy', 'false');
+      if (status) {
+        status.textContent = 'Unavailable';
+        status.classList.add('is-error');
+      }
+      if (hint) {
+        hint.textContent = 'Preview unavailable. Use Download to retrieve the output.';
+        hint.classList.add('is-error');
+      }
+      console.warn('Normalized output preview unavailable:', error);
+    }
+  },
   async loadCompare(j) {
     const panel = $('#jd-compare-panel');
     if (!panel) return;
-    // Need: job is done + has input_path + has at least one .mp4 output
+    // Need: job is done + has at least one .mp4 output.
     const isSubtitleDone = j.status === 'done'
       && (j.mode === 'autosu_only' || j.mode === 'autosu')
-      && Array.isArray(j.output_paths) && j.output_paths.length > 0
-      && j.input_path;
-    if (!isSubtitleDone) { panel.style.display = 'none'; return; }
+      && Array.isArray(j.output_paths) && j.output_paths.length > 0;
+    if (!isSubtitleDone) {
+      JobDetail.clearCompare();
+      return;
+    }
     // Find the first .mp4 in output_paths
     const outMp4 = j.output_paths.find((p) => /\.mp4$/i.test(p));
-    if (!outMp4) { panel.style.display = 'none'; return; }
+    if (!outMp4) {
+      JobDetail.clearCompare();
+      return;
+    }
     panel.style.display = '';
-    // Set src on both videos — fetch a temp download URL
+    // Load both private videos as authenticated object URLs.
     const before = document.getElementById('jd-compare-before');
     const after = document.getElementById('jd-compare-after');
     if (!before || !after) return;
-    const beforeUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent((j.input_path.split('/').pop()))}`;
-    const afterUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent(outMp4.split('/').pop())}`;
-    // Avoid reloading same video when user just clicks refresh
-    if (before.src !== beforeUrl) { before.src = beforeUrl; before.load(); }
-    if (after.src !== afterUrl) { after.src = afterUrl; after.load(); }
+    const outputName = outMp4.split(/[\\/]/).pop();
+    const compareKey = `${j.id}:${outputName}`;
+    if (JobDetail.compareKey !== compareKey) {
+      const loadVersion = ++JobDetail.compareLoadVersion;
+      try {
+        const [inputResp, outputResp] = await Promise.all([
+          apiFetch(`/api/jobs/${j.id}/input`),
+          apiFetch(`/api/jobs/${j.id}/output/${encodeURIComponent(outputName)}`),
+        ]);
+        if (!inputResp.ok) throw new Error(`Input video failed: HTTP ${inputResp.status}`);
+        if (!outputResp.ok) throw new Error(`Output video failed: HTTP ${outputResp.status}`);
+        const [inputBlob, outputBlob] = await Promise.all([
+          inputResp.blob(),
+          outputResp.blob(),
+        ]);
+        if (loadVersion !== JobDetail.compareLoadVersion || JobDetail.currentJobId !== j.id) return;
+
+        const nextUrls = [];
+        try {
+          nextUrls.push(URL.createObjectURL(inputBlob));
+          nextUrls.push(URL.createObjectURL(outputBlob));
+        } catch (error) {
+          JobDetail.revokeUrls(nextUrls);
+          throw error;
+        }
+        if (loadVersion !== JobDetail.compareLoadVersion || JobDetail.currentJobId !== j.id) {
+          JobDetail.revokeUrls(nextUrls);
+          return;
+        }
+
+        const previousUrls = JobDetail.compareUrls.slice();
+        try { before.pause(); } catch {}
+        try { after.pause(); } catch {}
+        before.removeAttribute('src');
+        after.removeAttribute('src');
+        JobDetail.compareUrls = nextUrls;
+        before.src = nextUrls[0];
+        after.src = nextUrls[1];
+        before.load();
+        after.load();
+        JobDetail.compareKey = compareKey;
+        JobDetail.revokeUrls(previousUrls);
+      } catch (error) {
+        if (loadVersion !== JobDetail.compareLoadVersion || JobDetail.currentJobId !== j.id) return;
+        JobDetail.clearCompare();
+        console.warn('Compare videos unavailable:', error);
+        return;
+      }
+    }
     // Layout switcher
     if (!JobDetail.compareBinding) {
       JobDetail.compareBinding = true;
@@ -1191,8 +1472,7 @@ const JobDetail = {
     try {
       await api('POST', `/api/jobs/${id}/cancel`);
       toast('Cancellation requested', 'info');
-      // Close WS, refresh
-      if (JobDetail.ws) { try { JobDetail.ws.close(); } catch {} JobDetail.ws = null; }
+      JobDetail.stopPolling();
       JobDetail.markConnection('idle');
       setTimeout(() => JobDetail.refresh(), 500);
     } catch (e) {
@@ -1206,7 +1486,9 @@ const JobDetail = {
     try {
       const r = await api('POST', `/api/jobs/${id}/rerun`);
       toast('Job re-queued', 'success');
-      location.hash = `#/jobs/${r.id}`;
+      const newId = r.job?.id || r.job_id || r.id;
+      if (!newId) throw new Error('Re-run API did not return a job id');
+      location.hash = `#/jobs/${newId}`;
     } catch (e) {
       toast('Re-run failed: ' + e.message, 'error');
     }
@@ -1221,11 +1503,11 @@ const JobDetail = {
     if (!id) return;
     // Use direct window navigation — browser will save file via Content-Disposition
     const a = document.createElement('a');
-    a.href = `${API}/api/jobs/${id}/download?_t=${Store.accessToken.slice(-8)}`;
+    a.href = `${API}/api/jobs/${id}/download`;
     // Browsers don't add Authorization header for downloads via <a>, so we
     // need to fetch and save as Blob.
     try {
-      const resp = await fetch(a.href, { headers: { Authorization: `Bearer ${Store.accessToken}` } });
+      const resp = await apiFetch(a.href);
       if (!resp.ok) throw new Error(`Download failed: ${resp.status}`);
       const blob = await resp.blob();
       const filename = parseFilename(resp) || `autosu-${id.slice(0, 8)}.mp4`;
@@ -1233,16 +1515,6 @@ const JobDetail = {
       toast('Download started', 'success');
     } catch (err) {
       toast(`Download failed: ${err.message}`, 'error');
-    }
-  },
-  async cancel() {
-    const id = JobDetail.currentJobId;
-    try {
-      await api('DELETE', `/api/jobs/${id}`);
-      toast('Job cancelled', 'info');
-      JobDetail.refresh();
-    } catch (err) {
-      toast(`Cancel failed: ${err.message}`, 'error');
     }
   },
   async deleteJob() {
@@ -1300,10 +1572,32 @@ const SettingsPage = {
       $('#runtime-engine').textContent = `v${rt.engine_version}`;
     } catch {}
   },
-  renderAutosu(s) {
+  renderAutosu(s = {}) {
     const wrap = $('#settings-autosu');
+    const saveButton = $('#btn-save-autosu');
+    const isAdmin = Store.user?.role === 'admin';
+    saveButton?.classList.toggle('hidden', !isAdmin);
+    if (saveButton) saveButton.disabled = !isAdmin;
+    if (!isAdmin) {
+      wrap.innerHTML = `
+        <p class="managed-note">These defaults are managed by an administrator and are read-only for your account.</p>
+        <dl class="managed-defaults">
+          <div><dt>Template</dt><dd>${escapeHtml(s.subtitle_template_id || 'default')}</dd></div>
+          <div><dt>Model</dt><dd>${escapeHtml(s.model_name || 'large')}</dd></div>
+          <div><dt>Language</dt><dd>${escapeHtml(s.language || 'th')}</dd></div>
+          <div><dt>Position</dt><dd>${escapeHtml(s.position || 'bottom')}</dd></div>
+          <div><dt>Font size</dt><dd>${Number(s.font_size ?? 42)}</dd></div>
+          <div><dt>Max words/line</dt><dd>${Number(s.max_words_per_line ?? 3)}</dd></div>
+          <div><dt>AI spellfix</dt><dd>${Store.features.spellfix && s.ai_spellfix_before_burn ? 'Enabled' : 'Disabled'}</dd></div>
+        </dl>
+      `;
+      return;
+    }
     wrap.innerHTML = `
       <div class="advanced-grid">
+        <label><span>Engine enabled</span>
+          <input id="set-enabled" type="checkbox" ${s.enabled !== false ? 'checked' : ''} />
+        </label>
         <label><span>Default template</span>
           <select id="set-template">${Store.templates.map((t) =>
             `<option value="${t.id}" ${t.id === s.subtitle_template_id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
@@ -1311,18 +1605,45 @@ const SettingsPage = {
         </label>
         <label><span>Default model</span>
           <select id="set-model">
-            ${['tiny', 'base', 'small', 'medium', 'large'].map((m) =>
+            ${['tiny', 'base', 'small', 'medium', 'pathumma', 'large'].map((m) =>
               `<option value="${m}" ${m === s.model_name ? 'selected' : ''}>${m}</option>`).join('')}
           </select>
         </label>
         <label><span>Default language</span>
-          <input id="set-language" type="text" value="${escapeHtml(s.language)}" maxlength="10" />
+          <input id="set-language" type="text" value="${escapeHtml(s.language || 'th')}" maxlength="10" />
+        </label>
+        <label><span>Subtitle position</span>
+          <select id="set-position">
+            ${['top', 'middle', 'bottom'].map((value) =>
+              `<option value="${value}" ${value === s.position ? 'selected' : ''}>${value}</option>`).join('')}
+          </select>
+        </label>
+        <label><span>Vertical position (%)</span>
+          <input id="set-position-percent" type="number" min="0" max="100" value="${Number(s.position_percent ?? 88)}" />
         </label>
         <label><span>Default font size</span>
-          <input id="set-font-size" type="number" min="20" max="500" value="${s.font_size}" />
+          <input id="set-font-size" type="number" min="8" max="320" value="${Number(s.font_size ?? 42)}" />
+        </label>
+        <label><span>Font color</span>
+          <input id="set-font-color" type="color" value="${escapeHtml(s.font_color || '#FFFFFF')}" />
+        </label>
+        <label><span>Border color</span>
+          <input id="set-border-color" type="color" value="${escapeHtml(s.border_color || '#000000')}" />
+        </label>
+        <label><span>Background color</span>
+          <input id="set-background-color" type="color" value="${escapeHtml(s.background_color || '#000000')}" />
+        </label>
+        <label><span>Background opacity (%)</span>
+          <input id="set-background-opacity" type="number" min="0" max="100" value="${Number(s.background_opacity ?? 20)}" />
+        </label>
+        <label><span>Max words per line</span>
+          <input id="set-max-words" type="number" min="1" max="40" value="${Number(s.max_words_per_line ?? 3)}" />
+        </label>
+        <label><span>Max syllables per line</span>
+          <input id="set-max-syllables" type="number" min="1" max="40" value="${Number(s.max_syllables_per_line ?? 1)}" />
         </label>
         <label><span>AI spellfix</span>
-          <input id="set-spellfix" type="checkbox" ${s.ai_spellfix_before_burn ? 'checked' : ''} />
+          <input id="set-spellfix" type="checkbox" ${Store.features.spellfix && s.ai_spellfix_before_burn ? 'checked' : ''} ${Store.features.spellfix ? '' : 'disabled'} />
         </label>
         <label><span>Speech check</span>
           <input id="set-speech-check" type="checkbox" ${s.speech_check_before_burn ? 'checked' : ''} />
@@ -1341,17 +1662,34 @@ const SettingsPage = {
     }
   },
   async saveAutosu() {
+    if (Store.user?.role !== 'admin') {
+      toast('Subtitle defaults are managed by an administrator.', 'info');
+      return;
+    }
     const payload = {
+      enabled: $('#set-enabled').checked,
       subtitle_template_id: $('#set-template').value,
       model_name: $('#set-model').value,
       language: $('#set-language').value.trim() || 'auto',
-      font_size: parseInt($('#set-font-size').value, 10) || 220,
-      ai_spellfix_before_burn: $('#set-spellfix').checked,
+      position: $('#set-position').value,
+      position_percent: parseInt($('#set-position-percent').value, 10),
+      font_size: parseInt($('#set-font-size').value, 10) || 42,
+      font_color: $('#set-font-color').value,
+      border_color: $('#set-border-color').value,
+      background_color: $('#set-background-color').value,
+      background_opacity: parseInt($('#set-background-opacity').value, 10),
+      max_words_per_line: parseInt($('#set-max-words').value, 10) || 3,
+      max_syllables_per_line: parseInt($('#set-max-syllables').value, 10) || 1,
+      ai_spellfix_before_burn: Store.features.spellfix && $('#set-spellfix').checked,
       speech_check_before_burn: $('#set-speech-check').checked,
     };
     try {
-      await api('PUT', '/api/autosu/settings', payload);
-      toast('AutoSu defaults saved', 'success');
+      const saved = await api('PUT', '/api/autosu/settings', payload);
+      Store.defaults = saved;
+      Store.selectedTemplate = saved.subtitle_template_id || Store.selectedTemplate;
+      NewJobPage.applyDefaults(saved);
+      NewJobPage.renderTemplates();
+      toast('Subtitle defaults saved', 'success');
     } catch (err) {
       toast(`Save failed: ${err.message}`, 'error');
     }
@@ -1487,7 +1825,7 @@ const HistoryPage = {
       }[j.status] || 'badge-faint';
       const file = j.input_filename || j.id.slice(0, 8);
       html += `
-        <div class="hist-row" data-id="${j.id}">
+        <div class="hist-row" data-id="${j.id}" role="group" tabindex="0" aria-label="Job ${escapeHtml(file)}. Press Enter to open.">
           <div><input type="checkbox" class="hist-check" data-id="${j.id}" ${HistoryPage.selected.has(j.id) ? 'checked' : ''} /></div>
           <div class="hist-when">${escapeHtml(when)}</div>
           <div><span class="badge ${statusClass} hist-badge">${escapeHtml(j.status)}</span></div>
@@ -1526,6 +1864,13 @@ const HistoryPage = {
     });
     table.querySelectorAll('.hist-row:not(.hist-head):not(.hist-empty)').forEach((r) => {
       r.addEventListener('click', () => { location.hash = `#/jobs/${r.dataset.id}`; });
+      r.addEventListener('keydown', (event) => {
+        if (event.target !== r) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          location.hash = `#/jobs/${r.dataset.id}`;
+        }
+      });
     });
   },
 
@@ -1577,10 +1922,9 @@ const HistoryPage = {
   exportCsv() {
     const qs = HistoryPage.buildQuery().replace(/limit=\d+&offset=\d+/, 'limit=10000&offset=0');
     const url = `${API}/api/jobs/export.csv?${qs}`;
-    const tok = Store.accessToken;
     // Use fetch + blob to send the Authorization header (browser downloads otherwise
     // hit CORS / cookie issues for cross-origin static HTML).
-    fetch(url, { headers: { Authorization: `Bearer ${tok}` } })
+    apiFetch(url)
       .then((r) => r.blob())
       .then((blob) => {
         const a = document.createElement('a');
@@ -1625,88 +1969,6 @@ const HistoryPage = {
     $('#hist-date-from').value = '';
     $('#hist-date-to').value = '';
     HistoryPage.applyFilters();
-  },
-};
-
-// ---------------------------------------------------------------------------
-// 12.3. GALLERY PAGE (public, no auth)
-// ---------------------------------------------------------------------------
-const GalleryPage = {
-  page: 0,
-  limit: 12,
-  loading: false,
-  async refresh() {
-    const grid = $('#gallery-grid');
-    if (!grid) return;
-    if (GalleryPage.loading) return;
-    GalleryPage.loading = true;
-    try {
-      const r = await api('GET', `/api/gallery/recent?limit=${GalleryPage.limit}&offset=${GalleryPage.page * GalleryPage.limit}`, null, { noAuth: true });
-      if (GalleryPage.page === 0) grid.innerHTML = '';
-      if (!r.jobs || r.jobs.length === 0) {
-        if (GalleryPage.page === 0) {
-          grid.innerHTML = `<p class="form-hint" style="text-align:center; padding:1rem; grid-column: 1 / -1;" data-i18n="gallery.empty">${escapeHtml(t('gallery.empty'))}</p>`;
-        }
-        return;
-      }
-      const html = r.jobs.map((j) => {
-        const isVideo = (j.filename || '').match(/\.(mp4|mov|webm|mkv)$/i);
-        const downloadUrl = `${API}/api/gallery/jobs/${j.id}/download/${encodeURIComponent(j.filename.split('.')[0] + '.autosu.mp4')}`;
-        return `
-          <div class="gallery-card">
-            <div class="gallery-card-thumb" data-job-id="${j.id}">
-              ${isVideo ? `<video src="${downloadUrl}" muted preload="metadata" playsinline></video>` : ''}
-              <div class="play-overlay">▶</div>
-            </div>
-            <div class="gallery-card-info">
-              <div class="gallery-card-title" title="${escapeHtml(j.filename)}">${escapeHtml(j.filename)}</div>
-              <div class="gallery-card-meta">
-                <span class="gallery-card-template">${escapeHtml(j.template_id)}</span>
-                <span>${fmt.bytes(j.output_bytes)}</span>
-              </div>
-              <div class="gallery-card-meta">
-                <span>${escapeHtml(t('gallery.by'))} ${escapeHtml(j.display_name)}</span>
-                <span>${(j.finished_at || '').slice(0, 10)}</span>
-              </div>
-              <div class="gallery-actions">
-                <button class="btn btn-ghost gallery-download" data-url="${downloadUrl}" data-filename="${escapeHtml(j.filename.split('.')[0] + '.autosu.mp4')}">${escapeHtml(t('gallery.download'))}</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      grid.insertAdjacentHTML('beforeend', html);
-      // Wire up
-      grid.querySelectorAll('.gallery-download').forEach((b) => {
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          GalleryPage.downloadFile(b.dataset.url, b.dataset.filename);
-        });
-      });
-      grid.querySelectorAll('.gallery-card').forEach((card) => {
-        const v = card.querySelector('video');
-        card.addEventListener('mouseenter', () => v && v.play().catch(() => {}));
-        card.addEventListener('mouseleave', () => v && v.pause());
-      });
-    } catch (e) {
-      console.warn('gallery load failed:', e);
-    } finally {
-      GalleryPage.loading = false;
-    }
-  },
-  async downloadFile(url, filename) {
-    try {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const blob = await r.blob();
-      triggerDownload(blob, filename);
-    } catch (e) {
-      toast('Download failed: ' + e.message, 'error');
-    }
-  },
-  async loadMore() {
-    GalleryPage.page += 1;
-    await GalleryPage.refresh();
   },
 };
 
@@ -1767,7 +2029,7 @@ const DashboardPage = {
         list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">No jobs yet. <a href="#/new">Create your first one →</a></p>';
       } else {
         list.innerHTML = r.jobs.map((j) => `
-          <div class="dash-recent-row" data-id="${escapeHtml(j.id)}">
+          <div class="dash-recent-row" data-id="${escapeHtml(j.id)}" role="link" tabindex="0" aria-label="Open job ${escapeHtml(j.filename || j.id)}">
             <div class="dash-recent-time">${escapeHtml((j.created_at || '').slice(0, 16).replace('T', ' '))}</div>
             <div class="dash-recent-file" title="${escapeHtml(j.filename)}">${escapeHtml(j.filename || j.id.slice(0, 8))}</div>
             <div class="dash-recent-status">
@@ -1778,6 +2040,12 @@ const DashboardPage = {
         list.querySelectorAll('.dash-recent-row').forEach((row) => {
           row.addEventListener('click', () => {
             location.hash = `#/jobs/${row.dataset.id}`;
+          });
+          row.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              location.hash = `#/jobs/${row.dataset.id}`;
+            }
           });
         });
       }
@@ -1818,12 +2086,19 @@ const DashboardPage = {
 // 12.6. NORMALIZE PAGE (preprocess video before subtitle)
 // ---------------------------------------------------------------------------
 const NormalizePage = {
-  inputPath: null,
+  uploadId: null,
   filename: null,
   size: 0,
   probe: null,
+  previewUrl: null,
 
   refresh() {
+    const saveBtn = $('#norm-save-defaults');
+    if (saveBtn) {
+      const canManageDefaults = Store.user?.role === 'admin';
+      saveBtn.classList.toggle('hidden', !canManageDefaults);
+      saveBtn.disabled = !canManageDefaults;
+    }
     NormalizePage.loadDefaults();
     NormalizePage.wireEvents();
   },
@@ -1837,9 +2112,11 @@ const NormalizePage = {
       $('#norm-aspect').value = s.target_aspect || '';
       $('#norm-codec').value = s.video_codec || 'libx264';
       $('#norm-crf').value = s.video_crf || 18;
+      $('#norm-preset').value = s.video_preset || 'fast';
       $('#norm-lufs').value = s.audio_lufs == null ? '' : String(s.audio_lufs);
       $('#norm-sample-rate').value = s.audio_sample_rate || '';
       $('#norm-channels').value = s.audio_channels || '';
+      $('#norm-audio-bitrate').value = s.audio_bitrate || '192k';
       $('#norm-auto-color').checked = !!s.auto_color;
       $('#norm-brightness').value = s.brightness ?? 0;
       $('#norm-contrast').value = s.contrast ?? 1;
@@ -1857,6 +2134,12 @@ const NormalizePage = {
     const fi = $('#norm-file-input');
     if (dz && !dz.dataset.normWired) {
       dz.addEventListener('click', () => fi.click());
+      dz.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fi.click();
+        }
+      });
       dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
       dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
       dz.addEventListener('drop', (e) => {
@@ -1894,11 +2177,11 @@ const NormalizePage = {
       target_aspect: $('#norm-aspect').value || null,
       video_codec: $('#norm-codec').value || 'libx264',
       video_crf: Number($('#norm-crf').value || 18),
-      video_preset: 'fast',
+      video_preset: $('#norm-preset').value || 'fast',
       audio_lufs: $('#norm-lufs').value ? Number($('#norm-lufs').value) : null,
       audio_sample_rate: $('#norm-sample-rate').value ? Number($('#norm-sample-rate').value) : null,
       audio_channels: $('#norm-channels').value ? Number($('#norm-channels').value) : null,
-      audio_bitrate: '192k',
+      audio_bitrate: $('#norm-audio-bitrate').value || '192k',
       auto_color: $('#norm-auto-color').checked,
       brightness: Number($('#norm-brightness').value || 0),
       contrast: Number($('#norm-contrast').value || 1),
@@ -1909,37 +2192,61 @@ const NormalizePage = {
   },
 
   async handleFile(file) {
+    if (!file || file.size <= 0) {
+      toast('Choose a non-empty video file', 'error');
+      return;
+    }
+    if (file.size > Store.features.maxUploadBytes) {
+      toast(`Video is too large (max ${fmt.bytes(Store.features.maxUploadBytes)})`, 'error');
+      return;
+    }
+    NormalizePage.uploadId = null;
+    $('#norm-preview').disabled = true;
+    $('#norm-run').disabled = true;
+    if (NormalizePage.previewUrl) {
+      URL.revokeObjectURL(NormalizePage.previewUrl);
+      NormalizePage.previewUrl = null;
+    }
     NormalizePage.filename = file.name;
     NormalizePage.size = file.size;
     $('#norm-upload-progress').classList.remove('hidden');
     $('#norm-upload-filename').textContent = file.name;
     $('#norm-upload-pct').textContent = '0%';
     $('#norm-upload-bar').style.width = '0%';
+    $('#norm-upload-bar').parentElement?.setAttribute('aria-valuenow', '0');
     $('#norm-probe').classList.add('hidden');
     $('#norm-result').classList.add('hidden');
     try {
       // Init upload
       const init = await api('POST', '/api/uploads/init', { filename: file.name, size: file.size });
       NormalizePage.uploadId = init.upload_id;
-      // Upload chunk
+      // Upload all chunks using the server-provided chunk size.
       const bar = $('#norm-upload-bar');
       const pctEl = $('#norm-upload-pct');
-      // Fake progress (single chunk)
-      bar.style.width = '40%'; pctEl.textContent = '40%';
-      const resp = await fetch(`${API}/api/uploads/${init.upload_id}/chunk?index=0`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${Store.accessToken}`, 'Content-Type': 'application/octet-stream' },
-        body: file,
-      });
-      if (!resp.ok) throw new Error(`upload failed: ${resp.status}`);
-      bar.style.width = '90%'; pctEl.textContent = '90%';
-      // Complete (without creating a subtitle job — for normalize-only we use the
-      // uploaded file directly via the input_path the server returns)
-      const comp = await api('POST', `/api/uploads/${init.upload_id}/complete`, { filename: file.name });
-      NormalizePage.inputPath = comp.input_path;
+      const chunkSize = Number(init.chunk_size) || file.size;
+      const total = Math.ceil(file.size / chunkSize);
+      for (let index = 0; index < total; index += 1) {
+        const start = index * chunkSize;
+        const end = Math.min(start + chunkSize, file.size);
+        const chunkPath = `/api/uploads/${init.upload_id}/chunk?index=${index}`;
+        const resp = await apiFetch(chunkPath, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: file.slice(start, end),
+        });
+        if (!resp.ok) throw new Error(`upload chunk ${index + 1}/${total} failed: ${resp.status}`);
+        const pct = Math.round((end / file.size) * 90);
+        bar.style.width = `${pct}%`;
+        pctEl.textContent = `${pct}%`;
+        bar.parentElement?.setAttribute('aria-valuenow', String(pct));
+      }
+      // Complete without implicitly creating a subtitle job.
+      const comp = await api('POST', `/api/uploads/${init.upload_id}/complete`);
+      NormalizePage.uploadId = comp.upload_id || init.upload_id;
       bar.style.width = '100%'; pctEl.textContent = '100%';
+      bar.parentElement?.setAttribute('aria-valuenow', '100');
       // Probe
-      const probe = await api('POST', '/api/normalize/probe', { input_path: comp.input_path });
+      const probe = await api('POST', '/api/normalize/probe', { upload_id: NormalizePage.uploadId });
       NormalizePage.probe = probe;
       $('#norm-probe').classList.remove('hidden');
       $('#norm-probe-info').innerHTML = `
@@ -1959,29 +2266,63 @@ const NormalizePage = {
   },
 
   async preview() {
-    if (!NormalizePage.inputPath) return;
+    if (!NormalizePage.uploadId) return;
     $('#norm-result').classList.remove('hidden');
     $('#norm-result').innerHTML = 'Rendering 5s preview… (ffmpeg 2-pass)';
+    const previewBtn = $('#norm-preview');
+    previewBtn.disabled = true;
     try {
-      const r = await api('POST', '/api/normalize/preview', {
-        input_path: NormalizePage.inputPath,
-        settings: NormalizePage.buildSettings(),
+      const response = await apiFetch('/api/normalize/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          upload_id: NormalizePage.uploadId,
+          settings: NormalizePage.buildSettings(),
+        }),
       });
+      if (!response.ok) {
+        let detail = `HTTP ${response.status}`;
+        try {
+          const errorData = await response.json();
+          detail = errorData.detail || errorData.message || detail;
+        } catch {}
+        throw new Error(detail);
+      }
+      const contentType = response.headers.get('content-type') || '';
+      let blob;
+      let meta = {};
+      if (contentType.includes('application/json')) {
+        meta = await response.json();
+        const previewPath = meta.preview_url || meta.url;
+        if (!previewPath || String(previewPath).startsWith('file:')) {
+          throw new Error('Preview API did not return a safe fetch URL');
+        }
+        const previewResponse = await apiFetch(previewPath);
+        if (!previewResponse.ok) throw new Error(`Preview download failed: HTTP ${previewResponse.status}`);
+        blob = await previewResponse.blob();
+      } else {
+        blob = await response.blob();
+      }
+      if (NormalizePage.previewUrl) URL.revokeObjectURL(NormalizePage.previewUrl);
+      NormalizePage.previewUrl = URL.createObjectURL(blob);
+      const size = meta.size_bytes || blob.size;
+      const duration = Number(meta.duration_sec || 5);
       $('#norm-result').innerHTML = `
-        <div class="form-hint">Preview ready: ${escapeHtml(r.preview_path)} (${fmt.bytes(r.size_bytes)}, ${r.duration_sec.toFixed(1)}s)</div>
-        <video controls style="max-width:100%; margin-top:0.5rem; border-radius:var(--radius);" src="file://${r.preview_path}"></video>
+        <div class="form-hint">Preview ready (${fmt.bytes(size)}, ${duration.toFixed(1)}s)</div>
+        <video controls playsinline style="max-width:100%; margin-top:0.5rem; border-radius:var(--radius);" src="${NormalizePage.previewUrl}"></video>
       `;
     } catch (e) {
       $('#norm-result').innerHTML = `<div class="form-hint" style="color:var(--danger);">Preview failed: ${escapeHtml(e.message)}</div>`;
+    } finally {
+      previewBtn.disabled = !NormalizePage.uploadId;
     }
   },
 
   async run() {
-    if (!NormalizePage.inputPath) return;
+    if (!NormalizePage.uploadId) return;
     try {
       const r = await api('POST', '/api/normalize/run', {
-        input_path: NormalizePage.inputPath,
-        filename: NormalizePage.filename,
+        upload_id: NormalizePage.uploadId,
         settings: NormalizePage.buildSettings(),
       });
       toast(`Normalize job queued: ${r.job_id.slice(0, 8)}`, 'success');
@@ -1992,162 +2333,15 @@ const NormalizePage = {
   },
 
   async saveDefaults() {
+    if (Store.user?.role !== 'admin') {
+      toast('Normalize defaults are managed by an administrator.', 'info');
+      return;
+    }
     try {
       await api('POST', '/api/normalize/defaults', { settings: NormalizePage.buildSettings() });
       toast('Defaults saved', 'success');
     } catch (e) {
       toast('Save failed: ' + e.message, 'error');
-    }
-  },
-};
-
-// ---------------------------------------------------------------------------
-// 13a. WEBHOOK MANAGEMENT UI (Sprint 5)
-// ---------------------------------------------------------------------------
-const WEBHOOK_EVENTS = [
-  { id: 'job.created',   label: '📥 Job created' },
-  { id: 'job.started',   label: '▶️ Job started' },
-  { id: 'job.done',      label: '✅ Job done' },
-  { id: 'job.error',     label: '❌ Job error' },
-  { id: 'job.cancelled', label: '🚫 Job cancelled' },
-];
-
-const WebhookPage = {
-  list: [],
-  async refresh() {
-    try {
-      const r = await api('GET', '/api/me/webhooks');
-      WebhookPage.list = r || [];
-      WebhookPage.render();
-    } catch (e) {
-      toast('Failed to load webhooks: ' + e.message, 'error');
-    }
-  },
-  render() {
-    const list = $('#webhook-list');
-    if (!list) return;
-    if (!WebhookPage.list.length) {
-      list.innerHTML = `<p class="form-hint" style="text-align:center; padding:1rem;">${escapeHtml(t('developer.webhook.empty'))}</p>`;
-      return;
-    }
-    list.innerHTML = WebhookPage.list.map((w) => `
-      <div class="token-row" style="display:block;">
-        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-          <span class="badge ${w.active ? 'badge-done' : 'badge-error'}">${w.active ? escapeHtml(t('developer.webhook.active')) : escapeHtml(t('developer.webhook.inactive'))}</span>
-          <code style="flex:1; min-width:200px; word-break:break-all;">${escapeHtml(w.url)}</code>
-          <label class="switch" style="font-size:12px;">
-            <input type="checkbox" data-action="wh-toggle" data-id="${w.id}" ${w.active ? 'checked' : ''}/>
-          </label>
-        </div>
-        <div style="display:flex; gap:0.4rem; margin-top:0.5rem; flex-wrap:wrap;">
-          <span class="badge">events: ${Array.isArray(w.events) ? (w.events[0] === '*' ? '*' : w.events.join(', ')) : '*'}</span>
-          ${w.last_triggered_at ? `<span class="badge">${escapeHtml(t('developer.webhook.last'))}: ${fmt.date(w.last_triggered_at)} (${w.last_status || '—'})</span>` : ''}
-          ${w.description ? `<span class="badge">${escapeHtml(w.description)}</span>` : ''}
-        </div>
-        <div style="display:flex; gap:0.4rem; margin-top:0.5rem;">
-          <button class="btn btn-ghost btn-sm" data-action="wh-test" data-id="${w.id}">📤 ${escapeHtml(t('developer.webhook.test'))}</button>
-          <button class="btn btn-ghost btn-sm" data-action="wh-deliveries" data-id="${w.id}">📜 ${escapeHtml(t('developer.webhook.deliveries'))}</button>
-          <button class="btn btn-ghost btn-sm" data-action="wh-delete" data-id="${w.id}" style="color:var(--err);">🗑️</button>
-        </div>
-      </div>
-    `).join('');
-  },
-  async create() {
-    const url = prompt(`${t('developer.webhook.url')}:`);
-    if (!url) return;
-    const description = prompt(`${t('developer.webhook.desc.label')} (optional):`) || '';
-    try {
-      const r = await api('POST', '/api/me/webhooks', {
-        url: url.trim(),
-        events: '*',
-        description: description.trim(),
-      });
-      WebhookPage.list.unshift(r);
-      WebhookPage.render();
-      toast(t('developer.webhook.created'), 'success');
-      // Show the secret in a copy-able block
-      const div = document.createElement('div');
-      div.className = 'token-revealed';
-      div.innerHTML = `
-        <div class="token-revealed-label">🔑 Signing secret (save now — shown only once):</div>
-        <div class="token-revealed-value">${escapeHtml(r.secret)}</div>
-      `;
-      div.style.cssText = 'margin:1rem 0; padding:1rem; background:var(--bg-elev); border:1px solid var(--accent); border-radius:6px;';
-      div.querySelector('.token-revealed-value').style.cssText = 'font-family:monospace; word-break:break-all; user-select:all; cursor:pointer;';
-      const list = $('#webhook-list');
-      list.parentElement.insertBefore(div, list);
-      div.querySelector('.token-revealed-value').addEventListener('click', () => {
-        navigator.clipboard.writeText(r.secret);
-        toast('Secret copied!', 'success');
-      });
-      div.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } catch (e) {
-      toast('Create failed: ' + e.message, 'error');
-    }
-  },
-  async remove(id) {
-    if (!confirm('Delete this webhook? This cannot be undone.')) return;
-    try {
-      await api('DELETE', `/api/me/webhooks/${id}`);
-      WebhookPage.list = WebhookPage.list.filter(w => String(w.id) !== String(id));
-      WebhookPage.render();
-      toast('Deleted', 'success');
-    } catch (e) {
-      toast('Delete failed: ' + e.message, 'error');
-    }
-  },
-  async test(id) {
-    try {
-      await api('POST', `/api/me/webhooks/${id}/test`);
-      toast('Test delivery scheduled — check delivery history in a few seconds', 'info');
-    } catch (e) {
-      toast('Test failed: ' + e.message, 'error');
-    }
-  },
-  async toggle(id, active) {
-    try {
-      await api('PATCH', `/api/me/webhooks/${id}`, { active });
-      const w = WebhookPage.list.find(x => String(x.id) === String(id));
-      if (w) w.active = active;
-      toast(`Webhook ${active ? 'enabled' : 'disabled'}`, 'success');
-    } catch (e) {
-      toast('Toggle failed: ' + e.message, 'error');
-      WebhookPage.refresh();
-    }
-  },
-  async showDeliveries(id) {
-    const panel = $('#webhook-deliveries-panel');
-    const title = $('#webhook-deliveries-title');
-    const list = $('#webhook-deliveries-list');
-    const wh = WebhookPage.list.find(w => String(w.id) === String(id));
-    title.textContent = `📜 Deliveries — ${wh ? wh.url : '#' + id}`;
-    panel.style.display = '';
-    list.innerHTML = `<p class="form-hint">Loading…</p>`;
-    try {
-      const r = await api('GET', `/api/me/webhooks/${id}/deliveries?limit=50`);
-      if (!r || !r.length) {
-        list.innerHTML = `<p class="form-hint" style="text-align:center; padding:1rem;">No deliveries yet — try the "Test" button.</p>`;
-        return;
-      }
-      list.innerHTML = r.map((d) => {
-        const ok = d.status_code >= 200 && d.status_code < 300;
-        const perm = d.status_code >= 400 && d.status_code < 500 && d.status_code !== 408 && d.status_code !== 429;
-        const tone = ok ? 'badge-done' : (perm ? 'badge-error' : 'badge-warn');
-        return `
-          <div class="token-row" style="display:block;">
-            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-              <span class="badge ${tone}">HTTP ${d.status_code || '—'}</span>
-              <span class="badge">${escapeHtml(d.event_type)}</span>
-              <span class="badge">attempt ${d.attempt}/3</span>
-              <span style="font-size:12px; opacity:0.7;">${fmt.date(d.created_at)}</span>
-            </div>
-            ${d.error ? `<div style="font-size:12px; opacity:0.8; margin-top:0.3rem;">⚠️ ${escapeHtml(d.error)}</div>` : ''}
-            ${d.delivered_at ? `<div style="font-size:12px; opacity:0.7; margin-top:0.3rem;">Delivered: ${fmt.date(d.delivered_at)}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-    } catch (e) {
-      list.innerHTML = `<p class="form-hint" style="color:var(--err);">Load failed: ${escapeHtml(e.message)}</p>`;
     }
   },
 };
@@ -2267,13 +2461,17 @@ const DeveloperPage = {
         `  -H "Content-Type: application/octet-stream" \\`,
         `  --data-binary @myvideo.mp4`,
         '',
-        '# 3. Complete + queue the job',
+        '# 3. Complete upload',
         `curl -X POST ${base}/api/uploads/<upload_id>/complete \\`,
+        `  -H "Authorization: Bearer ${token}"`,
+        '',
+        '# 4. Create subtitle job with the opaque upload_id',
+        `curl -X POST ${base}/api/jobs \\`,
         `  -H "Authorization: Bearer ${token}" \\`,
         `  -H "Content-Type: application/json" \\`,
-        `  -d '{"filename":"myvideo.mp4","settings":{"subtitle_template_id":"yellow_pop","model_name":"tiny","language":"th","ai_spellfix_before_burn":true}}'`,
+        `  -d '{"upload_id":"<upload_id>","settings":{"subtitle_template_id":"yellow_pop","model_name":"tiny","language":"th","ai_spellfix_before_burn":false}}'`,
         '',
-        '# 4. Poll job status',
+        '# 5. Poll job status',
         `curl ${base}/api/jobs/<job_id> \\`,
         `  -H "Authorization: Bearer ${token}"`,
       ].join('\n');
@@ -2296,20 +2494,23 @@ const DeveloperPage = {
         '    requests.post(f"{API}/api/uploads/{upload_id}/chunk?index=0",',
         '        headers=H, data=f.read())',
         '',
-        '# 3. Complete + queue',
-        'r = requests.post(f"{API}/api/uploads/{upload_id}/complete",',
-        '    headers=H, json={',
-        '        "filename": "myvideo.mp4",',
-        '        "settings": {',
-        '            "subtitle_template_id": "yellow_pop",',
-        '            "model_name": "tiny",',
-        '            "language": "th",',
-        '            "ai_spellfix_before_burn": True,',
-        '        },',
-        '    })',
-        'job_id = r.json()["job_id"]',
+        '# 3. Complete upload',
+        'requests.post(f"{API}/api/uploads/{upload_id}/complete", headers=H).raise_for_status()',
         '',
-        '# 4. Poll until done',
+        '# 4. Create subtitle job',
+        'r = requests.post(f"{API}/api/jobs", headers=H, json={',
+        '    "upload_id": upload_id,',
+        '    "settings": {',
+        '        "subtitle_template_id": "yellow_pop",',
+        '        "model_name": "tiny",',
+        '        "language": "th",',
+        '        "ai_spellfix_before_burn": False,',
+        '    },',
+        '})',
+        'r.raise_for_status()',
+        'job_id = r.json()["job"]["id"]',
+        '',
+        '# 5. Poll until done',
         'import time',
         'while True:',
         '    j = requests.get(f"{API}/api/jobs/{job_id}", headers=H).json()',
@@ -2318,7 +2519,7 @@ const DeveloperPage = {
         '        break',
         '    time.sleep(3)',
         '',
-        'print("Output:", j.get("output_zip_path"))',
+        'print("Download:", f"{API}/api/jobs/{job_id}/download")',
       ].join('\n');
     }
     if (kind === 'js') {
@@ -2343,30 +2544,36 @@ const DeveloperPage = {
         '  body: file,',
         '});',
         '',
-        '// 3. Complete + queue',
-        'const compRes = await fetch(`${API}/api/uploads/${upload_id}/complete`, {',
+        '// 3. Complete upload',
+        'await fetch(`${API}/api/uploads/${upload_id}/complete`, {',
+        '  method: "POST",',
+        '  headers: H,',
+        '});',
+        '',
+        '// 4. Create subtitle job',
+        'const jobRes = await fetch(`${API}/api/jobs`, {',
         '  method: "POST",',
         '  headers: { ...H, "Content-Type": "application/json" },',
         '  body: JSON.stringify({',
-        '    filename: "myvideo.mp4",',
+        '    upload_id,',
         '    settings: {',
         '      subtitle_template_id: "yellow_pop",',
         '      model_name: "tiny",',
         '      language: "th",',
-        '      ai_spellfix_before_burn: true,',
+        '      ai_spellfix_before_burn: false,',
         '    },',
         '  }),',
         '});',
-        'const { job_id } = await compRes.json();',
+        'const { job: { id: job_id } } = await jobRes.json();',
         '',
-        '// 4. Poll',
+        '// 5. Poll',
         'while (true) {',
         '  const j = await (await fetch(`${API}/api/jobs/${job_id}`, { headers: H })).json();',
         '  console.log(j.status, j.progress_pct + "%");',
         '  if (j.status === "done" || j.status === "error") break;',
         '  await new Promise(r => setTimeout(r, 3000));',
         '}',
-        'console.log("Output:", j.output_zip_path);',
+        'console.log("Download:", `${API}/api/jobs/${job_id}/download`);',
       ].join('\n');
     }
     return '';
@@ -2378,12 +2585,22 @@ const DeveloperPage = {
 // ---------------------------------------------------------------------------
 async function main() {
   Theme.load();
+  document.documentElement.lang = getLang();
+  await loadPublicConfig();
   setupAuthScreen();
   Router.init();
+  window.addEventListener('pagehide', () => JobDetail.releaseMedia());
   NewJobPage.init();
   Wizard.init();
   // Header buttons
   $('#btn-theme').addEventListener('click', Theme.cycle);
+  $('#btn-menu')?.addEventListener('click', toggleMobileMenu);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMobileMenu();
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.app-header')) closeMobileMenu();
+  });
   // Language switcher
   const btnLang = $('#btn-lang');
   if (btnLang) {
@@ -2397,18 +2614,6 @@ async function main() {
   }
   // Apply i18n to current view
   applyTranslations();
-  // Landing CTA: scroll to gallery
-  const landingCta = $('#landing-cta-primary');
-  if (landingCta) {
-    landingCta.addEventListener('click', () => {
-      location.hash = '#/new';
-    });
-  }
-  // Gallery "load more" (auto when scrolling near bottom)
-  if (location.hash === '#/gallery') {
-    GalleryPage.page = 0;
-    GalleryPage.refresh();
-  }
   $('#btn-logout').addEventListener('click', () => Auth.logout());
   // Jobs list
   $('#btn-refresh-jobs').addEventListener('click', () => JobsList.refresh());
@@ -2441,26 +2646,6 @@ async function main() {
       if (btn) DeveloperPage.revokeToken(btn.dataset.id);
     });
   }
-  // Webhooks (Developer page)
-  const whCreateBtn = $('#btn-create-webhook');
-  if (whCreateBtn) whCreateBtn.addEventListener('click', () => WebhookPage.create());
-  const whListEl = $('#webhook-list');
-  if (whListEl) {
-    whListEl.addEventListener('click', (e) => {
-      const del = e.target.closest('[data-action="wh-delete"]');
-      if (del) { WebhookPage.remove(del.dataset.id); return; }
-      const test = e.target.closest('[data-action="wh-test"]');
-      if (test) { WebhookPage.test(test.dataset.id); return; }
-      const deliv = e.target.closest('[data-action="wh-deliveries"]');
-      if (deliv) { WebhookPage.showDeliveries(deliv.dataset.id); return; }
-      const toggle = e.target.closest('[data-action="wh-toggle"]');
-      if (toggle) { WebhookPage.toggle(toggle.dataset.id, toggle.checked); return; }
-    });
-  }
-  const whCloseBtn = $('#btn-close-deliveries');
-  if (whCloseBtn) whCloseBtn.addEventListener('click', () => {
-    $('#webhook-deliveries-panel').style.display = 'none';
-  });
   // Snippet tabs
   const snipTabs = $('#snippet-tabs');
   if (snipTabs) {
@@ -2556,15 +2741,7 @@ async function main() {
   if (Store.accessToken && Store.user) {
     await afterLogin();
   } else {
-    // Auto-guest on first visit (no signup needed)
-    try {
-      const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
-      Auth.setSession(data);
-      await afterLogin();
-    } catch (err) {
-      console.warn('Auto-guest failed; showing login screen:', err);
-      showAuthScreen();
-    }
+    showAuthScreen();
   }
 }
 
@@ -2586,8 +2763,9 @@ const Wizard = {
         }
       }
       const next = e.target.closest('.wizard-next');
-      if (next) {
+      if (next && !next.disabled) {
         const from = Number(next.dataset.from);
+        Wizard.unlockStep(from + 1);
         Wizard.goToStep(from + 1);
       }
       const prev = e.target.closest('.wizard-prev');
@@ -2624,7 +2802,10 @@ const Wizard = {
     if (panel) panel.style.display = '';
     // Update stepper
     $$('.wizard-step').forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.step) === n);
+      const active = Number(b.dataset.step) === n;
+      b.classList.toggle('active', active);
+      if (active) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
       const stepNum = Number(b.dataset.step);
       b.classList.toggle('done', stepNum < n);
     });
@@ -2633,7 +2814,7 @@ const Wizard = {
   },
   onEnterStep(n) {
     if (n === 2) {
-      // AI Analysis — re-trigger suggest if not already done
+      // Style suggestions — re-trigger if not already done
       NewJobPage.checkAiSuggest();
     } else if (n === 6) {
       // Preflight — re-run
@@ -2656,7 +2837,7 @@ const Wizard = {
     const words = $('#opt-words')?.value || '4';
     const color = $('#opt-font-color')?.value || '#FFFFFF';
     const model = $('#opt-model')?.value || 'large';
-    const spellfix = $('#opt-spellfix')?.checked ?? true;
+    const spellfix = Store.features.spellfix && ($('#opt-spellfix')?.checked ?? false);
     const tpl = Store.selectedTemplate || 'default';
     const tplObj = Store.templates.find((t) => t.id === tpl);
     const fileName = target?.file?.name || '(no file)';
@@ -2675,29 +2856,6 @@ const Wizard = {
     `;
   },
 };
-
-// Hook the wizard into the NewJobPage flow
-const _origHandleFile = NewJobPage?.handleFile;
-// Patch refreshSubmit to also advance wizard
-const _origRefreshSubmit = NewJobPage?.refreshSubmit;
-NewJobPage.refreshSubmit = function() {
-  if (_origRefreshSubmit) _origRefreshSubmit.call(this);
-  // If file is uploaded, unlock step 2
-  const ok = this.queue.length > 0 && this.queue.some((q) => q.status === 'done');
-  if (ok) {
-    Wizard.unlockStep(2);
-    // Auto-advance to step 2 when first file done
-    if (Wizard.currentStep === 1) {
-      setTimeout(() => Wizard.goToStep(2), 200);
-    }
-  }
-  // Unlock final step whenever submit is enabled
-  if (!$('#btn-submit-job')?.disabled) Wizard.unlockStep(7);
-};
-// Hook template selection to unlock step 4
-const _origRenderTemplates = NewJobPage?.renderTemplates;
-// After render, bind additional handler: when user picks template, unlock next
-// (this is handled in the existing template card click via the existing click handler)
 
 // Hook the preview apply to also unlock next step
 const _origCheckAiSuggest = NewJobPage?.checkAiSuggest;
@@ -2719,7 +2877,7 @@ function ensurePreviewModal() {
   div.id = 'tpl-preview-modal';
   div.className = 'modal-backdrop hidden';
   div.innerHTML = `
-    <div class="modal-box tpl-preview-box">
+    <div class="modal-box tpl-preview-box" role="dialog" aria-modal="true" aria-labelledby="tpl-preview-title" tabindex="-1">
       <div class="modal-header">
         <h3 id="tpl-preview-title">Template Preview</h3>
         <button class="btn btn-ghost btn-close-preview" type="button" aria-label="Close">×</button>
@@ -2754,13 +2912,19 @@ function openTemplatePreview(templateId, templateName) {
   title.textContent = `▶ ${templateName} — Preview`;
   body.innerHTML = '<div class="tpl-preview-loading">⏳ Rendering 5s preview…</div>';
   meta.textContent = '';
+  modal._returnFocus = document.activeElement;
   modal.classList.remove('hidden');
+  modal.querySelector('.modal-box')?.focus();
   // Use the current font color if available
   const fontColor = $('#opt-font-color')?.value || null;
   const url = new URL('/api/subtitle/preview/' + encodeURIComponent(templateId), location.origin);
   if (fontColor) url.searchParams.set('font_color', fontColor);
-  fetch(url, { headers: { Authorization: `Bearer ${Store.accessToken}` } })
-    .then((r) => r.json())
+  apiFetch(url)
+    .then(async (r) => {
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+      return data;
+    })
     .then((data) => {
       if (data.detail) throw new Error(data.detail);
       const fullUrl = data.url.startsWith('http') ? data.url : location.origin + data.url;
@@ -2779,10 +2943,10 @@ function openTemplatePreview(templateId, templateName) {
 
 function closeTemplatePreview() {
   if (!_previewModalEl) return;
+  const v = _previewModalEl.querySelector('video');
+  if (v) v.pause();
   _previewModalEl.classList.add('hidden');
   const body = _previewModalEl.querySelector('#tpl-preview-body');
   if (body) body.innerHTML = '<div class="tpl-preview-loading">Loading preview…</div>';
-  // Stop any playing video
-  const v = _previewModalEl.querySelector('video');
-  if (v) v.pause();
+  if (_previewModalEl._returnFocus?.focus) _previewModalEl._returnFocus.focus();
 }

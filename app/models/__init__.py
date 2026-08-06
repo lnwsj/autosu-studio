@@ -2,8 +2,8 @@
 
 Split by domain: user, auth, job, autosu, api_token.
 """
-from .user import UserBase, UserCreate, UserLogin, UserOut, UserPublic, UserUpdate
-from .auth import AccessTokenResponse, LogoutRequest, RefreshRequest, TokenPair
+from .user import PasswordChangeRequest, UserBase, UserCreate, UserLogin, UserOut, UserPublic, UserUpdate
+from .auth import LogoutRequest, RefreshRequest, TokenPair, TokenRefreshResponse
 from .job import (
     JobCreateResponse,
     JobDeleteResponse,
@@ -35,9 +35,9 @@ from .webhook import (
 
 __all__ = [
     # user
-    "UserBase", "UserCreate", "UserLogin", "UserOut", "UserPublic", "UserUpdate",
+    "PasswordChangeRequest", "UserBase", "UserCreate", "UserLogin", "UserOut", "UserPublic", "UserUpdate",
     # auth
-    "AccessTokenResponse", "LogoutRequest", "RefreshRequest", "TokenPair",
+    "LogoutRequest", "RefreshRequest", "TokenPair", "TokenRefreshResponse",
     # job
     "JobCreateResponse", "JobDeleteResponse", "JobEvent",
     "JobEventsResponse", "JobListResponse", "JobMode", "JobOut",

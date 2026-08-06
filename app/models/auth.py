@@ -15,10 +15,12 @@ class TokenPair(BaseModel):
     user: UserPublic
 
 
-class AccessTokenResponse(BaseModel):
-    """Refresh endpoint response — only a new access token."""
+class TokenRefreshResponse(BaseModel):
+    """Refresh response containing the fully rotated token pair."""
     access_token: str
+    refresh_token: str
     access_expires_at: int
+    refresh_expires_at: int
 
 
 class RefreshRequest(BaseModel):
@@ -31,7 +33,7 @@ class LogoutRequest(BaseModel):
 
 __all__ = [
     "TokenPair",
-    "AccessTokenResponse",
+    "TokenRefreshResponse",
     "RefreshRequest",
     "LogoutRequest",
 ]

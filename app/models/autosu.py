@@ -41,7 +41,6 @@ class AutoSuSettingsUpdate(BaseModel):
     border_color: str | None = None
     background_color: str | None = None
     background_opacity: int | None = Field(default=None, ge=0, le=100)
-    font_path: str | None = None
     max_words_per_line: int | None = Field(default=None, ge=1, le=40)
     max_syllables_per_line: int | None = Field(default=None, ge=1, le=40)
     speech_check_before_burn: bool | None = None

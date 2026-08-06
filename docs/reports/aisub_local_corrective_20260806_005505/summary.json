@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "run_id": "20260805T175505600Z_a553d9",
+  "generated_at": "2026-08-05T17:55:22.925Z",
+  "base_url": "http://127.0.0.1:55511",
+  "headless": true,
+  "expect_media_success": false,
+  "test_model": null,
+  "test_language": "en",
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "verdict": "FAIL",
+  "pair_completeness_pct": 100,
+  "pair_consistency_pct": 100,
+  "checks_passed": 75,
+  "checks_total": 77,
+  "critical_errors": 2,
+  "artifact_gate": {
+    "passed": true,
+    "missing": []
+  },
+  "fatal_error": null,
+  "testcases": [
+    {
+      "testcase": "tc01_auth_register",
+      "pair_id": "20260805T175505600Z_a553d9__tc01_auth_register",
+      "verdict": "PASS",
+      "observed": {
+        "authenticated": true
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "pair_id": "20260805T175505600Z_a553d9__tc02_subtitle",
+      "verdict": "FAIL",
+      "observed": {
+        "job_id": "f9338d59-55db-4f76-a07b-2bba678c78e1",
+        "terminal_status": "error",
+        "model_name": "large",
+        "language": "en",
+        "compare_media": [],
+        "playback_proof": null
+      },
+      "rca": [
+        {
+          "classification": "code",
+          "root_cause": "Acceptance check failed: result_and_final_screens_differ",
+          "corrective_plan": "Correct result_and_final_screens_differ and rerun this paired testcase."
+        }
+      ]
+    },
+    {
+      "testcase": "tc03_normalize",
+      "pair_id": "20260805T175505600Z_a553d9__tc03_normalize",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "58480a25-65e5-4e23-b36e-24209871b0fe",
+        "terminal_status": "done",
+        "preview_status": 200,
+        "output_media": {
+          "ready_state": 4,
+          "duration": 12.5,
+          "current_time": 3,
+          "video_width": 720,
+          "video_height": 1280
+        },
+        "playback_proof": {
+          "before": 3,
+          "after_playback": 3.263764,
+          "final_time": 8.5,
+          "advanced_seconds": 0.2637640000000001,
+          "paused": true,
+          "ready_state": 4,
+          "duration": 12.5,
+          "video_width": 720,
+          "video_height": 1280
+        }
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "pair_id": "20260805T175505600Z_a553d9__tc04_mobile_security",
+      "verdict": "FAIL",
+      "observed": {
+        "api": [
+          {
+            "path": "/api/config",
+            "status": 200,
+            "request_id": "harness-mobile-50372cef-ee9a-4497-9c5c-9da35b5dc8dc",
+            "response_request_id": "harness-mobile-50372cef-ee9a-4497-9c5c-9da35b5dc8dc",
+            "body": {
+              "name": "AiSub Studio",
+              "version": "2.0.0",
+              "guest_enabled": false,
+              "gallery_enabled": false,
+              "webhooks_enabled": false,
+              "realtime_enabled": false,
+              "spellfix_enabled": false,
+              "available_models": [],
+              "max_upload_bytes": 524288000
+            }
+          },
+          {
+            "path": "/api/gallery/recent",
+            "status": 404,
+            "request_id": "harness-mobile-e8727fc1-d1f5-448f-8b64-f151a637237c",
+            "response_request_id": "harness-mobile-e8727fc1-d1f5-448f-8b64-f151a637237c",
+            "body": {
+              "detail": "gallery_disabled"
+            }
+          },
+          {
+            "path": "/api/me/webhooks",
+            "status": 404,
+            "request_id": "harness-mobile-ab4ed2ac-c345-42fd-be20-b1a64985afdc",
+            "response_request_id": "harness-mobile-ab4ed2ac-c345-42fd-be20-b1a64985afdc",
+            "body": {
+              "detail": "webhooks_disabled"
+            }
+          }
+        ],
+        "ui": {
+          "viewport_width": 390,
+          "guest_surface_count": 0,
+          "gallery_surface_count": 0,
+          "webhook_surface_count": 0,
+          "spellfix_hidden": true,
+          "autosu_save_hidden_or_disabled": true,
+          "normalize_save_hidden_or_disabled": true,
+          "managed_defaults_readonly": true
+        }
+      },
+      "rca": [
+        {
+          "classification": "code",
+          "root_cause": "Acceptance check failed: no_unexpected_browser_errors",
+          "corrective_plan": "Correct no_unexpected_browser_errors and rerun this paired testcase."
+        }
+      ]
+    }
+  ],
+  "attempt_history": [
+    {
+      "testcase": "tc01_auth_register",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:55:05.976Z",
+      "finished_at": "2026-08-05T17:55:10.811Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:55:10.818Z",
+      "finished_at": "2026-08-05T17:55:15.544Z",
+      "verdict": "FAIL",
+      "errors": [
+        {
+          "classification": "code",
+          "root_cause": "Acceptance check failed: result_and_final_screens_differ",
+          "corrective_plan": "Correct result_and_final_screens_differ and rerun this paired testcase."
+        }
+      ]
+    },
+    {
+      "testcase": "tc03_normalize",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:55:15.550Z",
+      "finished_at": "2026-08-05T17:55:21.748Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:55:21.753Z",
+      "finished_at": "2026-08-05T17:55:22.822Z",
+      "verdict": "FAIL",
+      "errors": [
+        {
+          "classification": "code",
+          "root_cause": "Acceptance check failed: no_unexpected_browser_errors",
+          "corrective_plan": "Correct no_unexpected_browser_errors and rerun this paired testcase."
+        }
+      ]
+    }
+  ]
+}

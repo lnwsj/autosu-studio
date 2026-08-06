@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T175505600Z_a553d9__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "timings": [
+    {
+      "sequence": 34,
+      "request_id": "ui-320142b3-1f42-4de5-ba8c-2ce5e3bb07ca",
+      "started_at": "2026-08-05T17:55:21.770Z",
+      "ended_at": "2026-08-05T17:55:21.785Z",
+      "duration_ms": 15.4
+    },
+    {
+      "sequence": 35,
+      "request_id": "ui-4b440438-ba3c-4294-a743-62f14b5624c3",
+      "started_at": "2026-08-05T17:55:21.785Z",
+      "ended_at": "2026-08-05T17:55:21.797Z",
+      "duration_ms": 11.9
+    },
+    {
+      "sequence": 36,
+      "request_id": "harness-mobile-50372cef-ee9a-4497-9c5c-9da35b5dc8dc",
+      "started_at": "2026-08-05T17:55:21.840Z",
+      "ended_at": "2026-08-05T17:55:21.846Z",
+      "duration_ms": 6.5
+    },
+    {
+      "sequence": 37,
+      "request_id": "harness-mobile-e8727fc1-d1f5-448f-8b64-f151a637237c",
+      "started_at": "2026-08-05T17:55:21.847Z",
+      "ended_at": "2026-08-05T17:55:21.853Z",
+      "duration_ms": 6.4
+    },
+    {
+      "sequence": 38,
+      "request_id": "harness-mobile-ab4ed2ac-c345-42fd-be20-b1a64985afdc",
+      "started_at": "2026-08-05T17:55:21.853Z",
+      "ended_at": "2026-08-05T17:55:21.859Z",
+      "duration_ms": 5.7
+    },
+    {
+      "sequence": 39,
+      "request_id": "ui-50ee1a09-54df-4696-93c2-f984b03159d2",
+      "started_at": "2026-08-05T17:55:22.307Z",
+      "ended_at": "2026-08-05T17:55:22.320Z",
+      "duration_ms": 13
+    },
+    {
+      "sequence": 40,
+      "request_id": "ui-d3b41cdb-4ea5-4bd8-bfcc-4b60238f7a00",
+      "started_at": "2026-08-05T17:55:22.320Z",
+      "ended_at": "2026-08-05T17:55:22.328Z",
+      "duration_ms": 7.9
+    },
+    {
+      "sequence": 41,
+      "request_id": "ui-41ac1ac7-7116-45da-9768-823bd45051ee",
+      "started_at": "2026-08-05T17:55:22.329Z",
+      "ended_at": "2026-08-05T17:55:22.393Z",
+      "duration_ms": 63.7
+    }
+  ]
+}

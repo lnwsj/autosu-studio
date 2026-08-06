@@ -25,7 +25,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .config import DB_PATH
+from .config import settings
+
+
+DB_PATH = Path(settings.db_path)
 
 
 def _utc_now() -> str:
@@ -332,6 +335,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     output_zip_path TEXT NOT NULL DEFAULT '',
     total_outputs   INTEGER NOT NULL DEFAULT 0,
     total_output_bytes INTEGER NOT NULL DEFAULT 0,
+    is_public       INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL DEFAULT '',
     started_at      TEXT NOT NULL DEFAULT '',
@@ -441,6 +445,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     output_zip_path TEXT NOT NULL,
     total_outputs   INT NOT NULL DEFAULT 0,
     total_output_bytes BIGINT NOT NULL DEFAULT 0,
+    is_public       TINYINT(1) NOT NULL DEFAULT 0,
     created_at      VARCHAR(64) NOT NULL,
     updated_at      VARCHAR(64) NOT NULL DEFAULT '',
     started_at      VARCHAR(64) NOT NULL DEFAULT '',
@@ -510,8 +515,12 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 
 
 # Idempotent column migrations — table, column, type (backend-specific syntax)
-_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = ()
-_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = ()
+_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = (
+    ("jobs", "is_public", "INTEGER NOT NULL DEFAULT 0"),
+)
+_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = (
+    ("jobs", "is_public", "TINYINT(1) NOT NULL DEFAULT 0"),
+)
 
 
 def _apply_migrations(conn) -> None:

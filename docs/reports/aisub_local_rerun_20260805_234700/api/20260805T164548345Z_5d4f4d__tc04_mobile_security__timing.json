@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T164548345Z_5d4f4d__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "timings": [
+    {
+      "sequence": 32,
+      "request_id": "ui-06689bdf-8feb-4397-be14-e06b27ee6432",
+      "started_at": "2026-08-05T16:46:00.265Z",
+      "ended_at": "2026-08-05T16:46:00.283Z",
+      "duration_ms": 18
+    },
+    {
+      "sequence": 33,
+      "request_id": "ui-8295dcea-a711-4f12-8f8e-3b6523744378",
+      "started_at": "2026-08-05T16:46:00.283Z",
+      "ended_at": "2026-08-05T16:46:00.297Z",
+      "duration_ms": 13.7
+    },
+    {
+      "sequence": 34,
+      "request_id": "harness-mobile-bc220ad3-20fe-478b-8db6-8356e45e9a26",
+      "started_at": "2026-08-05T16:46:00.341Z",
+      "ended_at": "2026-08-05T16:46:00.347Z",
+      "duration_ms": 5.8
+    },
+    {
+      "sequence": 35,
+      "request_id": "harness-mobile-9d8fc9f4-2ee7-4b75-908c-41191b9aa627",
+      "started_at": "2026-08-05T16:46:00.347Z",
+      "ended_at": "2026-08-05T16:46:00.353Z",
+      "duration_ms": 6.1
+    },
+    {
+      "sequence": 36,
+      "request_id": "harness-mobile-8b41b537-b5d4-4f9b-b5ca-8221835d85ef",
+      "started_at": "2026-08-05T16:46:00.353Z",
+      "ended_at": "2026-08-05T16:46:00.359Z",
+      "duration_ms": 6
+    },
+    {
+      "sequence": 37,
+      "request_id": "ui-cb12ee68-5b25-4475-a933-2d5ef90e92d6",
+      "started_at": "2026-08-05T16:46:00.506Z",
+      "ended_at": "2026-08-05T16:46:00.520Z",
+      "duration_ms": 14
+    },
+    {
+      "sequence": 38,
+      "request_id": "ui-4c9294d1-4511-4e52-a2d5-058f1b6f954d",
+      "started_at": "2026-08-05T16:46:00.520Z",
+      "ended_at": "2026-08-05T16:46:00.529Z",
+      "duration_ms": 8.2
+    },
+    {
+      "sequence": 39,
+      "request_id": "ui-d8507d1f-bb6e-44dd-b341-3a10b305d7d8",
+      "started_at": "2026-08-05T16:46:00.530Z",
+      "ended_at": "2026-08-05T16:46:00.584Z",
+      "duration_ms": 54.1
+    }
+  ]
+}

@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T180159213Z_bb52d0__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "responses": [
+    {
+      "sequence": 34,
+      "request_id": "ui-88ce5e63-0324-44db-ad6a-148a2d7b8468",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-88ce5e63-0324-44db-ad6a-148a2d7b8468",
+      "headers": {
+        "content-length": "350",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-88ce5e63-0324-44db-ad6a-148a2d7b8468"
+      },
+      "body": {
+        "total_jobs": 2,
+        "total_done": 1,
+        "total_error": 1,
+        "total_pending": 0,
+        "total_output_bytes": 222265,
+        "total_outputs": 2,
+        "today_jobs": 2,
+        "week_jobs": 2,
+        "month_jobs": 2,
+        "most_used_template": "default",
+        "most_recent_job": {
+          "id": "4f438179-eba1-4dd8-8087-71b23ca52c8a",
+          "input_filename": "aisub-e2e-en.mp4",
+          "status": "done",
+          "created_at": "2026-08-05T18:02:10.714905+00:00"
+        }
+      }
+    },
+    {
+      "sequence": 35,
+      "request_id": "ui-80ede558-7f36-4950-b717-76c866b7fd2e",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-80ede558-7f36-4950-b717-76c866b7fd2e",
+      "headers": {
+        "content-length": "375",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-80ede558-7f36-4950-b717-76c866b7fd2e"
+      },
+      "body": {
+        "jobs": [
+          {
+            "id": "4f438179-eba1-4dd8-8087-71b23ca52c8a",
+            "filename": "aisub-e2e-en.mp4",
+            "status": "done",
+            "mode": "normalize_only",
+            "output_bytes": 222265,
+            "created_at": "2026-08-05T18:02:10.714905+00:00"
+          },
+          {
+            "id": "ad4662fb-1391-4e67-b616-baab3ed7ae27",
+            "filename": "aisub-e2e-en.mp4",
+            "status": "error",
+            "mode": "autosu_only",
+            "output_bytes": 0,
+            "created_at": "2026-08-05T18:02:04.949432+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 36,
+      "request_id": "harness-mobile-7c193621-9e35-4143-9079-8e9dfa151a09",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "harness-mobile-7c193621-9e35-4143-9079-8e9dfa151a09",
+      "headers": {
+        "content-length": "213",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "harness-mobile-7c193621-9e35-4143-9079-8e9dfa151a09"
+      },
+      "body": {
+        "name": "AiSub Studio",
+        "version": "2.0.0",
+        "guest_enabled": false,
+        "gallery_enabled": false,
+        "webhooks_enabled": false,
+        "realtime_enabled": false,
+        "spellfix_enabled": false,
+        "available_models": [],
+        "max_upload_bytes": 524288000
+      }
+    },
+    {
+      "sequence": 37,
+      "request_id": "harness-mobile-4da4b855-1934-49b4-8ceb-e0a8e44176f7",
+      "status": 404,
+      "ok": false,
+      "response_request_id": "harness-mobile-4da4b855-1934-49b4-8ceb-e0a8e44176f7",
+      "headers": {
+        "content-length": "29",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "harness-mobile-4da4b855-1934-49b4-8ceb-e0a8e44176f7"
+      },
+      "body": {
+        "detail": "gallery_disabled"
+      }
+    },
+    {
+      "sequence": 38,
+      "request_id": "harness-mobile-ab181124-24b6-428a-ac91-cf76e3fba2ba",
+      "status": 404,
+      "ok": false,
+      "response_request_id": "harness-mobile-ab181124-24b6-428a-ac91-cf76e3fba2ba",
+      "headers": {
+        "content-length": "30",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "harness-mobile-ab181124-24b6-428a-ac91-cf76e3fba2ba"
+      },
+      "body": {
+        "detail": "webhooks_disabled"
+      }
+    },
+    {
+      "sequence": 39,
+      "request_id": "ui-fa3c0f68-8dee-4860-8e98-92a7d50f201f",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-fa3c0f68-8dee-4860-8e98-92a7d50f201f",
+      "headers": {
+        "content-length": "240",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:15 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-fa3c0f68-8dee-4860-8e98-92a7d50f201f"
+      },
+      "body": {
+        "id": 3,
+        "email": "evidence-20260805t180159213zbb52d0@example.com",
+        "display_name": "Evidence Runner",
+        "role": "user",
+        "plan": "free",
+        "status": "active",
+        "created_at": "2026-08-05T18:02:00.003034+00:00",
+        "updated_at": "2026-08-05T18:02:00.003034+00:00"
+      }
+    },
+    {
+      "sequence": 40,
+      "request_id": "ui-194d472f-4ca8-4e87-904b-6cc7db1c29d5",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-194d472f-4ca8-4e87-904b-6cc7db1c29d5",
+      "headers": {
+        "content-length": "2669",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:15 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-194d472f-4ca8-4e87-904b-6cc7db1c29d5"
+      },
+      "body": {
+        "settings": {
+          "enabled": true,
+          "model_name": "large",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "templates": [
+          {
+            "id": "default",
+            "name": "Default",
+            "sample_class": "default",
+            "description": "Clean white text with black outline."
+          },
+          {
+            "id": "outline",
+            "name": "Outline",
+            "sample_class": "outline",
+            "description": "Thicker outline for noisy footage."
+          },
+          {
+            "id": "yellow_pop",
+            "name": "Yellow Pop",
+            "sample_class": "yellow",
+            "description": "TikTok-style yellow caption."
+          },
+          {
+            "id": "neon",
+            "name": "Neon",
+            "sample_class": "neon",
+            "description": "Cyan neon glow."
+          },
+          {
+            "id": "blue_glow",
+            "name": "Blue Glow",
+            "sample_class": "blue",
+            "description": "White text with blue glow."
+          },
+          {
+            "id": "box",
+            "name": "Box",
+            "sample_class": "box",
+            "description": "Readable boxed caption."
+          },
+          {
+            "id": "sticker",
+            "name": "Sticker",
+            "sample_class": "sticker",
+            "description": "White sticker text with pink edge."
+          },
+          {
+            "id": "green_pop",
+            "name": "Green Pop",
+            "sample_class": "green",
+            "description": "Green gaming-style caption."
+          },
+          {
+            "id": "karaoke_highlight",
+            "name": "Karaoke",
+            "sample_class": "karaoke",
+            "description": "ASS karaoke highlight follows words."
+          },
+          {
+            "id": "luxury_gold",
+            "name": "Luxury Gold",
+            "sample_class": "gold",
+            "description": "Premium gold headline look."
+          },
+          {
+            "id": "comic_burst",
+            "name": "Comic Burst",
+            "sample_class": "comic",
+            "description": "Big comic style for hooks."
+          },
+          {
+            "id": "red_alert",
+            "name": "Red Alert",
+            "sample_class": "red",
+            "description": "Urgent red caption."
+          },
+          {
+            "id": "purple_punch",
+            "name": "Purple Punch",
+            "sample_class": "purple",
+            "description": "Purple creator style."
+          },
+          {
+            "id": "cyan_ice",
+            "name": "Cyan Ice",
+            "sample_class": "ice",
+            "description": "Cool cyan-white caption."
+          },
+          {
+            "id": "orange_sale",
+            "name": "Orange Sale",
+            "sample_class": "orange",
+            "description": "Orange promo caption."
+          },
+          {
+            "id": "white_shadow",
+            "name": "White Shadow",
+            "sample_class": "white-shadow",
+            "description": "Minimal white with soft shadow."
+          },
+          {
+            "id": "black_label",
+            "name": "Black Label",
+            "sample_class": "black-label",
+            "description": "High-contrast label bar."
+          },
+          {
+            "id": "retro_pixel",
+            "name": "Retro Pixel",
+            "sample_class": "pixel",
+            "description": "Retro pixel headline."
+          },
+          {
+            "id": "soft_pastel",
+            "name": "Soft Pastel",
+            "sample_class": "pastel",
+            "description": "Soft pastel caption."
+          },
+          {
+            "id": "lime_pop",
+            "name": "Lime Pop",
+            "sample_class": "lime",
+            "description": "Bright lime social caption."
+          },
+          {
+            "id": "random_mix",
+            "name": "Random Mix",
+            "sample_class": "random",
+            "description": "Random preset plus small typography/color variation per output."
+          }
+        ],
+        "config_path": "managed"
+      }
+    },
+    {
+      "sequence": 41,
+      "request_id": "ui-768bd564-c28c-475d-8db0-a08f93f59c28",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-768bd564-c28c-475d-8db0-a08f93f59c28",
+      "headers": {
+        "content-length": "112",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:02:15 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-768bd564-c28c-475d-8db0-a08f93f59c28"
+      },
+      "body": {
+        "ffmpeg_path": "ffmpeg",
+        "ffmpeg_ok": true,
+        "cuda_available": false,
+        "model_loaded": "large",
+        "engine_version": "2.0.0"
+      }
+    }
+  ]
+}

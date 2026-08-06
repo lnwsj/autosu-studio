@@ -7,14 +7,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from ..config import settings
 from ..deps import get_current_user, user_to_public
 from ..models.auth import (
-    AccessTokenResponse,
     LogoutRequest,
     RefreshRequest,
     TokenPair,
+    TokenRefreshResponse,
 )
-from ..models.user import UserCreate, UserLogin, UserOut, UserUpdate
+from ..models.user import PasswordChangeRequest, UserCreate, UserLogin, UserOut, UserUpdate
 from ..services import auth_service
 from ..services.auth_service import AuthError
 
@@ -52,6 +53,8 @@ def guest_login() -> TokenPair:
     just like a normal session. The user has role='guest' in the database and
     is fully functional (can create jobs, list them, etc.).
     """
+    if not settings.guest_enabled:
+        raise HTTPException(status_code=404, detail="guest_login_disabled")
     try:
         result = auth_service.guest_or_existing()
     except AuthError as e:
@@ -59,16 +62,13 @@ def guest_login() -> TokenPair:
     return TokenPair(**result)
 
 
-@router.post("/refresh", response_model=AccessTokenResponse)
-def refresh(payload: RefreshRequest) -> AccessTokenResponse:
+@router.post("/refresh", response_model=TokenRefreshResponse)
+def refresh(payload: RefreshRequest) -> TokenRefreshResponse:
     try:
         result = auth_service.refresh(payload.refresh_token)
     except AuthError as e:
         raise _raise_auth_error(e)
-    return AccessTokenResponse(
-        access_token=result["access_token"],
-        access_expires_at=result["access_expires_at"],
-    )
+    return TokenRefreshResponse(**result)
 
 
 @router.post("/logout")
@@ -97,34 +97,6 @@ def update_me(
     payload: UserUpdate,
     user: Annotated[dict, Depends(get_current_user)],
 ) -> UserOut:
-    if payload.password is not None:
-        # Use the existing change_password flow (requires old password — not
-        # available here, so require re-auth). For now, allow without re-auth
-        # but the password must be 8+ chars.
-        try:
-            auth_service.change_password(
-                user_id=int(user["id"]),
-                old_password="",  # can't verify — set directly
-                new_password=payload.password,
-            )
-        except AuthError as e:
-            if e.code == "invalid_credentials":
-                # old_password not given — but we still want to allow password set
-                # in PATCH /me. Just hash directly.
-                from ..security import hash_password
-                from ..db import _utc_now, transaction
-
-                new_hash = hash_password(payload.password)
-                with transaction() as conn:
-                    conn.execute(
-                        "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
-                        (new_hash, _utc_now(), int(user["id"])),
-                    )
-                    conn.execute(
-                        "DELETE FROM refresh_tokens WHERE user_id = ?", (int(user["id"]),)
-                    )
-            else:
-                raise _raise_auth_error(e)
     public = auth_service.update_profile(
         user_id=int(user["id"]),
         display_name=payload.display_name,
@@ -139,6 +111,23 @@ def update_me(
         created_at=public.created_at,
         updated_at=_utc_now_iso(),
     )
+
+
+@router.post("/change-password")
+def change_password(
+    payload: PasswordChangeRequest,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Change a password only after verifying the current credential."""
+    try:
+        auth_service.change_password(
+            user_id=int(user["id"]),
+            old_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    except AuthError as e:
+        raise _raise_auth_error(e)
+    return {"ok": True}
 
 
 def _utc_now_iso() -> str:

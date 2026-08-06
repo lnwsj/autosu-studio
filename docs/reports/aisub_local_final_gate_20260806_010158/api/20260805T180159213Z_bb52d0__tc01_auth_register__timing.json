@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T180159213Z_bb52d0__tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "04e23bae4aa42c4e91e348e4e9a2b85098cfee0cd05b282293f9706552e42496",
+  "timings": [
+    {
+      "sequence": 1,
+      "request_id": "ui-940af014-92be-409d-ae11-e21c76562d62",
+      "started_at": "2026-08-05T18:01:59.461Z",
+      "ended_at": "2026-08-05T18:01:59.468Z",
+      "duration_ms": 7.1
+    },
+    {
+      "sequence": 2,
+      "request_id": "ui-a5867315-4972-40ba-bbce-fe36f2515abe",
+      "started_at": "2026-08-05T18:01:59.710Z",
+      "ended_at": "2026-08-05T18:02:00.009Z",
+      "duration_ms": 298.5
+    },
+    {
+      "sequence": 3,
+      "request_id": "ui-a5a40cd1-9ad1-4bf4-b096-844f2e22eb1e",
+      "started_at": "2026-08-05T18:02:00.009Z",
+      "ended_at": "2026-08-05T18:02:00.015Z",
+      "duration_ms": 6
+    },
+    {
+      "sequence": 4,
+      "request_id": "ui-3cc35979-3542-4846-a10c-2bfe8ddb13f3",
+      "started_at": "2026-08-05T18:02:00.015Z",
+      "ended_at": "2026-08-05T18:02:00.022Z",
+      "duration_ms": 6.5
+    },
+    {
+      "sequence": 5,
+      "request_id": "ui-f488c843-52d0-48f8-9b1a-0f5bb0dee100",
+      "started_at": "2026-08-05T18:02:00.024Z",
+      "ended_at": "2026-08-05T18:02:00.098Z",
+      "duration_ms": 73.2
+    },
+    {
+      "sequence": 6,
+      "request_id": "ui-67e45517-a54c-44dd-8e9b-2d8b74725d5e",
+      "started_at": "2026-08-05T18:02:00.098Z",
+      "ended_at": "2026-08-05T18:02:00.112Z",
+      "duration_ms": 13.4
+    }
+  ]
+}

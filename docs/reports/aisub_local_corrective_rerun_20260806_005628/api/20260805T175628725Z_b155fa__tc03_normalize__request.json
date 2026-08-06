@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T175628725Z_b155fa__tc03_normalize",
+  "canonical_mode": "normalize",
+  "canonical_text_sha256": "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+  "requests": [
+    {
+      "sequence": 20,
+      "method": "GET",
+      "path": "/api/normalize/defaults",
+      "query": "",
+      "request_id": "ui-094bad17-d800-4156-b939-afda0ad83e5d",
+      "headers": {
+        "x-request-id": "ui-094bad17-d800-4156-b939-afda0ad83e5d"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 21,
+      "method": "POST",
+      "path": "/api/uploads/init",
+      "query": "",
+      "request_id": "ui-3f070999-9f17-4224-bddf-6f87854a51df",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-3f070999-9f17-4224-bddf-6f87854a51df"
+      },
+      "body": {
+        "filename": "aisub-e2e-en.mp4",
+        "size": 119520
+      }
+    },
+    {
+      "sequence": 22,
+      "method": "POST",
+      "path": "/api/uploads/77c6eae0-4210-4207-acb9-26e345f1e2e6/chunk",
+      "query": "?index=0",
+      "request_id": "ui-9a8350db-8232-442d-9da4-629f2fe03fa4",
+      "headers": {
+        "content-type": "application/octet-stream",
+        "x-request-id": "ui-9a8350db-8232-442d-9da4-629f2fe03fa4"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 23,
+      "method": "POST",
+      "path": "/api/uploads/77c6eae0-4210-4207-acb9-26e345f1e2e6/complete",
+      "query": "",
+      "request_id": "ui-7e82def3-545e-4c07-a4ad-4004266c7283",
+      "headers": {
+        "x-request-id": "ui-7e82def3-545e-4c07-a4ad-4004266c7283"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 24,
+      "method": "POST",
+      "path": "/api/normalize/probe",
+      "query": "",
+      "request_id": "ui-8b15c8d2-a2ca-4f78-968d-cb2eed39464f",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-8b15c8d2-a2ca-4f78-968d-cb2eed39464f"
+      },
+      "body": {
+        "upload_id": "77c6eae0-4210-4207-acb9-26e345f1e2e6"
+      }
+    },
+    {
+      "sequence": 25,
+      "method": "POST",
+      "path": "/api/normalize/preview",
+      "query": "",
+      "request_id": "ui-378e8847-cb15-4425-9c68-26fed5b3301e",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-378e8847-cb15-4425-9c68-26fed5b3301e"
+      },
+      "body": {
+        "upload_id": "77c6eae0-4210-4207-acb9-26e345f1e2e6",
+        "settings": {
+          "target_resolution": null,
+          "target_fps": null,
+          "target_aspect": null,
+          "video_codec": "libx264",
+          "video_crf": 18,
+          "video_preset": "fast",
+          "audio_lufs": -16,
+          "audio_sample_rate": 48000,
+          "audio_channels": 2,
+          "audio_bitrate": "192k",
+          "auto_color": false,
+          "brightness": 0,
+          "contrast": 1,
+          "saturation": 1,
+          "trim_start_sec": 0,
+          "trim_end_sec": null
+        }
+      }
+    },
+    {
+      "sequence": 26,
+      "method": "GET",
+      "path": "/api/normalize/preview/c638b1c9-aea8-4da2-8429-7d7bc9edd0bb",
+      "query": "",
+      "request_id": "ui-d1c70e1a-c621-45d6-a9ca-4c1a4161d933",
+      "headers": {
+        "x-request-id": "ui-d1c70e1a-c621-45d6-a9ca-4c1a4161d933"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 27,
+      "method": "POST",
+      "path": "/api/normalize/run",
+      "query": "",
+      "request_id": "ui-f5e3d954-d6f6-43e1-9bfe-f6c2215b151e",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-f5e3d954-d6f6-43e1-9bfe-f6c2215b151e"
+      },
+      "body": {
+        "upload_id": "77c6eae0-4210-4207-acb9-26e345f1e2e6",
+        "settings": {
+          "target_resolution": null,
+          "target_fps": null,
+          "target_aspect": null,
+          "video_codec": "libx264",
+          "video_crf": 18,
+          "video_preset": "fast",
+          "audio_lufs": -16,
+          "audio_sample_rate": 48000,
+          "audio_channels": 2,
+          "audio_bitrate": "192k",
+          "auto_color": false,
+          "brightness": 0,
+          "contrast": 1,
+          "saturation": 1,
+          "trim_start_sec": 0,
+          "trim_end_sec": null
+        }
+      }
+    },
+    {
+      "sequence": 28,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3",
+      "query": "",
+      "request_id": "ui-523bb245-5e27-45fc-a45a-0676d961e4a7",
+      "headers": {
+        "x-request-id": "ui-523bb245-5e27-45fc-a45a-0676d961e4a7"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 29,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3/events",
+      "query": "?limit=300",
+      "request_id": "ui-144a1e42-d2bd-4c0b-8018-3c5c473ec1de",
+      "headers": {
+        "x-request-id": "ui-144a1e42-d2bd-4c0b-8018-3c5c473ec1de"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 30,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3",
+      "query": "",
+      "request_id": "ui-a9084020-ec31-4736-a6a2-884b6e6ca5ae",
+      "headers": {
+        "x-request-id": "ui-a9084020-ec31-4736-a6a2-884b6e6ca5ae"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 31,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3",
+      "query": "",
+      "request_id": "ui-47e428cb-e0a9-455f-b49f-7ac04e1d8e57",
+      "headers": {
+        "x-request-id": "ui-47e428cb-e0a9-455f-b49f-7ac04e1d8e57"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 32,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3/events",
+      "query": "?limit=300",
+      "request_id": "ui-a78bd7df-6b80-472a-ac7c-5f90763686b0",
+      "headers": {
+        "x-request-id": "ui-a78bd7df-6b80-472a-ac7c-5f90763686b0"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 33,
+      "method": "GET",
+      "path": "/api/jobs/f3aa48e1-05af-42df-a931-1c0ad74372c3/output/aisub-e2e-en.normalized.mp4",
+      "query": "",
+      "request_id": "ui-2f25f5b8-6ba5-4a6b-88b1-02c5139afb9c",
+      "headers": {
+        "x-request-id": "ui-2f25f5b8-6ba5-4a6b-88b1-02c5139afb9c"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    }
+  ]
+}

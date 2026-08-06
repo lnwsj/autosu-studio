@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172511331Z_48f92e__tc01_auth_register",
+  "testcase": "tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "15a4b2dd80ad4c60b011e56452aaad99403984c31dd1f1d9043da60e950050e2",
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "screenshots": [
+    {
+      "stage": "01_open_page",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__01_open_page.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "2efcaa3ff49d347fca7328e4827d465168293301aeee2e619deb5ec75c8217a8",
+      "size": 22820
+    },
+    {
+      "stage": "02_input_ready",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__02_input_ready.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "9436ec9d72e9fe85eedf95567bb5d834588cd1710ef79a35bb015b4170c465b1",
+      "size": 29200
+    },
+    {
+      "stage": "03_click_generate",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__03_click_generate.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "a3e537436eb7dca6e594e95553b3ddc284b59a7ddcbbfcf17df54c9c51980ed6",
+      "size": 28648
+    },
+    {
+      "stage": "04_result_state",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__04_result_state.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "fd60fb140f02905ad376e0117928ea3361e4f9bd437ceb251e891c59400c4c99",
+      "size": 49866
+    },
+    {
+      "stage": "05_audio_ready_or_error",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__05_audio_ready_or_error.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "fd60fb140f02905ad376e0117928ea3361e4f9bd437ceb251e891c59400c4c99",
+      "size": 49866
+    }
+  ],
+  "api": {
+    "request": {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__request.json",
+      "sha256": "bb8624b889981d95322d987e7836a0589a91bd37f23beea4899e65b78f923946",
+      "size": 2384
+    },
+    "response": {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__response.json",
+      "sha256": "103ad1d68eee922c139d16e3ec96b19bbe4744a763e2320ac4e1956ed7517b9c",
+      "size": 13350
+    },
+    "timing": {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__timing.json",
+      "sha256": "59f749703e5b8fbc68fd3fe6c0d1b7df76da4d4d870aefe1ccdbb6629b2d08cb",
+      "size": 1544
+    }
+  },
+  "file_sha256": [
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__01_open_page.png",
+      "sha256": "2efcaa3ff49d347fca7328e4827d465168293301aeee2e619deb5ec75c8217a8",
+      "size": 22820
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__02_input_ready.png",
+      "sha256": "9436ec9d72e9fe85eedf95567bb5d834588cd1710ef79a35bb015b4170c465b1",
+      "size": 29200
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__03_click_generate.png",
+      "sha256": "a3e537436eb7dca6e594e95553b3ddc284b59a7ddcbbfcf17df54c9c51980ed6",
+      "size": 28648
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__04_result_state.png",
+      "sha256": "fd60fb140f02905ad376e0117928ea3361e4f9bd437ceb251e891c59400c4c99",
+      "size": 49866
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc01_auth_register__05_audio_ready_or_error.png",
+      "sha256": "fd60fb140f02905ad376e0117928ea3361e4f9bd437ceb251e891c59400c4c99",
+      "size": 49866
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__request.json",
+      "sha256": "bb8624b889981d95322d987e7836a0589a91bd37f23beea4899e65b78f923946",
+      "size": 2384
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__response.json",
+      "sha256": "103ad1d68eee922c139d16e3ec96b19bbe4744a763e2320ac4e1956ed7517b9c",
+      "size": 13350
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc01_auth_register__timing.json",
+      "sha256": "59f749703e5b8fbc68fd3fe6c0d1b7df76da4d4d870aefe1ccdbb6629b2d08cb",
+      "size": 1544
+    }
+  ],
+  "request_id_checks": [
+    {
+      "request_id": "ui-04d381d2-730a-49d7-96c6-186e04328a81",
+      "response_request_id": "ui-04d381d2-730a-49d7-96c6-186e04328a81",
+      "match": true
+    },
+    {
+      "request_id": "ui-7a9e0371-2ffa-441e-be24-cd8d9bc78b2a",
+      "response_request_id": "ui-7a9e0371-2ffa-441e-be24-cd8d9bc78b2a",
+      "match": true
+    },
+    {
+      "request_id": "ui-fcf86b65-30c1-4978-8ff5-891abe512538",
+      "response_request_id": "ui-fcf86b65-30c1-4978-8ff5-891abe512538",
+      "match": true
+    },
+    {
+      "request_id": "ui-47e94b24-bf25-4f99-9c4e-79ce820f7ab9",
+      "response_request_id": "ui-47e94b24-bf25-4f99-9c4e-79ce820f7ab9",
+      "match": true
+    },
+    {
+      "request_id": "ui-21a4f805-f352-47fe-b018-66b26c1e1e1d",
+      "response_request_id": "ui-21a4f805-f352-47fe-b018-66b26c1e1e1d",
+      "match": true
+    },
+    {
+      "request_id": "ui-50dd7617-a97b-4773-88de-266bb73529da",
+      "response_request_id": "ui-50dd7617-a97b-4773-88de-266bb73529da",
+      "match": true
+    }
+  ],
+  "consistency": {
+    "screenshot_count": true,
+    "request_id_match": true,
+    "mode_match": true,
+    "text_hash_match": true,
+    "secret_scan_pass": true
+  },
+  "checks_passed": 12,
+  "checks_total": 12,
+  "critical_errors": 0,
+  "checks": [
+    {
+      "name": "register_api_200",
+      "passed": true,
+      "critical": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "authenticated_shell_visible",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "screenshot_count_exactly_five",
+      "passed": true,
+      "critical": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "name": "screenshot_names_complete",
+      "passed": true,
+      "critical": true,
+      "expected": [
+        "20260805T172511331Z_48f92e__tc01_auth_register__01_open_page.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__02_input_ready.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__03_click_generate.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__04_result_state.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__05_audio_ready_or_error.png"
+      ],
+      "actual": [
+        "20260805T172511331Z_48f92e__tc01_auth_register__01_open_page.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__02_input_ready.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__03_click_generate.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__04_result_state.png",
+        "20260805T172511331Z_48f92e__tc01_auth_register__05_audio_ready_or_error.png"
+      ]
+    },
+    {
+      "name": "screenshots_are_semantic_browser_viewports",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "stage": "01_open_page",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "02_input_ready",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "03_click_generate",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "04_result_state",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "05_audio_ready_or_error",
+          "source": "browser_viewport",
+          "semantic": true
+        }
+      ]
+    },
+    {
+      "name": "api_triplet_exists",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "api_interactions_present",
+      "passed": true,
+      "critical": true,
+      "expected": ">0",
+      "actual": 6
+    },
+    {
+      "name": "request_response_count_match",
+      "passed": true,
+      "critical": true,
+      "expected": 6,
+      "actual": {
+        "responses": 6,
+        "timings": 6
+      }
+    },
+    {
+      "name": "echoed_x_request_id_match",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "request_id": "ui-04d381d2-730a-49d7-96c6-186e04328a81",
+          "response_request_id": "ui-04d381d2-730a-49d7-96c6-186e04328a81",
+          "match": true
+        },
+        {
+          "request_id": "ui-7a9e0371-2ffa-441e-be24-cd8d9bc78b2a",
+          "response_request_id": "ui-7a9e0371-2ffa-441e-be24-cd8d9bc78b2a",
+          "match": true
+        },
+        {
+          "request_id": "ui-fcf86b65-30c1-4978-8ff5-891abe512538",
+          "response_request_id": "ui-fcf86b65-30c1-4978-8ff5-891abe512538",
+          "match": true
+        },
+        {
+          "request_id": "ui-47e94b24-bf25-4f99-9c4e-79ce820f7ab9",
+          "response_request_id": "ui-47e94b24-bf25-4f99-9c4e-79ce820f7ab9",
+          "match": true
+        },
+        {
+          "request_id": "ui-21a4f805-f352-47fe-b018-66b26c1e1e1d",
+          "response_request_id": "ui-21a4f805-f352-47fe-b018-66b26c1e1e1d",
+          "match": true
+        },
+        {
+          "request_id": "ui-50dd7617-a97b-4773-88de-266bb73529da",
+          "response_request_id": "ui-50dd7617-a97b-4773-88de-266bb73529da",
+          "match": true
+        }
+      ]
+    },
+    {
+      "name": "canonical_mode_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "auth_register",
+      "actual": [
+        "auth_register",
+        "auth_register",
+        "auth_register"
+      ]
+    },
+    {
+      "name": "canonical_text_hash_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "15a4b2dd80ad4c60b011e56452aaad99403984c31dd1f1d9043da60e950050e2",
+      "actual": [
+        "15a4b2dd80ad4c60b011e56452aaad99403984c31dd1f1d9043da60e950050e2",
+        "15a4b2dd80ad4c60b011e56452aaad99403984c31dd1f1d9043da60e950050e2",
+        "15a4b2dd80ad4c60b011e56452aaad99403984c31dd1f1d9043da60e950050e2"
+      ]
+    },
+    {
+      "name": "secret_scan_pass",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    }
+  ],
+  "observed": {
+    "authenticated": true
+  },
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:11.655Z",
+      "finished_at": "2026-08-05T17:25:15.900Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ],
+  "rca": [],
+  "verdict": "PASS"
+}

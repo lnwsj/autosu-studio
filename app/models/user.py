@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserBase(BaseModel):
-    email: str
-    display_name: str = ""
+    email: EmailStr
+    display_name: str = Field(default="", max_length=80)
 
 
 class UserCreate(UserBase):
@@ -16,8 +16,8 @@ class UserCreate(UserBase):
 
 
 class UserLogin(BaseModel):
-    email: str
-    password: str
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UserPublic(BaseModel):
@@ -35,8 +35,12 @@ class UserOut(UserPublic):
 
 
 class UserUpdate(BaseModel):
-    display_name: str | None = None
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    display_name: str | None = Field(default=None, max_length=80)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 __all__ = [
@@ -46,4 +50,5 @@ __all__ = [
     "UserPublic",
     "UserOut",
     "UserUpdate",
+    "PasswordChangeRequest",
 ]

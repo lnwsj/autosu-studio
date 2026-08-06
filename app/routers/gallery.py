@@ -13,12 +13,21 @@ landing page so visitors can see real outputs without signing up.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Any
 
 from ..db import get_connection
+from ..config import settings
+from ..config import OUTPUT_DIR
 
-router = APIRouter(prefix="/api/gallery", tags=["gallery"])
+
+def _gallery_enabled() -> None:
+    if not settings.gallery_enabled:
+        raise HTTPException(status_code=404, detail="gallery_disabled")
+
+
+router = APIRouter(prefix="/api/gallery", tags=["gallery"], dependencies=[Depends(_gallery_enabled)])
 
 
 def _row_to_dict(row: Any) -> dict:
@@ -50,7 +59,7 @@ def recent_public_jobs(
       - has_more: whether more pages exist
     """
     conn = get_connection()
-    where = ["j.status = 'done'", "j.total_outputs > 0"]
+    where = ["j.status = 'done'", "j.total_outputs > 0", "j.is_public = 1"]
     params: list[Any] = []
     if template:
         # template_id is stored in settings_json — we use a simple LIKE query
@@ -100,7 +109,7 @@ def public_job_detail(job_id: str) -> dict:
         "j.output_paths, j.created_at, j.finished_at, j.total_outputs, j.total_output_bytes, "
         "u.display_name "
         "FROM jobs j LEFT JOIN users u ON u.id = j.user_id "
-        "WHERE j.id = ? AND j.status = 'done' AND j.total_outputs > 0",
+        "WHERE j.id = ? AND j.status = 'done' AND j.total_outputs > 0 AND j.is_public = 1",
         (job_id,),
     ).fetchone()
     if not row:
@@ -125,7 +134,7 @@ def public_job_detail(job_id: str) -> dict:
         "output_count": int(row.get("total_outputs", 0) or 0),
         "output_bytes": int(row.get("total_output_bytes", 0) or 0),
         "display_name": str(row.get("display_name", "Anonymous") or "Anonymous"),
-        "outputs": outputs,
+        "outputs": [Path(str(value)).name for value in outputs],
     }
 
 
@@ -133,12 +142,11 @@ def public_job_detail(job_id: str) -> dict:
 def public_download(job_id: str, name: str):
     """Public download of an output file (no auth, no token)."""
     from fastapi.responses import FileResponse
-    from pathlib import Path
     from ..db import get_connection as _g
     import os as _os
     conn = _g()
     row = conn.execute(
-        "SELECT output_paths FROM jobs WHERE id = ? AND status = 'done'",
+        "SELECT output_paths FROM jobs WHERE id = ? AND status = 'done' AND is_public = 1",
         (job_id,),
     ).fetchone()
     if not row:
@@ -157,10 +165,15 @@ def public_download(job_id: str, name: str):
             break
     if not target:
         raise HTTPException(status_code=404, detail="output not found")
-    if not _os.path.isfile(target):
+    resolved = Path(str(target)).resolve()
+    try:
+        resolved.relative_to(OUTPUT_DIR.resolve())
+    except ValueError:
+        raise HTTPException(status_code=404, detail="file missing")
+    if not resolved.is_file():
         raise HTTPException(status_code=404, detail="file missing")
     return FileResponse(
-        target, filename=name, media_type="application/octet-stream",
+        resolved, filename=name, media_type="application/octet-stream",
     )
 
 

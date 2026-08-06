@@ -1,197 +1,149 @@
-"""Normalize router — /api/normalize/{probe, preview, run}
-
-Lets users normalize videos (resolution, fps, audio, color, trim) and
-queue a normalize job that the worker picks up. The normalized MP4
-can then be used as input to a subtitle job.
-"""
+"""Owner-scoped video normalization endpoints."""
 from __future__ import annotations
 
 import shutil
-import time
 import uuid
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 
-from ..config import OUTPUT_DIR, UPLOAD_DIR
+from ..config import PREVIEW_DIR
 from ..core.normalize_engine import probe_video, run_normalize
-from ..core.normalize_settings import (
-    NormalizeSettings,
-    load_normalize_settings,
-    save_normalize_settings,
-)
-from ..db import _utc_now, get_connection, jdump, transaction
+from ..core.normalize_settings import NormalizeSettings, load_normalize_settings, save_normalize_settings
+from ..db import _utc_now, jdump, transaction
 from ..deps import get_current_user
-from ..services import job_service
+from ..services import job_service, upload_service
+from ..services.upload_service import UploadError
+
 
 router = APIRouter(prefix="/api/normalize", tags=["normalize"])
 
 
+def _upload(payload: dict, user: dict):
+    upload_id = str(payload.get("upload_id", "")).strip()
+    if not upload_id:
+        raise HTTPException(status_code=400, detail="upload_id_required")
+    try:
+        return upload_service.resolve_completed(user_id=int(user["id"]), upload_id=upload_id)
+    except UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code)
+
+
 @router.get("/defaults")
 def get_defaults(user: Annotated[dict, Depends(get_current_user)]) -> dict:
-    s = load_normalize_settings()
-    return {"settings": s.to_dict()}
+    return {"settings": load_normalize_settings().to_dict()}
 
 
 @router.post("/defaults")
-def set_defaults(
-    payload: dict,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    s = NormalizeSettings.from_dict(payload.get("settings") or {})
-    save_normalize_settings(s)
-    return {"ok": True, "settings": s.to_dict()}
-
-
-def _resolve_user_file(user: dict, file_ref: str) -> Path | None:
-    """Resolve a file reference (path or upload_id) to an actual file under the user's dir.
-
-    The frontend passes `input_path` from the upload complete response (which is the
-    full server path). We verify the file is under the user's uploads dir to prevent
-    arbitrary file access.
-    """
-    upload_root = (UPLOAD_DIR / str(user["id"])).resolve()
-    if not upload_root.exists():
-        return None
-    # If looks like a path, try directly
-    p = Path(file_ref)
-    if p.is_absolute():
-        try:
-            p_res = p.resolve()
-            # Sandbox check: must be under upload_root or outputs
-            for allowed_root in (upload_root, (OUTPUT_DIR / str(user["id"])).resolve()):
-                if str(p_res).startswith(str(allowed_root)) and p_res.exists() and p_res.is_file():
-                    return p_res
-        except Exception:
-            pass
-    # If just a filename or uuid, search
-    if file_ref:
-        for d in upload_root.iterdir():
-            if not d.is_dir():
-                continue
-            for f in d.iterdir():
-                if f.is_file() and (f.name == file_ref or f.stem == file_ref):
-                    return f.resolve()
-    return None
+def set_defaults(payload: dict, user: Annotated[dict, Depends(get_current_user)]) -> dict:
+    if str(user.get("role", "")) != "admin":
+        raise HTTPException(status_code=403, detail="admin_required")
+    normalized = NormalizeSettings.from_dict(payload.get("settings") or {})
+    save_normalize_settings(normalized)
+    return {"ok": True, "settings": normalized.to_dict()}
 
 
 @router.post("/probe")
-def probe(
-    payload: dict,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    """Probe a file and return stream metadata. file_ref = input_path from upload complete."""
-    file_ref = payload.get("input_path") or payload.get("upload_id")
-    if not file_ref:
-        raise HTTPException(400, detail="input_path or upload_id required")
-    src = _resolve_user_file(user, file_ref)
-    if not src:
-        raise HTTPException(404, detail=f"file not found: {file_ref}")
+def probe(payload: dict, user: Annotated[dict, Depends(get_current_user)]) -> dict:
+    artifact = _upload(payload, user)
     try:
-        p = probe_video(src)
-    except Exception as e:
-        raise HTTPException(500, detail=f"probe failed: {e}")
+        metadata = probe_video(artifact.path)
+    except Exception:
+        raise HTTPException(status_code=422, detail="media_probe_failed")
     return {
-        "input_path": str(src),
-        "size_bytes": int(p.size_bytes),
-        "duration_sec": float(p.duration_sec),
-        "width": int(p.width),
-        "height": int(p.height),
-        "fps": float(p.fps),
-        "video_codec": p.video_codec,
-        "audio_codec": p.audio_codec,
-        "audio_sample_rate": int(p.audio_sample_rate),
-        "audio_channels": int(p.audio_channels),
-        "bitrate": int(p.bitrate),
+        "upload_id": artifact.upload_id,
+        "filename": artifact.filename,
+        "size_bytes": int(metadata.size_bytes),
+        "duration_sec": float(metadata.duration_sec),
+        "width": int(metadata.width),
+        "height": int(metadata.height),
+        "fps": float(metadata.fps),
+        "video_codec": metadata.video_codec,
+        "audio_codec": metadata.audio_codec,
+        "audio_sample_rate": int(metadata.audio_sample_rate),
+        "audio_channels": int(metadata.audio_channels),
+        "bitrate": int(metadata.bitrate),
     }
 
 
 @router.post("/preview")
-def preview(
-    payload: dict,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    """Render a 5s preview with the requested settings applied."""
-    file_ref = payload.get("input_path") or payload.get("upload_id")
-    if not file_ref:
-        raise HTTPException(400, detail="input_path or upload_id required")
-    src = _resolve_user_file(user, file_ref)
-    if not src:
-        raise HTTPException(404, detail=f"file not found: {file_ref}")
-    settings = NormalizeSettings.from_dict(payload.get("settings") or {})
-    if settings.trim_start_sec == 0.0 and settings.trim_end_sec is None:
-        settings.trim_end_sec = 5.0
-    else:
-        settings.trim_end_sec = min(
-            settings.trim_end_sec if settings.trim_end_sec is not None else 5.0,
-            5.0,
-        )
-
-    tmp_dir = Path("/tmp") / f"autosu_preview_{user['id']}_{int(time.time())}"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    out = tmp_dir / f"preview_{uuid.uuid4().hex[:8]}.mp4"
+def preview(payload: dict, user: Annotated[dict, Depends(get_current_user)]) -> dict:
+    artifact = _upload(payload, user)
+    normalized = NormalizeSettings.from_dict(payload.get("settings") or {})
+    start = max(0.0, float(normalized.trim_start_sec or 0.0))
+    normalized.trim_start_sec = start
+    normalized.trim_end_sec = min(
+        float(normalized.trim_end_sec) if normalized.trim_end_sec is not None else start + 5.0,
+        start + 5.0,
+    )
+    preview_id = str(uuid.uuid4())
+    preview_dir = PREVIEW_DIR / str(int(user["id"]))
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    output = preview_dir / f"{preview_id}.mp4"
     result = run_normalize(
-        input_path=src,
-        output_path=out,
-        settings=settings,
-        log=lambda m: print(f"[normalize.preview] {m}", flush=True),
+        input_path=artifact.path,
+        output_path=output,
+        settings=normalized,
+        log=lambda _message: None,
     )
     if not result.get("ok"):
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        raise HTTPException(500, detail=result.get("error", "preview failed"))
+        output.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail="preview_render_failed")
     return {
-        "preview_path": str(out),
+        "preview_id": preview_id,
+        "preview_url": f"/api/normalize/preview/{preview_id}",
         "size_bytes": int(result.get("size_out_bytes", 0)),
         "duration_sec": float(result.get("duration_sec", 0)),
         "measurements": result.get("measurements", {}),
     }
 
 
-@router.post("/run")
-def run(
-    payload: dict,
-    request: Request,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    """Queue a normalize job. payload = {input_path, settings, filename?}."""
-    file_ref = payload.get("input_path") or payload.get("upload_id")
-    if not file_ref:
-        raise HTTPException(400, detail="input_path or upload_id required")
-    src = _resolve_user_file(user, file_ref)
-    if not src:
-        raise HTTPException(404, detail=f"file not found: {file_ref}")
-    settings = NormalizeSettings.from_dict(payload.get("settings") or {})
+@router.get("/preview/{preview_id}")
+def get_preview(preview_id: str, user: Annotated[dict, Depends(get_current_user)]) -> FileResponse:
+    try:
+        canonical = str(uuid.UUID(preview_id))
+    except (TypeError, ValueError, AttributeError):
+        raise HTTPException(status_code=404, detail="preview_not_found")
+    path = PREVIEW_DIR / str(int(user["id"])) / f"{canonical}.mp4"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="preview_not_found")
+    return FileResponse(path=str(path), media_type="video/mp4", filename="normalize-preview.mp4")
 
+
+@router.post("/run")
+def run(payload: dict, user: Annotated[dict, Depends(get_current_user)]) -> dict:
+    upload_id = str(payload.get("upload_id", "")).strip()
+    if not upload_id:
+        raise HTTPException(status_code=400, detail="upload_id_required")
+    user_id = int(user["id"])
+    try:
+        artifact = upload_service.claim_for_job(user_id=user_id, upload_id=upload_id)
+    except UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code)
+    normalized = NormalizeSettings.from_dict(payload.get("settings") or {})
     job_id = str(uuid.uuid4())
     now = _utc_now()
-    with transaction() as conn:
-        conn.execute(
-            "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
-            "input_size, settings_json, created_at) "
-            "VALUES (%s, %s, 'normalize_only', 'pending', %s, %s, %s, %s, %s)",
-            (job_id, int(user["id"]), str(src), src.name,
-             int(src.stat().st_size), jdump(settings.to_dict()), now),
-        )
-        conn.execute(
-            "INSERT INTO job_events (job_id, ts, level, message) VALUES (%s, %s, 'info', %s)",
-            (job_id, now, f"Normalize job created: {src.name}"),
-        )
-    # Fire webhook (fire-and-forget) — Sprint 5
     try:
-        from ..services import webhook_service
-        webhook_service.trigger("job.created", {
-            "id": job_id,
-            "user_id": int(user["id"]),
-            "mode": "normalize_only",
-            "status": "pending",
-            "input_filename": src.name,
-            "input_size": int(src.stat().st_size),
-            "created_at": now,
-        })
+        with transaction() as conn:
+            conn.execute(
+                "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
+                "input_size, settings_json, created_at) "
+                "VALUES (?, ?, 'normalize_only', 'pending', ?, ?, ?, ?, ?)",
+                (job_id, user_id, str(artifact.path), artifact.filename, artifact.size, jdump(normalized.to_dict()), now),
+            )
+            conn.execute(
+                "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
+                (job_id, now, f"Normalize job created: {artifact.filename}"),
+            )
+        upload_service.mark_used(user_id=user_id, upload_id=upload_id, job_id=job_id)
     except Exception:
-        pass
-    return {"ok": True, "job_id": job_id}
+        job_service.cancel_job(job_id, user_id=user_id)
+        job_service.delete_job(job_id, user_id=user_id)
+        upload_service.release_claim(user_id=user_id, upload_id=upload_id)
+        raise
+    return {"ok": True, "job_id": job_id, "status": "pending"}
 
 
 __all__ = ["router"]

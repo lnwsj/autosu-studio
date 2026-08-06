@@ -7,10 +7,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from ..config import APP_DIR
+from ..config import settings as app_settings
 
-
-AUTOSU_SETTINGS_PATH = APP_DIR / "autosu_settings.json"
 
 AUTOSU_RANDOM_TEMPLATE_ID = "random_mix"
 
@@ -145,13 +143,15 @@ class AutoSuSettings:
     max_words_per_line: int = 3
     max_syllables_per_line: int = 1
     speech_check_before_burn: bool = True
-    ai_spellfix_before_burn: bool = True
+    ai_spellfix_before_burn: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
         if not isinstance(data, dict):
             return cls()
-        model_name = "large"
+        model_name = str(data.get("model_name") or "large").strip().lower()
+        if model_name not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
+            model_name = "large"
         language = str(data.get("language") or "th").strip().lower()
         if language not in {"th", "en", "auto"}:
             language = "th"
@@ -183,8 +183,8 @@ class AutoSuSettings:
             font_path=_normalize_font_path(data.get("font_path")),
             max_words_per_line=max(1, min(20, int(data.get("max_words_per_line", 3) or 3))),
             max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
-            speech_check_before_burn=True,
-            ai_spellfix_before_burn=True,
+            speech_check_before_burn=bool(data.get("speech_check_before_burn", True)),
+            ai_spellfix_before_burn=bool(data.get("ai_spellfix_before_burn", False)),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -192,10 +192,13 @@ class AutoSuSettings:
 
 
 def load_autosu_settings() -> AutoSuSettings:
-    path = AUTOSU_SETTINGS_PATH
+    path = app_settings.autosu_settings_file
+    configured_default = str(app_settings.whisper_model or "large").strip().lower()
+    if configured_default not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
+        configured_default = "large"
     try:
         if not path.exists():
-            settings = AutoSuSettings()
+            settings = AutoSuSettings(model_name=configured_default)
             save_autosu_settings(settings)
             return settings
         raw = path.read_text(encoding="utf-8")
@@ -209,11 +212,11 @@ def load_autosu_settings() -> AutoSuSettings:
             save_autosu_settings(settings)
         return settings
     except Exception:
-        return AutoSuSettings()
+        return AutoSuSettings(model_name=configured_default)
 
 
 def save_autosu_settings(settings: AutoSuSettings) -> tuple[bool, str]:
-    path = AUTOSU_SETTINGS_PATH
+    path = app_settings.autosu_settings_file
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
@@ -226,4 +229,4 @@ def save_autosu_settings(settings: AutoSuSettings) -> tuple[bool, str]:
 
 
 def autosu_settings_path() -> Path:
-    return AUTOSU_SETTINGS_PATH
+    return app_settings.autosu_settings_file

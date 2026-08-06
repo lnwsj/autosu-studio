@@ -10,12 +10,18 @@ from __future__ import annotations
 
 import logging
 import os
+import re
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -59,17 +65,21 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("AutoSu Studio %s starting on port %d", __version__, settings.app_port)
     init_schema()
-    # Recover stale jobs from previous crash
-    try:
-        recovered = recover_stale_jobs(stale_minutes=settings.stale_job_recovery_minutes)
-        if recovered:
-            logger.warning("Recovered %d stale jobs: %s", len(recovered), recovered[:5])
-    except Exception as exc:
-        logger.exception("Failed to recover stale jobs: %s", exc)
-    # Start background worker
-    worker = JobWorker(poll_interval=settings.worker_poll_interval)
-    worker.start()
-    logger.info("Background worker started")
+    if settings.worker_enabled:
+        # Recover stale jobs from previous crash
+        try:
+            recovered = recover_stale_jobs(stale_minutes=settings.stale_job_recovery_minutes)
+            if recovered:
+                logger.warning("Recovered %d stale jobs: %s", len(recovered), recovered[:5])
+        except Exception as exc:
+            logger.exception("Failed to recover stale jobs: %s", exc)
+        # Start background worker
+        worker = JobWorker(poll_interval=settings.worker_poll_interval)
+        worker.start()
+        logger.info("Background worker started")
+    else:
+        worker = None
+        logger.info("Background worker disabled")
     try:
         yield
     finally:
@@ -85,23 +95,24 @@ async def lifespan(app: FastAPI):
 # App
 # ---------------------------------------------------------------------------
 app = FastAPI(
-    title="AutoSu Studio",
+    title="AiSub Studio",
     version=__version__,
     description="Membership + Subtitle (autosu_only) — minimal FastAPI app.",
     lifespan=lifespan,
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url=None if settings.app_env.lower() in {"prod", "production"} else "/api/docs",
+    redoc_url=None if settings.app_env.lower() in {"prod", "production"} else "/api/redoc",
+    openapi_url=None if settings.app_env.lower() in {"prod", "production"} else "/api/openapi.json",
 )
 
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
+    allow_credentials=settings.cors_origins_list != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts_list)
 
 
 # ---------------------------------------------------------------------------
@@ -109,10 +120,75 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 @app.middleware("http")
 async def request_id_echo(request: Request, call_next):
-    rid = str(request.headers.get("X-Request-ID", "")).strip()
+    rid = str(request.headers.get("X-Request-ID", "")).strip() or str(uuid.uuid4())
+    if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", rid):
+        rid = str(uuid.uuid4())
+    request.state.request_id = rid
     response = await call_next(request)
-    if rid:
-        response.headers["X-Request-ID"] = rid
+    response.headers["X-Request-ID"] = rid
+    return response
+
+
+_rate_lock = threading.Lock()
+_rate_events: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+
+
+def _rate_limit_for(path: str) -> tuple[str, int] | None:
+    if path.startswith("/api/auth/"):
+        return ("auth", settings.auth_rate_limit_per_minute)
+    if path.startswith(("/api/uploads", "/api/jobs", "/api/normalize")):
+        return ("work", settings.api_rate_limit_per_minute)
+    return None
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    rule = _rate_limit_for(request.url.path)
+    if rule is not None:
+        bucket, limit = rule
+        client = request.client.host if request.client else "unknown"
+        key = (bucket, client)
+        now = time.monotonic()
+        with _rate_lock:
+            events = _rate_events[key]
+            while events and events[0] <= now - 60.0:
+                events.popleft()
+            if len(events) >= limit:
+                rid = str(request.headers.get("X-Request-ID", ""))
+                if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", rid):
+                    rid = str(uuid.uuid4())
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "rate_limit_exceeded"},
+                    headers={"Retry-After": "60", "X-Request-ID": rid},
+                )
+            events.append(now)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    )
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; "
+        "object-src 'none'; form-action 'self'; script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "font-src 'self' data:; media-src 'self' blob:; "
+        "connect-src 'self' ws: wss:",
+    )
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
+    if request.url.scheme == "https" or forwarded_proto == "https":
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     return response
 
 
@@ -133,9 +209,11 @@ async def frontend_no_cache(request: Request, call_next):
 @app.exception_handler(Exception)
 async def _unhandled(request: Request, exc: Exception):
     logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+    rid = str(getattr(request.state, "request_id", "") or uuid.uuid4())
     return JSONResponse(
         status_code=500,
-        content={"detail": "internal_server_error", "message": str(exc)[:200]},
+        content={"detail": "internal_server_error", "message": "An unexpected server error occurred."},
+        headers={"X-Request-ID": rid},
     )
 
 
@@ -151,7 +229,8 @@ app.include_router(api_tokens_router.router)
 app.include_router(webhooks_router.router)
 app.include_router(normalize_router.router)
 app.include_router(dashboard_router.router)
-app.include_router(ws_router.router)
+if settings.realtime_enabled:
+    app.include_router(ws_router.router)
 app.include_router(gallery_router.router)
 app.include_router(preview_router.router)
 app.include_router(preflight_router.router)
@@ -164,11 +243,11 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
 @app.get("/", include_in_schema=False)
-def root_index() -> FileResponse:
+def root_index():
     index_html = STATIC_DIR / "index.html"
     if not index_html.exists():
-        return FileResponse(  # tiny placeholder if frontend not built yet
-            content=b"<!doctype html><h1>AutoSu Studio</h1><p>Frontend not built yet.</p>",
+        return HTMLResponse(  # tiny placeholder if frontend not built yet
+            content="<!doctype html><h1>AiSub Studio</h1><p>Frontend not built yet.</p>",
             media_type="text/html",
         )
     return FileResponse(str(index_html))

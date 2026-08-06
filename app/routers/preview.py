@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import shutil
 import time
 from pathlib import Path
@@ -153,7 +154,7 @@ def _render_preview(template_id: str, font_path: str | None, font_color: str | N
     if not ok:
         if out_path.exists():
             out_path.unlink()
-        raise HTTPException(500, detail=f"preview render failed: {err[:200]}")
+        raise HTTPException(500, detail="preview_render_failed")
     return out_path
 
 
@@ -168,6 +169,10 @@ def get_template_preview(
     template_id = (template_id or "").strip().lower()
     if template_id not in AUTOSU_SUBTITLE_TEMPLATE_IDS:
         raise HTTPException(404, detail=f"unknown template: {template_id}")
+    if font_path:
+        raise HTTPException(400, detail="custom_font_path_not_supported")
+    if font_color and not re.fullmatch(r"#[0-9A-Fa-f]{6}", font_color):
+        raise HTTPException(400, detail="invalid_font_color")
     start = time.time()
     out_path = _render_preview(template_id, font_path, font_color)
     elapsed_ms = int((time.time() - start) * 1000)

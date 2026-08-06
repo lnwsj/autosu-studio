@@ -3,6 +3,7 @@
 > **Audience:** API users, integrators, anyone building automated workflows.
 > **Status:** ✅ **Shipped in Sprint 5** (commit `3fc5cdb`)
 > **Last updated:** 2026-08-05
+> **AiSub deployment status:** The implementation remains documented for development and future rollout, but `aisub.cutdee.com` deliberately runs with `WEBHOOKS_ENABLED=false`. The production validator refuses to start when webhooks are enabled; therefore none of the examples below are an acceptance claim for the current AiSub site.
 
 ---
 

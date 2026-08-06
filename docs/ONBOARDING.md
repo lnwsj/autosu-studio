@@ -3,6 +3,9 @@
 > **Audience:** New developers joining the AutoSu Studio team.
 > **Goal:** Get productive in 1 week.
 > **Last updated:** 2026-08-05
+> **Production boundary:** AiSub uses `aisub.cutdee.com`, `/opt/aisub-studio`, and
+> `aisub-studio.service`. The legacy `/opt/autosu-studio` / `autosu-studio.service` /
+> `freesub.cutdee.com` deployment is read-only and must not be changed by AiSub work.
 
 ---
 
@@ -303,41 +306,28 @@ I'd start with #3 (simplest) then work up.
 
 #### Deploy a small change
 
+AiSub does not deploy with `git pull` into a mutable production tree. Follow
+[RUNBOOK.md](../RUNBOOK.md) end to end: build a sanitized archive plus checksum/manifest,
+back up the exact AiSub targets, extract a new immutable release, verify permissions and
+imports, switch `/opt/aisub-studio/current` atomically, then restart only
+`aisub-studio.service`.
+
+Read-only verification after the authorized deployment:
+
 ```bash
-# 1. On your dev machine, tag the release
-git tag v1.5.0-rc1
-git push origin v1.5.0-rc1
-
-# 2. SSH to server
-ssh sj88@157.85.107.40
-
-# 3. Pull the code
-cd /opt/autosu-studio
-git fetch
-git checkout v1.5.0-rc1
-
-# 4. Install new deps (if any)
-source .venv/bin/activate
-pip install -r requirements.txt
-deactivate
-
-# 5. Restart service
-echo 'BsNmc0$TSt$e' | sudo -S systemctl restart autosu-studio.service
-
-# 6. Verify
-curl -s https://freesub.cutdee.com/healthz
-
-# 7. Monitor
-sudo journalctl -u autosu-studio -f
-# Watch for 5-10 min, no errors
+sudo systemctl is-active aisub-studio.service
+sudo ss -H -ltnp '( sport = :55502 )'
+curl -fsS https://aisub.cutdee.com/healthz
+curl -fsS https://aisub.cutdee.com/readyz
+sudo journalctl -u aisub-studio.service --since '10 minutes ago' --no-pager
 ```
 
 #### If something breaks
 
 ```bash
-# Rollback
-git checkout v1.4.2
-echo 'BsNmc0$TSt$e' | sudo -S systemctl restart autosu-studio.service
+# Rollback uses the verified previous-release path captured in the AiSub backup.
+# Follow RUNBOOK.md; do not guess a release path and do not touch the legacy service.
+sudo cat /var/backups/aisub-studio/<timestamp>/previous_release.txt
 ```
 
 #### End of Day 5: ✅ Checklist

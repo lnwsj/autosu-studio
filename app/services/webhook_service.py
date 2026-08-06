@@ -29,6 +29,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from urllib import error as urlerror
 from urllib import request as urlrequest
@@ -267,6 +268,10 @@ def trigger(event_type: str, job: dict[str, Any]) -> int:
     and spawns a background thread per webhook to POST the payload.
     Returns the number of webhooks that were scheduled.
     """
+    from ..config import settings
+
+    if not settings.webhooks_enabled:
+        return 0
     if event_type not in EVENT_TYPES:
         logger.warning("[webhook] unknown event_type=%s — skipping", event_type)
         return 0
@@ -324,7 +329,7 @@ def _build_payload(event_type: str, job: dict[str, Any]) -> dict[str, Any]:
             "input_size": int(job.get("input_size", 0) or 0),
             "progress_pct": int(job.get("progress_pct", 0) or 0),
             "error": str(job.get("error", "") or ""),
-            "output_paths": list(job.get("output_paths") or []),
+            "output_paths": [Path(str(value)).name for value in (job.get("output_paths") or [])],
             "total_outputs": int(job.get("total_outputs", 0) or 0),
             "total_output_bytes": int(job.get("total_output_bytes", 0) or 0),
             "created_at": str(job.get("created_at", "") or ""),

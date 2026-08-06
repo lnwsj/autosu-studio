@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title data-i18n="app.name">AutoSu Studio</title>
+    <title data-i18n="app.name">AiSub Studio</title>
     <meta name="description" content="อัปโหลดวิดีโอ → เลือกสไตล์ซับ → ได้วิดีโอพร้อมซับอัตโนมัติ" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="/static/app.css?v=20260803" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090b'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='700' fill='%23f4d32b'%3EAS%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/static/app.css?v=20260805b" />
+    <link rel="stylesheet" href="/static/styles.css?v=20260806a" />
 </head>
 <body>
     <!-- Loading -->
-    <div id="app-loading" class="app-loading">
+    <div id="app-loading" class="app-loading" role="status" aria-live="polite" aria-label="Loading AiSub Studio">
         <div class="loading-spinner"></div>
-        <p>Loading AutoSu Studio…</p>
+        <p>Loading AiSub Studio…</p>
     </div>
 
     <!-- Auth screen (shown when not logged in) -->
@@ -20,12 +21,12 @@
         <div class="auth-card">
             <div class="auth-brand">
                 <span class="auth-icon">🎬</span>
-                <h1>AutoSu Studio</h1>
+                <h1>AiSub Studio</h1>
                 <p class="auth-tagline"><span data-i18n="app.tagline">Subtitles that pop. Automatically.</span></p>
             </div>
-            <div class="auth-tabs">
-                <button class="auth-tab active" data-tab="login"><span data-i18n="auth.signin">Sign In</span></button>
-                <button class="auth-tab" data-tab="register"><span data-i18n="auth.register">Register</span></button>
+            <div class="auth-tabs" role="tablist" aria-label="Account access">
+                <button class="auth-tab active" data-tab="login" type="button" role="tab" aria-selected="true" aria-controls="auth-form"><span data-i18n="auth.signin">Sign In</span></button>
+                <button class="auth-tab" data-tab="register" type="button" role="tab" aria-selected="false" aria-controls="auth-form"><span data-i18n="auth.register">Register</span></button>
             </div>
             <form id="auth-form" class="auth-form" autocomplete="off">
                 <div class="auth-field" id="auth-display-name-field" style="display:none">
@@ -40,13 +41,9 @@
                     <label for="auth-password"><span data-i18n="auth.password">Password</span></label>
                     <input id="auth-password" type="password" required minlength="8" autocomplete="current-password" />
                 </div>
-                <div class="auth-error" id="auth-error"></div>
+                <div class="auth-error" id="auth-error" role="alert" aria-live="assertive"></div>
                 <button type="submit" class="btn btn-primary btn-lg" id="auth-submit">Sign In</button>
             </form>
-            <div class="auth-divider"><span>or</span></div>
-            <button type="button" class="btn btn-ghost btn-lg btn-block" id="auth-guest">
-                🚀 Continue as Guest — no signup
-            </button>
             <p class="auth-footer">
                 By continuing you agree to our terms. Built for creators. ❤️
             </p>
@@ -56,72 +53,27 @@
     <!-- Main app (shown when logged in) -->
     <div id="app-shell" class="app-shell hidden">
         <header class="app-header">
-            <div class="app-brand">
-                <span class="brand-icon">🎬</span>
-                <span class="brand-name">AutoSu Studio</span>
-                <span class="brand-guest-pill hidden" id="guest-pill"><span data-i18n="guest.pill">👤 Guest</span></span>
-            </div>
-            <nav class="app-nav">
-                <a class="nav-link" data-route="gallery" href="#/gallery"><span data-i18n="nav.gallery">🌟 Gallery</span></a>
+            <a class="app-brand" href="#/dashboard" aria-label="AiSub Studio dashboard">
+                <span class="brand-name">AiSub <span>Studio</span></span>
+            </a>
+            <button id="btn-menu" class="btn-icon menu-toggle" type="button" aria-expanded="false" aria-controls="app-nav" data-i18n-title="common.menu" title="Menu">
+                <span aria-hidden="true">☰</span><span class="sr-only" data-i18n="common.menu">Menu</span>
+            </button>
+            <nav class="app-nav" id="app-nav" aria-label="Primary navigation">
                 <a class="nav-link" data-route="dashboard" href="#/dashboard"><span data-i18n="nav.dashboard">📊 Dashboard</span></a>
-                <a class="nav-link" data-route="new" href="#/new"><span data-i18n="nav.new">📤 New Job</span></a>
+                <a class="nav-link" data-route="new" href="#/new"><span data-i18n="nav.create">Create</span></a>
                 <a class="nav-link" data-route="jobs" href="#/jobs"><span data-i18n="nav.jobs">📋 My Jobs</span></a>
-                <a class="nav-link" data-route="history" href="#/history"><span data-i18n="history.title">📜 History</span></a>
-                <a class="nav-link" data-route="normalize" href="#/normalize"><span data-i18n="nav.normalize">🎚️ Normalize</span></a>
                 <a class="nav-link" data-route="settings" href="#/settings"><span data-i18n="settings.title">⚙️ Settings</span></a>
-                <a class="nav-link" data-route="developer" href="#/developer"><span data-i18n="developer.title">🧑‍💻 Developer</span></a>
             </nav>
             <div class="app-user">
                 <span id="user-email" class="user-email"></span>
-                <button id="btn-lang" class="btn-icon" data-i18n-title="lang.switch" title="🌐 TH/EN">🌐</button>
-                <button id="btn-theme" class="btn-icon" title="Toggle theme">🌓</button>
+                <button id="btn-lang" class="btn-icon" type="button" data-i18n-title="lang.switch" title="TH/EN"><span aria-hidden="true">TH/EN</span><span class="sr-only" data-i18n="lang.switch">Switch language</span></button>
+                <button id="btn-theme" class="btn-icon" type="button" aria-label="Change color theme" title="Toggle theme"><span aria-hidden="true">◐</span></button>
                 <button id="btn-logout" class="btn btn-ghost" data-i18n="auth.logout.label">Logout</button>
             </div>
         </header>
 
         <main class="app-main">
-            <!-- View: Public Gallery (no auth) -->
-            <section id="view-gallery" class="view hidden">
-                <div class="landing-hero">
-                    <h1 data-i18n="landing.hero.title">AutoSu Studio</h1>
-                    <p class="landing-tagline" data-i18n="landing.hero.tagline">AI Subtitles that pop. Automatically.</p>
-                    <p class="landing-desc" data-i18n="landing.hero.desc">Upload your video, pick a style, and get a burned-in subtitles file in minutes.</p>
-                    <div class="landing-cta">
-                        <button class="btn btn-primary btn-lg" id="landing-cta-primary" data-i18n="landing.hero.cta.primary">🚀 Start for Free</button>
-                        <a class="btn btn-ghost btn-lg" href="#/gallery" data-i18n="landing.hero.cta.secondary">See showcase →</a>
-                    </div>
-                </div>
-
-                <div class="landing-features">
-                    <div class="landing-feature">
-                        <div class="landing-feature-icon">🎨</div>
-                        <h3 data-i18n="landing.feature1.title">21 Subtitle Styles</h3>
-                        <p data-i18n="landing.feature1.desc">From vibrant yellow_pop to premium luxury_gold.</p>
-                    </div>
-                    <div class="landing-feature">
-                        <div class="landing-feature-icon">🤖</div>
-                        <h3 data-i18n="landing.feature2.title">Accurate AI Transcription</h3>
-                        <p data-i18n="landing.feature2.desc">Whisper + M3 spell-fix in multiple languages.</p>
-                    </div>
-                    <div class="landing-feature">
-                        <div class="landing-feature-icon">🔓</div>
-                        <h3 data-i18n="landing.feature3.title">No Signup Required</h3>
-                        <p data-i18n="landing.feature3.desc">Open and use immediately. Work shows in the public gallery.</p>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title" data-i18n="landing.gallery.title">🌟 Latest Work</div>
-                    </div>
-                    <div class="panel-body">
-                        <div id="gallery-grid" class="gallery-grid">
-                            <p class="form-hint" style="text-align:center; padding:1rem;" data-i18n="gallery.empty">No public jobs yet. Check back soon!</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
             <!-- View: Dashboard (default landing for logged-in users) -->
             <section id="view-dashboard" class="view hidden">
                 <div class="view-header">
@@ -205,47 +157,57 @@
             </section>
 
             <!-- View: New Job -->
-            <section id="view-new" class="view hidden">
+            <section id="view-new" class="view create-view hidden" aria-labelledby="create-title">
                 <div class="view-header">
-                    <h2>📤 New Subtitle Job</h2>
-                    <p class="view-sub"><span data-i18n="newjob.hint">Upload → AI suggests → Pick style → Configure → Submit. 7 steps, takes ~30 seconds.</span></p>
+                    <div>
+                        <h1 id="create-title" data-i18n="create.title">Create video</h1>
+                        <p class="view-sub" data-i18n="create.subtitle">Add accurate subtitles or normalize a video before processing.</p>
+                    </div>
+                </div>
+                <div class="create-mode-switch" role="tablist" aria-label="Create mode">
+                    <a class="create-mode active" href="#/new" role="tab" aria-selected="true" data-i18n="create.mode.subtitle">Subtitles</a>
+                    <a class="create-mode" href="#/normalize" role="tab" aria-selected="false" data-i18n="create.mode.normalize">Normalize video</a>
+                </div>
+                <div class="view-header create-intro">
+                    <h2 data-i18n="newjob.title">New Subtitle Job</h2>
+                    <p class="view-sub"><span data-i18n="newjob.hint">Upload → Review style suggestions → Configure → Submit.</span></p>
                 </div>
 
                 <!-- Wizard progress stepper -->
-                <div class="wizard-stepper" id="wizard-stepper">
-                    <button class="wizard-step active" data-step="1" type="button" title="Upload">
+                <div class="wizard-stepper" id="wizard-stepper" role="list" aria-label="Subtitle creation progress">
+                    <button class="wizard-step active" data-step="1" type="button" title="Upload" aria-current="step">
                         <span class="wizard-num">1</span>
-                        <span class="wizard-label">Upload</span>
+                        <span class="wizard-label" data-i18n="wizard.step1">Upload</span>
                     </button>
                     <span class="wizard-arrow">→</span>
-                    <button class="wizard-step" data-step="2" type="button" title="AI Analysis" disabled>
+                    <button class="wizard-step" data-step="2" type="button" title="Style Suggestions" disabled>
                         <span class="wizard-num">2</span>
-                        <span class="wizard-label">AI Analysis</span>
+                        <span class="wizard-label" data-i18n="wizard.step2">Style Suggestions</span>
                     </button>
                     <span class="wizard-arrow">→</span>
                     <button class="wizard-step" data-step="3" type="button" title="Pick Style" disabled>
                         <span class="wizard-num">3</span>
-                        <span class="wizard-label">Style</span>
+                        <span class="wizard-label" data-i18n="wizard.step3">Style</span>
                     </button>
                     <span class="wizard-arrow">→</span>
                     <button class="wizard-step" data-step="4" type="button" title="Subtitle Text" disabled>
                         <span class="wizard-num">4</span>
-                        <span class="wizard-label">Text</span>
+                        <span class="wizard-label" data-i18n="wizard.step4">Text</span>
                     </button>
                     <span class="wizard-arrow">→</span>
                     <button class="wizard-step" data-step="5" type="button" title="Model" disabled>
                         <span class="wizard-num">5</span>
-                        <span class="wizard-label">Model</span>
+                        <span class="wizard-label" data-i18n="wizard.step5">Model</span>
                     </button>
                     <span class="wizard-arrow">→</span>
                     <button class="wizard-step" data-step="6" type="button" title="Preflight" disabled>
                         <span class="wizard-num">6</span>
-                        <span class="wizard-label">Preflight</span>
+                        <span class="wizard-label" data-i18n="wizard.step6">Preflight</span>
                     </button>
                     <span class="wizard-arrow">→</span>
                     <button class="wizard-step" data-step="7" type="button" title="Submit" disabled>
                         <span class="wizard-num">7</span>
-                        <span class="wizard-label">Submit</span>
+                        <span class="wizard-label" data-i18n="wizard.step7">Submit</span>
                     </button>
                 </div>
 
@@ -255,30 +217,29 @@
                         <div class="panel-title"><span class="wizard-badge">1</span> <span data-i18n="newjob.step1">Upload Video</span></div>
                     </div>
                     <div class="panel-body">
-                        <div id="dropzone" class="dropzone">
-                            <div class="dropzone-icon">📁</div>
+                        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-controls="file-input" aria-describedby="dropzone-hint" data-i18n-title="newjob.dz.text" title="Choose video files">
                             <div class="dropzone-text"><span data-i18n="newjob.dz.text">Drop one or more videos here, or click to select</span></div>
-                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm · max 500MB each · multi-file batch OK</div>
+                            <div class="dropzone-hint" id="dropzone-hint" data-i18n="newjob.dz.hint">Supports: .mp4 .mov .mkv .avi .webm · max 500MB each · multi-file batch OK</div>
                             <input type="file" id="file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" multiple hidden />
                         </div>
-                        <div id="upload-queue" class="upload-queue"></div>
+                        <div id="upload-queue" class="upload-queue" aria-live="polite"></div>
                         <div class="wizard-nav">
                             <span class="wizard-hint" id="wizard-hint-1">Add a video to continue</span>
-                            <button class="btn btn-primary wizard-next" data-from="1" type="button" disabled>Next: AI Analysis →</button>
+                            <button class="btn btn-primary wizard-next" data-from="1" type="button" disabled>Next: Style Suggestions →</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Step 2: AI Analysis -->
+                <!-- Step 2: style suggestions -->
                 <div class="panel" data-wizard-panel="2" style="display:none;">
                     <div class="panel-header">
-                        <div class="panel-title"><span class="wizard-badge">2</span> 🤖 AI Analysis</div>
+                        <div class="panel-title"><span class="wizard-badge">2</span> ✨ Style Suggestions</div>
                     </div>
                     <div class="panel-body">
-                        <p class="form-hint" style="margin-top:0;">M3 analyzes your video metadata to recommend templates that fit your content best.</p>
-                        <div id="ai-suggest-panel" class="ai-suggest-panel">
+                        <p class="form-hint" style="margin-top:0;">Uses local video metadata rules by default. If an AI provider is configured, the source badge below will say AI-powered.</p>
+                        <div id="ai-suggest-panel" class="ai-suggest-panel" aria-live="polite">
                             <div class="ai-suggest-header">
-                                <span class="ai-suggest-title">🤖 AI Suggestions</span>
+                                <span class="ai-suggest-title">✨ Template Suggestions</span>
                                 <span class="ai-suggest-source" id="ai-suggest-source"></span>
                             </div>
                             <div class="ai-suggest-grid" id="ai-suggest-grid">
@@ -299,7 +260,7 @@
                     </div>
                     <div class="panel-body">
                         <p class="form-hint" style="margin-top:0;">Click a template to select. Click <strong>Preview</strong> to see a 5s sample.</p>
-                        <div class="template-picker" id="template-picker">
+                        <div class="template-picker" id="template-picker" role="radiogroup" aria-label="Subtitle style">
                             <!-- populated by JS -->
                         </div>
                         <div class="wizard-nav">
@@ -399,14 +360,6 @@
                                     <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
                                 </div>
                             </label>
-                            <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
-                                <input type="radio" name="opt-model-radio" value="pathumma" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">Pathumma (TH)</span></div>
-                                    <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
-                                    <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
-                                </div>
-                            </label>
                             <label class="model-card">
                                 <input type="radio" name="opt-model-radio" value="large" checked />
                                 <div class="model-card-body">
@@ -422,11 +375,12 @@
                             <option value="base">base</option>
                             <option value="small">small</option>
                             <option value="medium">medium</option>
+                            <option value="pathumma">pathumma</option>
                             <option value="large" selected>large</option>
                         </select>
-                        <label class="spellfix-toggle" style="margin-top:1rem;">
-                            <input id="opt-spellfix" type="checkbox" checked />
-                            <span>AI spellfix (M3) — fixes common ASR errors</span>
+                        <label class="spellfix-toggle" id="spellfix-toggle" style="margin-top:1rem;">
+                            <input id="opt-spellfix" type="checkbox" disabled />
+                            <span>AI spellfix — unavailable unless a provider capability is enabled</span>
                         </label>
                         <div class="wizard-nav">
                             <button class="btn btn-ghost wizard-prev" data-from="5" type="button">← Back</button>
@@ -442,7 +396,7 @@
                     </div>
                     <div class="panel-body">
                         <p class="form-hint" style="margin-top:0;">Checking your config against current system resources (VRAM, disk, model size).</p>
-                        <div id="preflight-panel" class="preflight-panel">
+                        <div id="preflight-panel" class="preflight-panel" aria-live="polite">
                             <div class="preflight-summary">
                                 <span class="preflight-eta" id="preflight-eta">⏱ Estimating…</span>
                                 <span class="preflight-system" id="preflight-system"></span>
@@ -480,9 +434,12 @@
             <section id="view-jobs" class="view hidden">
                 <div class="view-header">
                     <h2>📋 My Jobs</h2>
-                    <button id="btn-refresh-jobs" class="btn btn-ghost">↻ Refresh</button>
+                    <div class="view-header-actions">
+                        <a class="btn btn-ghost" href="#/history" data-i18n="history.title">History</a>
+                        <button id="btn-refresh-jobs" class="btn btn-ghost">↻ Refresh</button>
+                    </div>
                 </div>
-                <div id="jobs-list" class="jobs-list">
+                <div id="jobs-list" class="jobs-list" aria-live="polite">
                     <div class="empty-state">No jobs yet. <a href="#/new">Create your first one →</a></div>
                 </div>
             </section>
@@ -506,9 +463,9 @@
                             <div><strong>Started:</strong> <span id="jd-started"></span></div>
                             <div><strong>Finished:</strong> <span id="jd-finished"></span></div>
                         </div>
-                        <div class="job-progress" id="jd-progress">
-                            <div class="progress-bar"><div id="jd-bar" class="progress-bar-fill" style="width:0%"></div></div>
-                            <div id="jd-msg" class="job-progress-msg"></div>
+                        <div class="job-progress" id="jd-progress" aria-live="polite">
+                            <div class="progress-bar" id="jd-progressbar" role="progressbar" aria-label="Job progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="jd-bar" class="progress-bar-fill" style="width:0%"></div></div>
+                            <div id="jd-msg" class="job-progress-msg" role="status"></div>
                         </div>
                         <div class="job-actions">
                             <button id="jd-download" class="btn btn-primary hidden"><span data-i18n="job.download">⬇ Download</span></button>
@@ -516,6 +473,18 @@
                             <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
                             <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
                         </div>
+                    </div>
+                </div>
+                <div class="panel job-output-panel hidden" id="jd-output-panel" aria-labelledby="jd-output-title" aria-busy="false">
+                    <div class="panel-header">
+                        <div class="panel-title" id="jd-output-title">Normalized output</div>
+                        <span class="job-output-status" id="jd-output-status" role="status" aria-live="polite"></span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="job-output-player">
+                            <video id="jd-output-video" class="job-output-video hidden" controls playsinline preload="metadata"></video>
+                        </div>
+                        <p class="form-hint job-output-hint" id="jd-output-hint">Loading normalized video…</p>
                     </div>
                 </div>
                 <div class="panel" id="jd-compare-panel" style="display:none;">
@@ -558,10 +527,10 @@
                         </div>
                     </div>
                     <div class="panel-body">
-                        <div id="jd-reburn-row" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm);">
+                        <div id="jd-reburn-row" class="hidden" aria-hidden="true" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm);">
                             <span style="margin-right:0.5rem; font-size:0.85rem;">🔥 Re-burn with template:</span>
                             <select id="jd-reburn-template" style="min-width:160px;"></select>
-                            <button id="jd-reburn-btn" class="btn btn-primary btn-sm" style="margin-left:0.4rem;"><span data-i18n="history.reburn">Re-burn</span></button>
+                            <button id="jd-reburn-btn" class="btn btn-primary btn-sm" style="margin-left:0.4rem;" type="button" disabled><span data-i18n="history.reburn">Re-burn</span></button>
                         </div>
                         <div id="jd-cues-list" class="cues-list">
                             <p class="form-hint" style="text-align:center; padding:1rem;">No cues (job hasn't transcribed yet, or no SRT file).</p>
@@ -582,6 +551,7 @@
             <section id="view-settings" class="view hidden">
                 <div class="view-header">
                     <h2>⚙️ Settings</h2>
+                    <a class="btn btn-ghost" href="#/developer" data-i18n="developer.title">Developer API</a>
                 </div>
                 <div class="panel">
                     <div class="panel-header">
@@ -609,7 +579,7 @@
                 </div>
                 <div class="panel">
                     <div class="panel-header">
-                        <div class="panel-title">AutoSu Defaults</div>
+                        <div class="panel-title">Subtitle Defaults</div>
                     </div>
                     <div class="panel-body">
                         <p class="form-hint">Default settings for new jobs. Override per-job on the New Job page.</p>
@@ -633,10 +603,20 @@
             </section>
 
             <!-- View: Normalize (preprocess video before subtitle) -->
-            <section id="view-normalize" class="view hidden">
+            <section id="view-normalize" class="view create-view hidden" aria-labelledby="normalize-create-title">
                 <div class="view-header">
-                    <h2>🎚️ Normalize Video</h2>
-                    <p class="view-sub">Clean & standardize videos for better subtitle results. Outputs MP4 ready for the New Job page.</p>
+                    <div>
+                        <h1 id="normalize-create-title" data-i18n="create.title">Create video</h1>
+                        <p class="view-sub" data-i18n="create.subtitle">Add accurate subtitles or normalize a video before processing.</p>
+                    </div>
+                </div>
+                <div class="create-mode-switch" role="tablist" aria-label="Create mode">
+                    <a class="create-mode" href="#/new" role="tab" aria-selected="false" data-i18n="create.mode.subtitle">Subtitles</a>
+                    <a class="create-mode active" href="#/normalize" role="tab" aria-selected="true" data-i18n="create.mode.normalize">Normalize video</a>
+                </div>
+                <div class="view-header create-intro">
+                    <h2 data-i18n="normalize.title">Normalize Video</h2>
+                    <p class="view-sub" data-i18n="normalize.hint">Pre-process videos for better subtitle results.</p>
                 </div>
 
                 <div class="panel">
@@ -644,10 +624,9 @@
                         <div class="panel-title">1. Upload Video</div>
                     </div>
                     <div class="panel-body">
-                        <div id="norm-dropzone" class="dropzone">
-                            <div class="dropzone-icon">📁</div>
+                        <div id="norm-dropzone" class="dropzone" role="button" tabindex="0" aria-controls="norm-file-input" aria-describedby="norm-dropzone-hint">
                             <div class="dropzone-text"><span data-i18n="newjob.dz.text">Drop video here, or click to select</span></div>
-                            <div class="dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
+                            <div class="dropzone-hint" id="norm-dropzone-hint">Supports: .mp4 .mov .mkv .avi .webm (max 500MB)</div>
                             <input type="file" id="norm-file-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm" hidden />
                         </div>
                         <div id="norm-upload-progress" class="upload-progress hidden">
@@ -655,7 +634,7 @@
                                 <span id="norm-upload-filename"></span>
                                 <span id="norm-upload-pct">0%</span>
                             </div>
-                            <div class="progress-bar"><div id="norm-upload-bar" class="progress-bar-fill" style="width:0%"></div></div>
+                            <div class="progress-bar" role="progressbar" aria-label="Normalize upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="norm-upload-bar" class="progress-bar-fill" style="width:0%"></div></div>
                         </div>
                         <div id="norm-probe" class="hidden" style="margin-top:0.8rem;">
                             <div class="form-hint" id="norm-probe-info"></div>
@@ -711,6 +690,15 @@
                                     <span>Quality (CRF)</span>
                                     <input id="norm-crf" type="number" min="0" max="51" value="18" />
                                 </label>
+                                <label>
+                                    <span>Encoding preset</span>
+                                    <select id="norm-preset">
+                                        <option value="ultrafast">Ultra fast</option>
+                                        <option value="fast" selected>Fast</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="slow">Slow</option>
+                                    </select>
+                                </label>
                             </div>
                         </details>
 
@@ -743,6 +731,17 @@
                                         <option value="">Keep original</option>
                                         <option value="1">Mono (1)</option>
                                         <option value="2" selected>Stereo (2)</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Audio bitrate</span>
+                                    <select id="norm-audio-bitrate">
+                                        <option value="96k">96 kbps</option>
+                                        <option value="128k">128 kbps</option>
+                                        <option value="160k">160 kbps</option>
+                                        <option value="192k" selected>192 kbps</option>
+                                        <option value="256k">256 kbps</option>
+                                        <option value="320k">320 kbps</option>
                                     </select>
                                 </label>
                             </div>
@@ -793,7 +792,7 @@
                             <button id="norm-run" class="btn btn-primary" disabled>▶ Run Normalize</button>
                             <button id="norm-save-defaults" class="btn btn-ghost" style="margin-left:auto;">💾 Save as default</button>
                         </div>
-                        <div id="norm-result" class="hidden" style="margin-top:0.8rem;"></div>
+                        <div id="norm-result" class="hidden" style="margin-top:0.8rem;" aria-live="polite"></div>
                     </div>
                 </div>
             </section>
@@ -801,8 +800,11 @@
             <!-- View: History (filter + search + bulk actions) -->
             <section id="view-history" class="view hidden">
                 <div class="view-header">
-                    <h2>📜 History</h2>
-                    <p class="view-sub">Browse, search, and re-run any of your past jobs.</p>
+                    <div>
+                        <h2>📜 History</h2>
+                        <p class="view-sub">Browse, search, and re-run any of your past jobs.</p>
+                    </div>
+                    <a class="btn btn-ghost" href="#/jobs" data-i18n="nav.jobs">My Jobs</a>
                 </div>
 
                 <div class="history-layout">
@@ -882,8 +884,11 @@
             <!-- View: Developer (API tokens + code snippets) -->
             <section id="view-developer" class="view hidden">
                 <div class="view-header">
-                    <h2>🧑‍💻 Developer</h2>
-                    <p class="view-sub">API tokens + ready-to-copy code snippets. Use the API to integrate AutoSu Studio into your own tools.</p>
+                    <div>
+                        <h2>Developer</h2>
+                        <p class="view-sub">API tokens + ready-to-copy code snippets. Use the API to integrate AiSub Studio into your own tools.</p>
+                    </div>
+                    <a class="btn btn-ghost" href="#/settings" data-i18n="settings.title">Settings</a>
                 </div>
 
                 <!-- 1. API base info -->
@@ -934,51 +939,17 @@
                             <button class="btn btn-ghost btn-sm snippet-copy" id="snippet-copy">Copy</button>
                             <pre><code id="snippet-code"></code></pre>
                         </div>
-                        <p class="form-hint" style="margin-top:0.75rem;">End-to-end flow: <code>init upload</code> → <code>upload chunk</code> → <code>complete</code> (returns job_id) → poll <code>GET /api/jobs/{id}</code> until status is <code>done</code> or <code>error</code> → download from <code>output_zip_path</code>.</p>
+                        <p class="form-hint" style="margin-top:0.75rem;">End-to-end flow: <code>init upload</code> → <code>upload chunk</code> → <code>complete</code> (returns upload_id) → <code>POST /api/jobs</code> → poll <code>GET /api/jobs/{id}</code> until status is <code>done</code> or <code>error</code>.</p>
                     </div>
                 </div>
 
-                <!-- 4. Webhooks -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title">🔔 Webhooks</div>
-                        <button id="btn-create-webhook" class="btn btn-primary">+ New Webhook</button>
-                    </div>
-                    <div class="panel-body">
-                        <p class="form-hint">
-                            Register a URL to receive POST events when your jobs change state.
-                            Each delivery is signed with HMAC-SHA256 — verify
-                            <code>X-AutoSu-Signature</code> on your server before trusting the payload.
-                        </p>
-                        <div id="webhook-list" class="webhook-list">
-                            <p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4b. Webhook delivery log -->
-                <div class="panel" id="webhook-deliveries-panel" style="display:none;">
-                    <div class="panel-header">
-                        <div class="panel-title" id="webhook-deliveries-title">Deliveries</div>
-                        <button class="btn btn-ghost btn-sm" id="btn-close-deliveries">✕ Close</button>
-                    </div>
-                    <div class="panel-body">
-                        <p class="form-hint">
-                            Most recent delivery attempts. Status 2xx = success. 4xx = permanent (fix your endpoint).
-                            5xx / network = transient (will be retried up to 3 times).
-                        </p>
-                        <div id="webhook-deliveries-list">
-                            <p class="form-hint">Loading…</p>
-                        </div>
-                    </div>
-                </div>
             </section>
         </main>
 
-        <div id="toast-container" class="toast-container"></div>
+        <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite" aria-atomic="true"></div>
     </div>
 
-    <script src="/static/i18n.js?v=20260803"></script>
-    <script type="module" src="/static/app.js?v=20260803"></script>
+    <script src="/static/i18n.js?v=20260805b"></script>
+    <script type="module" src="/static/app.js?v=20260806a"></script>
 </body>
 </html>

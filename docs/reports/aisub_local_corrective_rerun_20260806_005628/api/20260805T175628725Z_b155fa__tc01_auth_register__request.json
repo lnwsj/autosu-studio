@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T175628725Z_b155fa__tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "b898d5279f058b5de084e691621ed4511d28bcb4aab0f16c4778f951be990d93",
+  "requests": [
+    {
+      "sequence": 1,
+      "method": "GET",
+      "path": "/api/config",
+      "query": "",
+      "request_id": "ui-85c57a8f-bd74-47e4-a371-ae694e060fb7",
+      "headers": {
+        "x-request-id": "ui-85c57a8f-bd74-47e4-a371-ae694e060fb7"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 2,
+      "method": "POST",
+      "path": "/api/auth/register",
+      "query": "",
+      "request_id": "ui-fdc62ab0-b947-425d-a951-508829ce474d",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-fdc62ab0-b947-425d-a951-508829ce474d"
+      },
+      "body": {
+        "email": "evidence-20260805t175628725zb155fa@example.com",
+        "password": "[REDACTED]",
+        "display_name": "Evidence Runner"
+      }
+    },
+    {
+      "sequence": 3,
+      "method": "GET",
+      "path": "/api/auth/me",
+      "query": "",
+      "request_id": "ui-37fc8834-f6fb-4a61-af84-c1e0ad1d1f31",
+      "headers": {
+        "x-request-id": "ui-37fc8834-f6fb-4a61-af84-c1e0ad1d1f31"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 4,
+      "method": "GET",
+      "path": "/api/autosu/settings",
+      "query": "",
+      "request_id": "ui-dc42a689-dd5c-4965-8fda-21f6988d7886",
+      "headers": {
+        "x-request-id": "ui-dc42a689-dd5c-4965-8fda-21f6988d7886"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 5,
+      "method": "GET",
+      "path": "/api/dashboard/stats",
+      "query": "",
+      "request_id": "ui-39e1f709-26a2-4b9b-9446-b2f9fe652139",
+      "headers": {
+        "x-request-id": "ui-39e1f709-26a2-4b9b-9446-b2f9fe652139"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 6,
+      "method": "GET",
+      "path": "/api/dashboard/recent",
+      "query": "?limit=8",
+      "request_id": "ui-1d07386e-7d7e-4cb8-9426-70f0ccda3390",
+      "headers": {
+        "x-request-id": "ui-1d07386e-7d7e-4cb8-9426-70f0ccda3390"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    }
+  ]
+}

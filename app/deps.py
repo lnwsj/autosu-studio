@@ -43,7 +43,7 @@ def _user_from_request(request: Request, required: bool) -> dict | None:
             token_hash = _hl.sha256(token.encode("utf-8")).hexdigest()
             conn = get_connection()
             row = conn.execute(
-                "SELECT user_id FROM api_tokens WHERE token_hash = %s",
+                "SELECT user_id FROM api_tokens WHERE token_hash = ?",
                 (token_hash,),
             ).fetchone()
             if row:
@@ -53,7 +53,7 @@ def _user_from_request(request: Request, required: bool) -> dict | None:
                     from datetime import datetime, timezone as _tz
                     now = datetime.now(_tz.utc).isoformat()
                     conn.execute(
-                        "UPDATE api_tokens SET last_used_at = %s WHERE token_hash = %s",
+                        "UPDATE api_tokens SET last_used_at = ? WHERE token_hash = ?",
                         (now, token_hash),
                     )
                     conn.commit()
@@ -74,7 +74,7 @@ def _user_from_request(request: Request, required: bool) -> dict | None:
     conn = get_connection()
     row = conn.execute(
         "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-        "FROM users WHERE id = %s",
+        "FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
     if not row:

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T181945570Z_ffafe1__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "evidence_runner_sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621",
+  "timings": [
+    {
+      "sequence": 40,
+      "request_id": "ui-9904be6f-5547-48d4-a2db-8e23698a9424",
+      "started_at": "2026-08-05T18:20:17.142Z",
+      "ended_at": "2026-08-05T18:20:17.163Z",
+      "duration_ms": 21.8
+    },
+    {
+      "sequence": 41,
+      "request_id": "ui-61cbd510-917d-4005-838e-a1594835437d",
+      "started_at": "2026-08-05T18:20:17.164Z",
+      "ended_at": "2026-08-05T18:20:17.195Z",
+      "duration_ms": 30.5
+    },
+    {
+      "sequence": 42,
+      "request_id": "harness-mobile-52d415d4-4fc3-472d-8ea6-4b3bbd49f5b8",
+      "started_at": "2026-08-05T18:20:17.209Z",
+      "ended_at": "2026-08-05T18:20:17.233Z",
+      "duration_ms": 23.6
+    },
+    {
+      "sequence": 43,
+      "request_id": "harness-mobile-e77682cd-f025-41c8-8a6b-e1e857cbb13d",
+      "started_at": "2026-08-05T18:20:17.233Z",
+      "ended_at": "2026-08-05T18:20:17.250Z",
+      "duration_ms": 16.2
+    },
+    {
+      "sequence": 44,
+      "request_id": "harness-mobile-c0e2a07f-3a72-418a-b9db-af6d9712604e",
+      "started_at": "2026-08-05T18:20:17.250Z",
+      "ended_at": "2026-08-05T18:20:17.268Z",
+      "duration_ms": 17.7
+    },
+    {
+      "sequence": 45,
+      "request_id": "ui-68795ad5-12ca-497f-b693-df553e4514b9",
+      "started_at": "2026-08-05T18:20:17.713Z",
+      "ended_at": "2026-08-05T18:20:17.735Z",
+      "duration_ms": 21.9
+    },
+    {
+      "sequence": 46,
+      "request_id": "ui-6283def1-cc56-4eff-95b9-0d007d7b491f",
+      "started_at": "2026-08-05T18:20:17.737Z",
+      "ended_at": "2026-08-05T18:20:17.753Z",
+      "duration_ms": 16.3
+    },
+    {
+      "sequence": 47,
+      "request_id": "ui-9033121b-2e37-47cb-ba2a-62acf49ab4d7",
+      "started_at": "2026-08-05T18:20:17.754Z",
+      "ended_at": "2026-08-05T18:20:17.860Z",
+      "duration_ms": 105.7
+    }
+  ]
+}

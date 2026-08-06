@@ -1,0 +1,44 @@
+[Unit]
+Description=AiSub Studio production web and media worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sj88
+Group=sj88
+WorkingDirectory=/opt/aisub-studio/current
+EnvironmentFile=/opt/aisub-studio/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/opt/aisub-studio/current/vendor
+UMask=0077
+# Capacity-safe transitional dependency runtime. Code, data, DB, service and
+# caches remain independent; the existing 6.6 GiB venv is mounted read-only.
+ExecStart=/opt/autosu-studio/.venv/bin/python /opt/aisub-studio/current/main.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+KillMode=mixed
+LimitNOFILE=65535
+
+# Service hardening. Runtime writes are confined to this deployment.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/var/lib/aisub-studio /var/cache/aisub-studio
+ReadOnlyPaths=/opt/autosu-studio/.venv /opt/autosu-studio/models
+
+# CUDA and FFmpeg require access to the host device nodes.
+PrivateDevices=false
+
+[Install]
+WantedBy=multi-user.target

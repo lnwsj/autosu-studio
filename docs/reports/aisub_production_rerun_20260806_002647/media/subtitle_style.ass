@@ -1,0 +1,60 @@
+[Script Info]
+ScriptType: v4.00+
+; AutoSuTemplateRequested: default
+; AutoSuTemplateResolved: default
+; AutoSuTemplateRandomized: false
+; AutoSuTemplateRandomSeed: 
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: 720
+PlayResY: 1280
+
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: Default,NotoSansThai-Regular,42,&H00FFFFFF&,&H00FFFFFF&,&H00000000&,&H33000000&,0,0,0,0,100,100,0,0,1,1,1,5,20,20,0,1
+
+[Events]
+Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
+Dialogue: 0,0:00:00.00,0:00:00.55,Default,,0,0,0,,{\an5\pos(360,1126)}นั่
+Dialogue: 0,0:00:00.55,0:00:01.11,Default,,0,0,0,,{\an5\pos(360,1126)}นสุ
+Dialogue: 0,0:00:01.11,0:00:01.66,Default,,0,0,0,,{\an5\pos(360,1126)}รรั
+Dialogue: 0,0:00:01.66,0:00:02.22,Default,,0,0,0,,{\an5\pos(360,1126)}ชเร
+Dialogue: 0,0:00:02.22,0:00:02.77,Default,,0,0,0,,{\an5\pos(360,1126)}า c
+Dialogue: 0,0:00:02.77,0:00:03.32,Default,,0,0,0,,{\an5\pos(360,1126)}har
+Dialogue: 0,0:00:03.32,0:00:03.88,Default,,0,0,0,,{\an5\pos(360,1126)}geช
+Dialogue: 0,0:00:03.88,0:00:04.43,Default,,0,0,0,,{\an5\pos(360,1126)}ีวิ
+Dialogue: 0,0:00:04.43,0:00:04.99,Default,,0,0,0,,{\an5\pos(360,1126)}ตแล
+Dialogue: 0,0:00:04.99,0:00:05.54,Default,,0,0,0,,{\an5\pos(360,1126)}้ว
+Dialogue: 0,0:00:05.54,0:00:05.79,Default,,0,0,0,,{\an5\pos(360,1126)}ท่า
+Dialogue: 0,0:00:05.79,0:00:06.04,Default,,0,0,0,,{\an5\pos(360,1126)}นกล
+Dialogue: 0,0:00:06.04,0:00:06.29,Default,,0,0,0,,{\an5\pos(360,1126)}gos
+Dialogue: 0,0:00:06.29,0:00:06.54,Default,,0,0,0,,{\an5\pos(360,1126)}ถว
+Dialogue: 0,0:00:06.54,0:00:06.79,Default,,0,0,0,,{\an5\pos(360,1126)}ozi
+Dialogue: 0,0:00:06.79,0:00:06.99,Default,,0,0,0,,{\an5\pos(360,1126)}l
+Dialogue: 0,0:00:06.98,0:00:07.23,Default,,0,0,0,,{\an5\pos(360,1126)}เชs
+Dialogue: 0,0:00:07.23,0:00:07.48,Default,,0,0,0,,{\an5\pos(360,1126)}ka
+Dialogue: 0,0:00:07.48,0:00:07.73,Default,,0,0,0,,{\an5\pos(360,1126)}เซิ
+Dialogue: 0,0:00:07.73,0:00:07.98,Default,,0,0,0,,{\an5\pos(360,1126)}ค n
+Dialogue: 0,0:00:07.98,0:00:08.23,Default,,0,0,0,,{\an5\pos(360,1126)}umb
+Dialogue: 0,0:00:08.23,0:00:08.43,Default,,0,0,0,,{\an5\pos(360,1126)}er
+Dialogue: 0,0:00:07.42,0:00:07.67,Default,,0,0,0,,{\an5\pos(360,1126)}โอเ
+Dialogue: 0,0:00:07.67,0:00:07.92,Default,,0,0,0,,{\an5\pos(360,1126)}ค s
+Dialogue: 0,0:00:07.92,0:00:08.17,Default,,0,0,0,,{\an5\pos(360,1126)}hor
+Dialogue: 0,0:00:08.17,0:00:08.42,Default,,0,0,0,,{\an5\pos(360,1126)}ten
+Dialogue: 0,0:00:08.42,0:00:08.67,Default,,0,0,0,,{\an5\pos(360,1126)}พ
+Dialogue: 0,0:00:08.67,0:00:08.92,Default,,0,0,0,,{\an5\pos(360,1126)}con
+Dialogue: 0,0:00:08.92,0:00:09.17,Default,,0,0,0,,{\an5\pos(360,1126)}tro
+Dialogue: 0,0:00:09.17,0:00:09.37,Default,,0,0,0,,{\an5\pos(360,1126)}ls
+Dialogue: 0,0:00:08.14,0:00:08.39,Default,,0,0,0,,{\an5\pos(360,1126)}เพิ
+Dialogue: 0,0:00:08.39,0:00:08.64,Default,,0,0,0,,{\an5\pos(360,1126)}่มส
+Dialogue: 0,0:00:08.64,0:00:08.89,Default,,0,0,0,,{\an5\pos(360,1126)}าย
+Dialogue: 0,0:00:08.89,0:00:09.14,Default,,0,0,0,,{\an5\pos(360,1126)}Fau
+Dialogue: 0,0:00:09.14,0:00:09.34,Default,,0,0,0,,{\an5\pos(360,1126)}ber
+Dialogue: 0,0:00:08.74,0:00:08.99,Default,,0,0,0,,{\an5\pos(360,1126)}ให้
+Dialogue: 0,0:00:08.99,0:00:09.24,Default,,0,0,0,,{\an5\pos(360,1126)}อดเ
+Dialogue: 0,0:00:09.24,0:00:09.49,Default,,0,0,0,,{\an5\pos(360,1126)}สีย
+Dialogue: 0,0:00:09.49,0:00:09.74,Default,,0,0,0,,{\an5\pos(360,1126)}งia
+Dialogue: 0,0:00:09.74,0:00:09.99,Default,,0,0,0,,{\an5\pos(360,1126)}ud
+Dialogue: 0,0:00:09.99,0:00:10.24,Default,,0,0,0,,{\an5\pos(360,1126)}per
+Dialogue: 0,0:00:10.24,0:00:10.49,Default,,0,0,0,,{\an5\pos(360,1126)}for
+Dialogue: 0,0:00:10.49,0:00:10.74,Default,,0,0,0,,{\an5\pos(360,1126)}med

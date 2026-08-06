@@ -235,7 +235,7 @@ print(f'✓ Got {len(cues)} cues')
 rsync -avz app/ sj88@157.85.107.40:/opt/autosu-studio/app/
 
 # 2. Restart
-ssh sj88@157.85.107.40 "echo 'BsNmc0\$TSt\$e' | sudo -S systemctl restart autosu-studio.service"
+ssh sj88@157.85.107.40 "sudo systemctl restart autosu-studio.service"
 
 # 3. Submit test job via UI
 # - Use a 10-30s video with the target language

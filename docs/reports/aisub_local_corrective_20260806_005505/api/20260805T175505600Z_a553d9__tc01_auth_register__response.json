@@ -1,0 +1,324 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T175505600Z_a553d9__tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "9aaa0299e7dbb6753e0626d8f5b668517a90970633f0c3d06ac776f18eb3f41f",
+  "responses": [
+    {
+      "sequence": 1,
+      "request_id": "ui-320edff8-bbc8-4910-9248-bb607a3128f4",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-320edff8-bbc8-4910-9248-bb607a3128f4",
+      "headers": {
+        "content-length": "213",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-320edff8-bbc8-4910-9248-bb607a3128f4"
+      },
+      "body": {
+        "name": "AiSub Studio",
+        "version": "2.0.0",
+        "guest_enabled": false,
+        "gallery_enabled": false,
+        "webhooks_enabled": false,
+        "realtime_enabled": false,
+        "spellfix_enabled": false,
+        "available_models": [],
+        "max_upload_bytes": 524288000
+      }
+    },
+    {
+      "sequence": 2,
+      "request_id": "ui-676b478e-ba01-4473-9106-8b8fb3caf024",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-676b478e-ba01-4473-9106-8b8fb3caf024",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "601",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:06 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-676b478e-ba01-4473-9106-8b8fb3caf024"
+      },
+      "body": {
+        "access_token": "[REDACTED]",
+        "refresh_token": "[REDACTED]",
+        "access_expires_at": 1785953406,
+        "refresh_expires_at": 1788544506,
+        "user": {
+          "id": 1,
+          "email": "evidence-20260805t175505600za553d9@example.com",
+          "display_name": "Evidence Runner",
+          "role": "user",
+          "plan": "free",
+          "status": "active",
+          "created_at": "2026-08-05T17:55:06.766439+00:00"
+        }
+      }
+    },
+    {
+      "sequence": 3,
+      "request_id": "ui-bde4e93a-937b-40dd-8d4c-2b7b354f412f",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-bde4e93a-937b-40dd-8d4c-2b7b354f412f",
+      "headers": {
+        "content-length": "240",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:06 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-bde4e93a-937b-40dd-8d4c-2b7b354f412f"
+      },
+      "body": {
+        "id": 1,
+        "email": "evidence-20260805t175505600za553d9@example.com",
+        "display_name": "Evidence Runner",
+        "role": "user",
+        "plan": "free",
+        "status": "active",
+        "created_at": "2026-08-05T17:55:06.766439+00:00",
+        "updated_at": "2026-08-05T17:55:06.766439+00:00"
+      }
+    },
+    {
+      "sequence": 4,
+      "request_id": "ui-af8afdfd-d2bc-4f6c-bbce-da40fb6417b3",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-af8afdfd-d2bc-4f6c-bbce-da40fb6417b3",
+      "headers": {
+        "content-length": "2669",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:06 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-af8afdfd-d2bc-4f6c-bbce-da40fb6417b3"
+      },
+      "body": {
+        "settings": {
+          "enabled": true,
+          "model_name": "large",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "templates": [
+          {
+            "id": "default",
+            "name": "Default",
+            "sample_class": "default",
+            "description": "Clean white text with black outline."
+          },
+          {
+            "id": "outline",
+            "name": "Outline",
+            "sample_class": "outline",
+            "description": "Thicker outline for noisy footage."
+          },
+          {
+            "id": "yellow_pop",
+            "name": "Yellow Pop",
+            "sample_class": "yellow",
+            "description": "TikTok-style yellow caption."
+          },
+          {
+            "id": "neon",
+            "name": "Neon",
+            "sample_class": "neon",
+            "description": "Cyan neon glow."
+          },
+          {
+            "id": "blue_glow",
+            "name": "Blue Glow",
+            "sample_class": "blue",
+            "description": "White text with blue glow."
+          },
+          {
+            "id": "box",
+            "name": "Box",
+            "sample_class": "box",
+            "description": "Readable boxed caption."
+          },
+          {
+            "id": "sticker",
+            "name": "Sticker",
+            "sample_class": "sticker",
+            "description": "White sticker text with pink edge."
+          },
+          {
+            "id": "green_pop",
+            "name": "Green Pop",
+            "sample_class": "green",
+            "description": "Green gaming-style caption."
+          },
+          {
+            "id": "karaoke_highlight",
+            "name": "Karaoke",
+            "sample_class": "karaoke",
+            "description": "ASS karaoke highlight follows words."
+          },
+          {
+            "id": "luxury_gold",
+            "name": "Luxury Gold",
+            "sample_class": "gold",
+            "description": "Premium gold headline look."
+          },
+          {
+            "id": "comic_burst",
+            "name": "Comic Burst",
+            "sample_class": "comic",
+            "description": "Big comic style for hooks."
+          },
+          {
+            "id": "red_alert",
+            "name": "Red Alert",
+            "sample_class": "red",
+            "description": "Urgent red caption."
+          },
+          {
+            "id": "purple_punch",
+            "name": "Purple Punch",
+            "sample_class": "purple",
+            "description": "Purple creator style."
+          },
+          {
+            "id": "cyan_ice",
+            "name": "Cyan Ice",
+            "sample_class": "ice",
+            "description": "Cool cyan-white caption."
+          },
+          {
+            "id": "orange_sale",
+            "name": "Orange Sale",
+            "sample_class": "orange",
+            "description": "Orange promo caption."
+          },
+          {
+            "id": "white_shadow",
+            "name": "White Shadow",
+            "sample_class": "white-shadow",
+            "description": "Minimal white with soft shadow."
+          },
+          {
+            "id": "black_label",
+            "name": "Black Label",
+            "sample_class": "black-label",
+            "description": "High-contrast label bar."
+          },
+          {
+            "id": "retro_pixel",
+            "name": "Retro Pixel",
+            "sample_class": "pixel",
+            "description": "Retro pixel headline."
+          },
+          {
+            "id": "soft_pastel",
+            "name": "Soft Pastel",
+            "sample_class": "pastel",
+            "description": "Soft pastel caption."
+          },
+          {
+            "id": "lime_pop",
+            "name": "Lime Pop",
+            "sample_class": "lime",
+            "description": "Bright lime social caption."
+          },
+          {
+            "id": "random_mix",
+            "name": "Random Mix",
+            "sample_class": "random",
+            "description": "Random preset plus small typography/color variation per output."
+          }
+        ],
+        "config_path": "managed"
+      }
+    },
+    {
+      "sequence": 5,
+      "request_id": "ui-ab21d24d-dc18-4fff-8940-df8774507020",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-ab21d24d-dc18-4fff-8940-df8774507020",
+      "headers": {
+        "content-length": "199",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:06 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-ab21d24d-dc18-4fff-8940-df8774507020"
+      },
+      "body": {
+        "total_jobs": 0,
+        "total_done": 0,
+        "total_error": 0,
+        "total_pending": 0,
+        "total_output_bytes": 0,
+        "total_outputs": 0,
+        "today_jobs": 0,
+        "week_jobs": 0,
+        "month_jobs": 0,
+        "most_used_template": null,
+        "most_recent_job": null
+      }
+    },
+    {
+      "sequence": 6,
+      "request_id": "ui-7dd0d6a7-7d1e-4f3e-8af1-0c8b7bb600c6",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-7dd0d6a7-7d1e-4f3e-8af1-0c8b7bb600c6",
+      "headers": {
+        "content-length": "11",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:55:06 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-7dd0d6a7-7d1e-4f3e-8af1-0c8b7bb600c6"
+      },
+      "body": {
+        "jobs": []
+      }
+    }
+  ]
+}

@@ -75,7 +75,16 @@ def create_access_token(*, user_id: int, email: str, role: str) -> tuple[str, in
 def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decode and verify a JWT access token. Returns payload or None."""
     try:
+        # Reject non-canonical base64url spellings before signature validation.
+        # Different final characters can otherwise decode to the same bytes when
+        # they only alter unused padding bits, which makes tampering ambiguous in
+        # logs and evidence even though the HMAC bytes are unchanged.
+        parts = token.split(".")
+        if len(parts) != 3 or any(_b64url_encode(_b64url_decode(part)) != part for part in parts):
+            return None
         payload = jwt.decode(token, settings.auth_secret, algorithms=["HS256"])
+    except (ValueError, UnicodeError):
+        return None
     except jwt.ExpiredSignatureError:
         return None
     except jwt.InvalidTokenError:

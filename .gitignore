@@ -75,6 +75,10 @@ coverage.xml
 # ===== Test artifacts =====
 .tox/
 .nox/
+node_modules/
+playwright-report/
+test-results/
+.playwright-mcp/
 
 # ===== AutoSu Studio specific =====
 # Runtime data (DB, uploads, outputs, cache, models)

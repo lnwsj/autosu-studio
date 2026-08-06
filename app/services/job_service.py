@@ -4,14 +4,52 @@ Job service — CRUD for jobs (only mode=autosu_only).
 from __future__ import annotations
 
 import json
+import re
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..config import OUTPUT_DIR, UPLOAD_DIR
+from ..config import APP_DIR, OUTPUT_DIR, UPLOAD_DIR, settings
 from ..db import _utc_now, get_connection, jload, jdump, row_to_dict, transaction
 from ..models.job import JobOut, JobStatus
+
+
+def redact_runtime_paths(value: Any) -> str:
+    """Remove internal absolute roots from user-visible job state and logs."""
+    text = str(value or "")
+    roots = (
+        (UPLOAD_DIR, "<upload>"),
+        (OUTPUT_DIR, "<output>"),
+        (settings.db_path.parent, "<data>"),
+        (settings.whisper_models_dir, "<model>"),
+        (settings.pathumma_models_dir, "<model>"),
+        (Path.home(), "<home>"),
+        (Path(sys.prefix), "<runtime>"),
+        (APP_DIR, "<app>"),
+    )
+    for root, label in roots:
+        try:
+            raw = str(Path(root).expanduser().resolve())
+        except Exception:
+            raw = str(root)
+        for variant in {raw, raw.replace("\\", "/")}:
+            if variant:
+                text = re.sub(re.escape(variant), label, text, flags=re.IGNORECASE)
+    # Last-resort protection for dependency errors that mention executable,
+    # font, cache, or temporary paths outside the configured application roots.
+    text = re.sub(
+        r"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/])[^\s\"'<>]+",
+        "<path>",
+        text,
+    )
+    text = re.sub(
+        r"(?<![A-Za-z0-9])/(?:home|opt|root|srv|tmp|etc|var|usr)(?:/[^\s\"'<>]+)*",
+        "<path>",
+        text,
+    )
+    return text
 
 
 def _row_to_job(row: Any) -> JobOut:
@@ -98,6 +136,22 @@ def _job_out_to_dict(job: JobOut | dict | None) -> dict:
     if isinstance(job, dict):
         return dict(job)
     return job.model_dump() if hasattr(job, "model_dump") else dict(job)
+
+
+def public_job(job: JobOut) -> JobOut:
+    """Return a browser-safe copy without absolute filesystem paths."""
+    public_settings = dict(job.settings or {})
+    if "font_path" in public_settings:
+        public_settings["font_path"] = ""
+    return job.model_copy(
+        update={
+            "input_path": "",
+            "output_paths": [Path(value).name for value in (job.output_paths or [])],
+            "settings": public_settings,
+            "progress_msg": redact_runtime_paths(job.progress_msg),
+            "error": redact_runtime_paths(job.error),
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +372,10 @@ def get_events(job_id: str, *, limit: int = 200) -> list[dict]:
         "ORDER BY id ASC LIMIT ?",
         (job_id, limit),
     ).fetchall()
-    return [dict(r) for r in rows]
+    events = [dict(r) for r in rows]
+    for event in events:
+        event["message"] = redact_runtime_paths(event.get("message", ""))
+    return events
 
 
 # ---------------------------------------------------------------------------
@@ -359,7 +416,7 @@ def claim_pending_job() -> dict | None:
 
 def update_progress(job_id: str, *, pct: int, msg: str) -> None:
     pct = max(0, min(100, int(pct)))
-    msg = str(msg or "")
+    msg = redact_runtime_paths(msg)[:4000]
     with transaction() as conn:
         conn.execute(
             "UPDATE jobs SET progress_pct = ?, progress_msg = ?, updated_at = ? WHERE id = ?",
@@ -378,10 +435,11 @@ def update_progress(job_id: str, *, pct: int, msg: str) -> None:
 
 
 def append_event(job_id: str, message: str, level: str = "info") -> None:
+    safe_message = redact_runtime_paths(message)[:8000]
     with transaction() as conn:
         cur = conn.execute(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, ?, ?)",
-            (job_id, _utc_now(), level, str(message)),
+            (job_id, _utc_now(), level, safe_message),
         )
         ev_id = int(cur.lastrowid)
     # Publish to realtime subscribers
@@ -391,7 +449,7 @@ def append_event(job_id: str, message: str, level: str = "info") -> None:
             "type": "event",
             "event_id": ev_id,
             "level": level,
-            "message": str(message),
+            "message": safe_message,
         })
     except Exception:
         pass
@@ -430,7 +488,7 @@ def complete_job(
         publish_threadsafe(job_id, {
             "type": "done",
             "status": "done",
-            "outputs": [str(p) for p in output_paths],
+            "outputs": [Path(str(p)).name for p in output_paths],
             "total_bytes": int(total_output_bytes),
         })
     except Exception:
@@ -446,7 +504,7 @@ def complete_job(
 
 def fail_job(job_id: str, *, error: str) -> None:
     now = _utc_now()
-    msg = str(error)[:1000]
+    msg = redact_runtime_paths(error)[:1000]
     with transaction() as conn:
         conn.execute(
             "UPDATE jobs SET status = 'error', error = ?, finished_at = ? WHERE id = ?",
@@ -509,10 +567,10 @@ def delete_job(job_id: str, *, user_id: int) -> tuple[bool, bool]:
     job = get_job(job_id, user_id=user_id)
     if not job:
         return (False, False)
-    cancelled = False
     if job.status in ("pending", "running"):
-        cancel_job(job_id, user_id=user_id)
-        cancelled = True
+        # Cancellation and deletion are intentionally separate operations.  A
+        # worker must be able to observe the cancelled row before any cleanup.
+        return (False, False)
     # delete files
     for p in job.output_paths:
         try:
@@ -529,7 +587,7 @@ def delete_job(job_id: str, *, user_id: int) -> tuple[bool, bool]:
                 pass
     with transaction() as conn:
         conn.execute("DELETE FROM jobs WHERE id = ? AND user_id = ?", (job_id, user_id))
-    return (True, cancelled)
+    return (True, False)
 
 
 def bulk_delete_jobs(job_ids: list[str], *, user_id: int) -> tuple[int, int]:
@@ -566,6 +624,66 @@ def rerun_job(job_id: str, *, user_id: int) -> "JobOut | None":
         input_size=int(orig.input_size or 0),
         settings=jload(orig.settings, default={}) or {},
     )
+
+
+def cleanup_retention() -> dict[str, int]:
+    """Remove expired input/output media while preserving job metadata."""
+    now = datetime.now(timezone.utc)
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT id, input_path, output_paths, finished_at FROM jobs "
+        "WHERE status IN ('done', 'error', 'cancelled') AND finished_at <> ''"
+    ).fetchall()
+    inputs_removed = 0
+    outputs_removed = 0
+
+    def expired(finished_at: str, seconds: int) -> bool:
+        if seconds <= 0:
+            return False
+        try:
+            value = datetime.fromisoformat(str(finished_at).replace("Z", "+00:00"))
+            if value.tzinfo is None:
+                value = value.replace(tzinfo=timezone.utc)
+            return (now - value).total_seconds() >= seconds
+        except (TypeError, ValueError):
+            return False
+
+    def safe_unlink(raw: str, root: Path) -> bool:
+        if not raw:
+            return False
+        try:
+            target = Path(raw).resolve(strict=True)
+            target.relative_to(root.resolve(strict=True))
+            target.unlink()
+            return True
+        except (FileNotFoundError, OSError, ValueError):
+            return False
+
+    for raw_row in rows:
+        row = dict(raw_row)
+        job_id = str(row["id"])
+        updates: dict[str, Any] = {}
+        if expired(str(row.get("finished_at", "")), settings.output_retention_minutes * 60):
+            paths = jload(row.get("output_paths", "[]"), default=[]) or []
+            for raw_path in paths:
+                if safe_unlink(str(raw_path), OUTPUT_DIR):
+                    outputs_removed += 1
+            if paths:
+                updates.update({"output_paths": "[]", "total_outputs": 0, "total_output_bytes": 0})
+        if expired(str(row.get("finished_at", "")), settings.input_retention_hours * 3600):
+            input_path = str(row.get("input_path", ""))
+            if safe_unlink(input_path, UPLOAD_DIR):
+                inputs_removed += 1
+            if input_path:
+                updates["input_path"] = ""
+        if updates:
+            assignments = ", ".join(f"{name} = ?" for name in updates)
+            with transaction() as tx:
+                tx.execute(
+                    f"UPDATE jobs SET {assignments}, expired_at = ? WHERE id = ?",
+                    tuple(updates.values()) + (_utc_now(), job_id),
+                )
+    return {"inputs_removed": inputs_removed, "outputs_removed": outputs_removed}
 
 
 # ---------------------------------------------------------------------------
@@ -746,8 +864,10 @@ __all__ = [
     "delete_job",
     "bulk_delete_jobs",
     "rerun_job",
+    "cleanup_retention",
     "count_jobs",
     "count_by_status",
     "user_dashboard_stats",
     "admin_dashboard_stats",
+    "public_job",
 ]

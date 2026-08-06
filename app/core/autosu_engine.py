@@ -12,7 +12,7 @@ from typing import Any, Callable
 from urllib import error as urlerror
 from urllib import request as urlrequest
 
-from ..config import APP_DIR, FORCED_VIDEO_ENCODER  # noqa: F401  (kept for engine compatibility)
+from ..config import APP_DIR, FORCED_VIDEO_ENCODER, settings as app_settings  # noqa: F401
 from .autosu_settings import (
     AUTOSU_FIXED_SUBTITLE_TEMPLATE_IDS,
     AUTOSU_RANDOM_TEMPLATE_ID,
@@ -303,7 +303,8 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     Returns (model, was_cached).
     """
     global _WHISPER_LAST_SWEEP_MONOTONIC
-    key = f"{model_name}@{device}"
+    model_root = app_settings.whisper_models_dir.expanduser().resolve()
+    key = f"{model_name}@{device}@{model_root}"
     now = time.monotonic()
     entry = _WHISPER_MODEL_CACHE.get(key)
     if entry is not None:
@@ -320,7 +321,7 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     model = whisper.load_model(
         model_name,
         device=device,
-        download_root=str(APP_DIR / "models" / "whisper"),
+        download_root=str(model_root),
     )
     _WHISPER_MODEL_CACHE[key] = (model, now)
     _whisper_enforce_cache_limit(keep_key=key, log=log)
@@ -1199,7 +1200,7 @@ def _minimax_spellfix_batch(
     if not texts:
         return []
 
-    api_key = os.getenv("MINIMAX_API_KEY", "").strip()
+    api_key = str(app_settings.spellfix_api_key or "").strip()
     if not api_key:
         return None
 
@@ -1425,9 +1426,9 @@ def _apply_minimax_spellfix(cues: list[tuple[float, float, str]], settings: Auto
         return cues
     if not bool(getattr(settings, "ai_spellfix_before_burn", False)):
         return cues
-    if not _env_flag("AUTOSU_MINIMAX_SPELLFIX_ENABLED", "1"):
+    if not bool(app_settings.spellfix_enabled):
         return cues
-    if not os.getenv("MINIMAX_API_KEY", "").strip():
+    if not str(app_settings.spellfix_api_key or "").strip():
         log("[AutoSu] minimax spell-fix skipped: MINIMAX_API_KEY not set")
         return cues
 
@@ -1576,7 +1577,7 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
     except Exception as exc:
         return [], f"python-torch not available: {exc}"
 
-    model_dir = APP_DIR / "models" / "whisper"
+    model_dir = app_settings.whisper_models_dir.expanduser().resolve()
     model_dir.mkdir(parents=True, exist_ok=True)
     model_name = str(settings.model_name or "large").strip().lower() or "large"
     if model_name not in {"tiny", "base", "small", "medium", "large", "pathumma"}:

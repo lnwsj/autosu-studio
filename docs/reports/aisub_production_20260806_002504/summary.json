@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "run_id": "20260805T172511331Z_48f92e",
+  "generated_at": "2026-08-05T17:25:53.470Z",
+  "base_url": "https://aisub.cutdee.com",
+  "headless": true,
+  "expect_media_success": true,
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "verdict": "FAIL",
+  "pair_completeness_pct": 100,
+  "pair_consistency_pct": 100,
+  "checks_passed": 57,
+  "checks_total": 58,
+  "critical_errors": 1,
+  "artifact_gate": {
+    "passed": true,
+    "missing": []
+  },
+  "fatal_error": null,
+  "testcases": [
+    {
+      "testcase": "tc01_auth_register",
+      "pair_id": "20260805T172511331Z_48f92e__tc01_auth_register",
+      "verdict": "PASS",
+      "observed": {
+        "authenticated": true
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "pair_id": "20260805T172511331Z_48f92e__tc02_subtitle",
+      "verdict": "FAIL",
+      "observed": {},
+      "rca": [
+        {
+          "classification": "runtime",
+          "root_cause": "locator.selectOption: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#opt-model')\u001b[22m\n\u001b[2m    - locator resolved to <select id=\"opt-model\">…</select>\u001b[22m\n\u001b[2m  - attempting select option action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    59 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m       - element is not visible\u001b[22m\n\u001b[2m     - retrying select option action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\n    at subtitleFlow (C:\\temp\\autosu-studio\\scripts\\run-paired-evidence.mjs:492:23)\n    at async runPair (C:\\temp\\autosu-studio\\scripts\\run-paired-evidence.mjs:430:5)\n    at async file:///C:/temp/autosu-studio/scripts/run-paired-evidence.mjs:742:3",
+          "corrective_plan": "Apply the smallest safe correction and rerun this testcase."
+        }
+      ]
+    },
+    {
+      "testcase": "tc03_normalize",
+      "pair_id": "20260805T172511331Z_48f92e__tc03_normalize",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "b749aa84-216a-4c73-a4fe-4271e1028aa5",
+        "terminal_status": "done",
+        "preview_status": 200
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "pair_id": "20260805T172511331Z_48f92e__tc04_mobile_security",
+      "verdict": "PASS",
+      "observed": {
+        "api": [
+          {
+            "path": "/api/config",
+            "status": 200,
+            "request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+            "response_request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+            "body": {
+              "name": "AiSub Studio",
+              "version": "2.0.0",
+              "guest_enabled": false,
+              "gallery_enabled": false,
+              "webhooks_enabled": false,
+              "realtime_enabled": false,
+              "spellfix_enabled": false,
+              "available_models": [
+                "small"
+              ],
+              "max_upload_bytes": 524288000
+            }
+          },
+          {
+            "path": "/api/gallery/recent",
+            "status": 404,
+            "request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+            "response_request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+            "body": {
+              "detail": "gallery_disabled"
+            }
+          },
+          {
+            "path": "/api/me/webhooks",
+            "status": 404,
+            "request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+            "response_request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+            "body": {
+              "detail": "webhooks_disabled"
+            }
+          }
+        ],
+        "ui": {
+          "viewport_width": 390,
+          "guest_surface_count": 0,
+          "gallery_surface_count": 0,
+          "webhook_surface_count": 0,
+          "spellfix_hidden": true,
+          "autosu_save_hidden_or_disabled": true,
+          "normalize_save_hidden_or_disabled": true,
+          "managed_defaults_readonly": true
+        }
+      },
+      "rca": []
+    }
+  ],
+  "attempt_history": [
+    {
+      "testcase": "tc01_auth_register",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:11.655Z",
+      "finished_at": "2026-08-05T17:25:15.900Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:15.909Z",
+      "finished_at": "2026-08-05T17:25:46.348Z",
+      "verdict": "FAIL",
+      "errors": [
+        {
+          "classification": "runtime",
+          "root_cause": "locator.selectOption: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#opt-model')\u001b[22m\n\u001b[2m    - locator resolved to <select id=\"opt-model\">…</select>\u001b[22m\n\u001b[2m  - attempting select option action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying select option action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    59 × waiting for element to be visible and enabled\u001b[22m\n\u001b[2m       - element is not visible\u001b[22m\n\u001b[2m     - retrying select option action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\n    at subtitleFlow (C:\\temp\\autosu-studio\\scripts\\run-paired-evidence.mjs:492:23)\n    at async runPair (C:\\temp\\autosu-studio\\scripts\\run-paired-evidence.mjs:430:5)\n    at async file:///C:/temp/autosu-studio/scripts/run-paired-evidence.mjs:742:3",
+          "corrective_plan": "Apply the smallest safe correction and rerun this testcase."
+        }
+      ]
+    },
+    {
+      "testcase": "tc03_normalize",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:46.354Z",
+      "finished_at": "2026-08-05T17:25:52.745Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:52.751Z",
+      "finished_at": "2026-08-05T17:25:53.345Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ]
+}

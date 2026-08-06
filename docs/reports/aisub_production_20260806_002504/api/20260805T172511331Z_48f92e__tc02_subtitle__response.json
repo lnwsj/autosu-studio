@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172511331Z_48f92e__tc02_subtitle",
+  "canonical_mode": "subtitle",
+  "canonical_text_sha256": "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+  "responses": [
+    {
+      "sequence": 8,
+      "request_id": "ui-cfb70f8a-4109-4a68-aac4-5ca8997e7529",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-cfb70f8a-4109-4a68-aac4-5ca8997e7529",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "494",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:25:16 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-cfb70f8a-4109-4a68-aac4-5ca8997e7529"
+      },
+      "body": {
+        "suggestions": [
+          {
+            "template_id": "default",
+            "name": "Default",
+            "description": "Clean white text with black outline.",
+            "sample_class": "default",
+            "reason": "Universal clean white-on-black"
+          },
+          {
+            "template_id": "yellow_pop",
+            "name": "Yellow Pop",
+            "description": "TikTok-style yellow caption.",
+            "sample_class": "yellow",
+            "reason": "Modern social-media favorite"
+          },
+          {
+            "template_id": "neon",
+            "name": "Neon",
+            "description": "Cyan neon glow.",
+            "sample_class": "neon",
+            "reason": "Trendy glow if you want more pop"
+          }
+        ],
+        "source": "heuristic"
+      }
+    },
+    {
+      "sequence": 7,
+      "request_id": "ui-934c3776-66ca-4d46-ba36-c20c1bfabae5",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-934c3776-66ca-4d46-ba36-c20c1bfabae5",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "154",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:25:16 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-934c3776-66ca-4d46-ba36-c20c1bfabae5"
+      },
+      "body": {
+        "warnings": [],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "small",
+          "vram_mb": 1500
+        },
+        "vram_free_mb": 3588
+      }
+    }
+  ]
+}

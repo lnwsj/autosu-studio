@@ -1,0 +1,582 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T181531120Z_6cd2bc__tc02_subtitle",
+  "canonical_mode": "subtitle",
+  "canonical_text_sha256": "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+  "evidence_runner_sha256": "9988d551ab9a8e9e9bc8bfc38e96a6ac6b1bcaf0e83ef02075c694e0a3a08172",
+  "responses": [
+    {
+      "sequence": 7,
+      "request_id": "ui-1afda35e-c5da-4bb6-823d-56c7c50172d5",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-1afda35e-c5da-4bb6-823d-56c7c50172d5",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "278",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:35 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-1afda35e-c5da-4bb6-823d-56c7c50172d5"
+      },
+      "body": {
+        "warnings": [
+          {
+            "level": "warn",
+            "code": "low_ram_no_gpu",
+            "message": "Only 0MB RAM and no GPU. Whisper will be slow. Use 'tiny' or 'base' model."
+          }
+        ],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "large",
+          "vram_mb": 4500
+        },
+        "vram_free_mb": 0
+      }
+    },
+    {
+      "sequence": 8,
+      "request_id": "ui-7585b400-388e-4b59-98a3-705c175239f6",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-7585b400-388e-4b59-98a3-705c175239f6",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "494",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:35 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-7585b400-388e-4b59-98a3-705c175239f6"
+      },
+      "body": {
+        "suggestions": [
+          {
+            "template_id": "default",
+            "name": "Default",
+            "description": "Clean white text with black outline.",
+            "sample_class": "default",
+            "reason": "Universal clean white-on-black"
+          },
+          {
+            "template_id": "yellow_pop",
+            "name": "Yellow Pop",
+            "description": "TikTok-style yellow caption.",
+            "sample_class": "yellow",
+            "reason": "Modern social-media favorite"
+          },
+          {
+            "template_id": "neon",
+            "name": "Neon",
+            "description": "Cyan neon glow.",
+            "sample_class": "neon",
+            "reason": "Trendy glow if you want more pop"
+          }
+        ],
+        "source": "heuristic"
+      }
+    },
+    {
+      "sequence": 9,
+      "request_id": "ui-0976a2f4-7e1f-4276-9890-682c5d385d0d",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-0976a2f4-7e1f-4276-9890-682c5d385d0d",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "278",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:35 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-0976a2f4-7e1f-4276-9890-682c5d385d0d"
+      },
+      "body": {
+        "warnings": [
+          {
+            "level": "warn",
+            "code": "low_ram_no_gpu",
+            "message": "Only 0MB RAM and no GPU. Whisper will be slow. Use 'tiny' or 'base' model."
+          }
+        ],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "large",
+          "vram_mb": 4500
+        },
+        "vram_free_mb": 0
+      }
+    },
+    {
+      "sequence": 10,
+      "request_id": "ui-e672a3ce-74b8-4508-970d-958632dd2c6b",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-e672a3ce-74b8-4508-970d-958632dd2c6b",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "278",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-e672a3ce-74b8-4508-970d-958632dd2c6b"
+      },
+      "body": {
+        "warnings": [
+          {
+            "level": "warn",
+            "code": "low_ram_no_gpu",
+            "message": "Only 0MB RAM and no GPU. Whisper will be slow. Use 'tiny' or 'base' model."
+          }
+        ],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "large",
+          "vram_mb": 4500
+        },
+        "vram_free_mb": 0
+      }
+    },
+    {
+      "sequence": 11,
+      "request_id": "ui-ce332a2d-3972-41fc-9d50-50012fb5683d",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-ce332a2d-3972-41fc-9d50-50012fb5683d",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "143",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-ce332a2d-3972-41fc-9d50-50012fb5683d"
+      },
+      "body": {
+        "upload_id": "62bff0cb-8187-4945-b4b9-e83a3b11a343",
+        "chunk_size": 119520,
+        "expected_chunks": 1,
+        "max_size": 524288000,
+        "filename": "aisub-e2e-en.mp4"
+      }
+    },
+    {
+      "sequence": 12,
+      "request_id": "ui-40cfb224-870c-4aa8-aaaa-fb32ac00f399",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-40cfb224-870c-4aa8-aaaa-fb32ac00f399",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "174",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-40cfb224-870c-4aa8-aaaa-fb32ac00f399"
+      },
+      "body": {
+        "upload_id": "62bff0cb-8187-4945-b4b9-e83a3b11a343",
+        "index": 0,
+        "received": 119520,
+        "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+        "duplicate": false
+      }
+    },
+    {
+      "sequence": 13,
+      "request_id": "ui-ec334bd8-85d4-4238-b7ec-fcbf9dd54c30",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-ec334bd8-85d4-4238-b7ec-fcbf9dd54c30",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "192",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-ec334bd8-85d4-4238-b7ec-fcbf9dd54c30"
+      },
+      "body": {
+        "upload_id": "62bff0cb-8187-4945-b4b9-e83a3b11a343",
+        "filename": "aisub-e2e-en.mp4",
+        "size": 119520,
+        "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+        "status": "complete"
+      }
+    },
+    {
+      "sequence": 14,
+      "request_id": "ui-d009c366-f6c3-4792-b41b-80fb1cb1f60a",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-d009c366-f6c3-4792-b41b-80fb1cb1f60a",
+      "headers": {
+        "access-control-allow-origin": "*",
+        "content-length": "761",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-d009c366-f6c3-4792-b41b-80fb1cb1f60a"
+      },
+      "body": {
+        "job": {
+          "id": "698d443a-5fbe-477a-b540-6a448040b231",
+          "user_id": 4,
+          "mode": "autosu_only",
+          "status": "pending",
+          "input_path": "",
+          "input_filename": "aisub-e2e-en.mp4",
+          "input_size": 119520,
+          "progress_pct": 0,
+          "progress_msg": "",
+          "error": "",
+          "output_paths": [],
+          "total_outputs": 0,
+          "total_output_bytes": 0,
+          "settings": {
+            "enabled": true,
+            "model_name": "large",
+            "subtitle_template_id": "default",
+            "language": "en",
+            "position": "bottom",
+            "position_percent": 88,
+            "font_size": 42,
+            "font_color": "#FFFFFF",
+            "border_color": "#000000",
+            "background_color": "#000000",
+            "background_opacity": 20,
+            "font_path": "",
+            "max_words_per_line": 3,
+            "max_syllables_per_line": 1,
+            "speech_check_before_burn": true,
+            "ai_spellfix_before_burn": false
+          },
+          "created_at": "2026-08-05T18:15:37.013178+00:00",
+          "started_at": "",
+          "finished_at": ""
+        },
+        "message": ""
+      }
+    },
+    {
+      "sequence": 15,
+      "request_id": "ui-3be40906-a009-44bc-ab56-bef5118adccf",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-3be40906-a009-44bc-ab56-bef5118adccf",
+      "headers": {
+        "content-length": "740",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-3be40906-a009-44bc-ab56-bef5118adccf"
+      },
+      "body": {
+        "id": "698d443a-5fbe-477a-b540-6a448040b231",
+        "user_id": 4,
+        "mode": "autosu_only",
+        "status": "pending",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 0,
+        "progress_msg": "",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "large",
+          "subtitle_template_id": "default",
+          "language": "en",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T18:15:37.013178+00:00",
+        "started_at": "",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 16,
+      "request_id": "ui-2c838520-e93b-4870-901c-c931a57a901d",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-2c838520-e93b-4870-901c-c931a57a901d",
+      "headers": {
+        "content-length": "182",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:36 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-2c838520-e93b-4870-901c-c931a57a901d"
+      },
+      "body": {
+        "job_id": "698d443a-5fbe-477a-b540-6a448040b231",
+        "events": [
+          {
+            "id": 55,
+            "ts": "2026-08-05T18:15:37.013178+00:00",
+            "level": "info",
+            "message": "Job created: aisub-e2e-en.mp4 (119520 bytes)"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 17,
+      "request_id": "ui-c05fb773-3a93-42f4-a94c-2c11f78eb0f0",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-c05fb773-3a93-42f4-a94c-2c11f78eb0f0",
+      "headers": {
+        "content-length": "911",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:39 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-c05fb773-3a93-42f4-a94c-2c11f78eb0f0"
+      },
+      "body": {
+        "id": "698d443a-5fbe-477a-b540-6a448040b231",
+        "user_id": 4,
+        "mode": "autosu_only",
+        "status": "error",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] transcribing: aisub-e2e-en.mp4",
+        "error": "aisub-e2e-en.mp4: python-torch not available: No module named 'torch'",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "large",
+          "subtitle_template_id": "default",
+          "language": "en",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T18:15:37.013178+00:00",
+        "started_at": "2026-08-05T18:15:37.751807+00:00",
+        "finished_at": "2026-08-05T18:15:37.779593+00:00"
+      }
+    },
+    {
+      "sequence": 18,
+      "request_id": "ui-973e3d66-8916-467a-abd3-0623e2c01b8b",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-973e3d66-8916-467a-abd3-0623e2c01b8b",
+      "headers": {
+        "content-length": "911",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:39 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-973e3d66-8916-467a-abd3-0623e2c01b8b"
+      },
+      "body": {
+        "id": "698d443a-5fbe-477a-b540-6a448040b231",
+        "user_id": 4,
+        "mode": "autosu_only",
+        "status": "error",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] transcribing: aisub-e2e-en.mp4",
+        "error": "aisub-e2e-en.mp4: python-torch not available: No module named 'torch'",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "large",
+          "subtitle_template_id": "default",
+          "language": "en",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T18:15:37.013178+00:00",
+        "started_at": "2026-08-05T18:15:37.751807+00:00",
+        "finished_at": "2026-08-05T18:15:37.779593+00:00"
+      }
+    },
+    {
+      "sequence": 19,
+      "request_id": "ui-13c1a3d2-8e54-4d9a-a8c0-e549b50e55ef",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-13c1a3d2-8e54-4d9a-a8c0-e549b50e55ef",
+      "headers": {
+        "content-length": "1048",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 18:15:39 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "uvicorn",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-13c1a3d2-8e54-4d9a-a8c0-e549b50e55ef"
+      },
+      "body": {
+        "job_id": "698d443a-5fbe-477a-b540-6a448040b231",
+        "events": [
+          {
+            "id": 55,
+            "ts": "2026-08-05T18:15:37.013178+00:00",
+            "level": "info",
+            "message": "Job created: aisub-e2e-en.mp4 (119520 bytes)"
+          },
+          {
+            "id": 56,
+            "ts": "2026-08-05T18:15:37.751807+00:00",
+            "level": "info",
+            "message": "Job claimed by worker"
+          },
+          {
+            "id": 57,
+            "ts": "2026-08-05T18:15:37.757811+00:00",
+            "level": "info",
+            "message": "[mem] pre-job mem=?"
+          },
+          {
+            "id": 58,
+            "ts": "2026-08-05T18:15:37.758579+00:00",
+            "level": "info",
+            "message": "Engine start: aisub-e2e-en.mp4"
+          },
+          {
+            "id": 59,
+            "ts": "2026-08-05T18:15:37.767463+00:00",
+            "level": "info",
+            "message": "[AutoSu] encoder chain resolved initial=h264_nvenc chain=['h264_nvenc', 'libx264']"
+          },
+          {
+            "id": 60,
+            "ts": "2026-08-05T18:15:37.775165+00:00",
+            "level": "info",
+            "message": "[AutoSu] transcribing: aisub-e2e-en.mp4"
+          },
+          {
+            "id": 61,
+            "ts": "2026-08-05T18:15:37.779593+00:00",
+            "level": "error",
+            "message": "Job failed: aisub-e2e-en.mp4: python-torch not available: No module named 'torch'"
+          },
+          {
+            "id": 62,
+            "ts": "2026-08-05T18:15:37.813558+00:00",
+            "level": "info",
+            "message": "[mem] post-job cleanup whisper=0 cached=0 mem=?"
+          }
+        ]
+      }
+    }
+  ]
+}

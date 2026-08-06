@@ -1,0 +1,1641 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172702798Z_df3a28__tc02_subtitle",
+  "canonical_mode": "subtitle",
+  "canonical_text_sha256": "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+  "responses": [
+    {
+      "sequence": 8,
+      "request_id": "ui-1d102501-67e6-4601-a46d-b93e0220dac3",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-1d102501-67e6-4601-a46d-b93e0220dac3",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "494",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:04 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-1d102501-67e6-4601-a46d-b93e0220dac3"
+      },
+      "body": {
+        "suggestions": [
+          {
+            "template_id": "default",
+            "name": "Default",
+            "description": "Clean white text with black outline.",
+            "sample_class": "default",
+            "reason": "Universal clean white-on-black"
+          },
+          {
+            "template_id": "yellow_pop",
+            "name": "Yellow Pop",
+            "description": "TikTok-style yellow caption.",
+            "sample_class": "yellow",
+            "reason": "Modern social-media favorite"
+          },
+          {
+            "template_id": "neon",
+            "name": "Neon",
+            "description": "Cyan neon glow.",
+            "sample_class": "neon",
+            "reason": "Trendy glow if you want more pop"
+          }
+        ],
+        "source": "heuristic"
+      }
+    },
+    {
+      "sequence": 7,
+      "request_id": "ui-6d6ab609-b892-4339-9a0f-9018fe5b8eb4",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-6d6ab609-b892-4339-9a0f-9018fe5b8eb4",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "154",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:04 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-6d6ab609-b892-4339-9a0f-9018fe5b8eb4"
+      },
+      "body": {
+        "warnings": [],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "small",
+          "vram_mb": 1500
+        },
+        "vram_free_mb": 3588
+      }
+    },
+    {
+      "sequence": 9,
+      "request_id": "ui-2b4aa6b7-db63-4c88-9cb5-00e1331413e6",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-2b4aa6b7-db63-4c88-9cb5-00e1331413e6",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "154",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-2b4aa6b7-db63-4c88-9cb5-00e1331413e6"
+      },
+      "body": {
+        "warnings": [],
+        "estimates": {
+          "transcribe_sec": 0,
+          "spellfix_sec": 0,
+          "burn_sec": 30,
+          "total_sec": 30
+        },
+        "model": {
+          "name": "small",
+          "vram_mb": 1500
+        },
+        "vram_free_mb": 3588
+      }
+    },
+    {
+      "sequence": 10,
+      "request_id": "ui-dc65f59b-53aa-4561-9867-19ca4b2e359a",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-dc65f59b-53aa-4561-9867-19ca4b2e359a",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "143",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-dc65f59b-53aa-4561-9867-19ca4b2e359a"
+      },
+      "body": {
+        "upload_id": "18295d5f-3e33-48f1-bb18-c09ef480b898",
+        "chunk_size": 119520,
+        "expected_chunks": 1,
+        "max_size": 524288000,
+        "filename": "aisub-e2e-en.mp4"
+      }
+    },
+    {
+      "sequence": 11,
+      "request_id": "ui-3d091a55-1465-4c74-af0b-b2306ae03d37",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-3d091a55-1465-4c74-af0b-b2306ae03d37",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "174",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-3d091a55-1465-4c74-af0b-b2306ae03d37"
+      },
+      "body": {
+        "upload_id": "18295d5f-3e33-48f1-bb18-c09ef480b898",
+        "index": 0,
+        "received": 119520,
+        "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+        "duplicate": false
+      }
+    },
+    {
+      "sequence": 12,
+      "request_id": "ui-d48ddd8c-8489-4052-83b2-7f3f57c72429",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-d48ddd8c-8489-4052-83b2-7f3f57c72429",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "192",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-d48ddd8c-8489-4052-83b2-7f3f57c72429"
+      },
+      "body": {
+        "upload_id": "18295d5f-3e33-48f1-bb18-c09ef480b898",
+        "filename": "aisub-e2e-en.mp4",
+        "size": 119520,
+        "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+        "status": "complete"
+      }
+    },
+    {
+      "sequence": 13,
+      "request_id": "ui-54071642-b4ec-4a80-b048-c84dc46d0311",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-54071642-b4ec-4a80-b048-c84dc46d0311",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "https://aisub.cutdee.com",
+        "content-length": "816",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-54071642-b4ec-4a80-b048-c84dc46d0311"
+      },
+      "body": {
+        "job": {
+          "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+          "user_id": 2,
+          "mode": "autosu_only",
+          "status": "pending",
+          "input_path": "",
+          "input_filename": "aisub-e2e-en.mp4",
+          "input_size": 119520,
+          "progress_pct": 0,
+          "progress_msg": "",
+          "error": "",
+          "output_paths": [],
+          "total_outputs": 0,
+          "total_output_bytes": 0,
+          "settings": {
+            "enabled": true,
+            "model_name": "small",
+            "subtitle_template_id": "default",
+            "language": "th",
+            "position": "bottom",
+            "position_percent": 88,
+            "font_size": 42,
+            "font_color": "#FFFFFF",
+            "border_color": "#000000",
+            "background_color": "#000000",
+            "background_opacity": 20,
+            "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+            "max_words_per_line": 3,
+            "max_syllables_per_line": 1,
+            "speech_check_before_burn": true,
+            "ai_spellfix_before_burn": false
+          },
+          "created_at": "2026-08-05T17:27:05.819195+00:00",
+          "started_at": "",
+          "finished_at": ""
+        },
+        "message": ""
+      }
+    },
+    {
+      "sequence": 14,
+      "request_id": "ui-eeb6ce49-c574-4e94-ab75-4e1e85585057",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-eeb6ce49-c574-4e94-ab75-4e1e85585057",
+      "headers": {
+        "content-length": "795",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-eeb6ce49-c574-4e94-ab75-4e1e85585057"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "pending",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 0,
+        "progress_msg": "",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 15,
+      "request_id": "ui-7479ab69-4240-43bd-a5dd-89365d009e63",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-7479ab69-4240-43bd-a5dd-89365d009e63",
+      "headers": {
+        "content-length": "182",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-7479ab69-4240-43bd-a5dd-89365d009e63"
+      },
+      "body": {
+        "job_id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "events": [
+          {
+            "id": 11,
+            "ts": "2026-08-05T17:27:05.819195+00:00",
+            "level": "info",
+            "message": "Job created: aisub-e2e-en.mp4 (119520 bytes)"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 16,
+      "request_id": "ui-b3ebfd41-2cfa-4e33-9d41-ad6f1bc8df6a",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-b3ebfd41-2cfa-4e33-9d41-ad6f1bc8df6a",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:08 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-b3ebfd41-2cfa-4e33-9d41-ad6f1bc8df6a"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 17,
+      "request_id": "ui-08932b6b-7a31-46a5-9855-38fda28d3352",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-08932b6b-7a31-46a5-9855-38fda28d3352",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:11 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-08932b6b-7a31-46a5-9855-38fda28d3352"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 18,
+      "request_id": "ui-94831ecb-7f48-458a-b9cb-7fff88931681",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-94831ecb-7f48-458a-b9cb-7fff88931681",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:14 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-94831ecb-7f48-458a-b9cb-7fff88931681"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 19,
+      "request_id": "ui-b3f16584-7525-481f-9733-0efe44b12f3d",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-b3f16584-7525-481f-9733-0efe44b12f3d",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:17 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-b3f16584-7525-481f-9733-0efe44b12f3d"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 20,
+      "request_id": "ui-2479f009-3d41-4b50-be64-b902e439d16f",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-2479f009-3d41-4b50-be64-b902e439d16f",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:20 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-2479f009-3d41-4b50-be64-b902e439d16f"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 21,
+      "request_id": "ui-cd4e8e4d-5cb4-47f1-a30d-f93d445b2108",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-cd4e8e4d-5cb4-47f1-a30d-f93d445b2108",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:23 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-cd4e8e4d-5cb4-47f1-a30d-f93d445b2108"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 22,
+      "request_id": "ui-fa217ae7-cc74-4697-8e63-b4ba9cd0bd61",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-fa217ae7-cc74-4697-8e63-b4ba9cd0bd61",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:26 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-fa217ae7-cc74-4697-8e63-b4ba9cd0bd61"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 23,
+      "request_id": "ui-69641c4a-d14d-433c-91ea-7d18ea175286",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-69641c4a-d14d-433c-91ea-7d18ea175286",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:29 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-69641c4a-d14d-433c-91ea-7d18ea175286"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 24,
+      "request_id": "ui-b28577ac-4dee-4727-a61e-ce8fcb59c1ad",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-b28577ac-4dee-4727-a61e-ce8fcb59c1ad",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:32 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-b28577ac-4dee-4727-a61e-ce8fcb59c1ad"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 25,
+      "request_id": "ui-bb0ae4d6-f48d-4ef1-ac98-a6a4294d6f69",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-bb0ae4d6-f48d-4ef1-ac98-a6a4294d6f69",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:35 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-bb0ae4d6-f48d-4ef1-ac98-a6a4294d6f69"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 26,
+      "request_id": "ui-d8ffbc7a-fabb-4569-a0a1-0cf187ebfc4d",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-d8ffbc7a-fabb-4569-a0a1-0cf187ebfc4d",
+      "headers": {
+        "content-length": "876",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:38 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-d8ffbc7a-fabb-4569-a0a1-0cf187ebfc4d"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "running",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 80,
+        "progress_msg": "[AutoSu] loading whisper model=small device=cuda",
+        "error": "",
+        "output_paths": [],
+        "total_outputs": 0,
+        "total_output_bytes": 0,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": ""
+      }
+    },
+    {
+      "sequence": 27,
+      "request_id": "ui-79f40d65-780a-442d-b0ba-7272ecf2df9f",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-79f40d65-780a-442d-b0ba-7272ecf2df9f",
+      "headers": {
+        "content-length": "949",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-79f40d65-780a-442d-b0ba-7272ecf2df9f"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "done",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 100,
+        "progress_msg": "Completed",
+        "error": "",
+        "output_paths": [
+          "aisub-e2e-en.autosu.mp4",
+          "aisub-e2e-en.autosu.ass",
+          "aisub-e2e-en.autosu.srt"
+        ],
+        "total_outputs": 3,
+        "total_output_bytes": 154531,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": "2026-08-05T17:27:41.161224+00:00"
+      }
+    },
+    {
+      "sequence": 28,
+      "request_id": "ui-4bfb722a-248d-4e83-9319-ae2b71208095",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-4bfb722a-248d-4e83-9319-ae2b71208095",
+      "headers": {
+        "content-length": "949",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-4bfb722a-248d-4e83-9319-ae2b71208095"
+      },
+      "body": {
+        "id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "user_id": 2,
+        "mode": "autosu_only",
+        "status": "done",
+        "input_path": "",
+        "input_filename": "aisub-e2e-en.mp4",
+        "input_size": 119520,
+        "progress_pct": 100,
+        "progress_msg": "Completed",
+        "error": "",
+        "output_paths": [
+          "aisub-e2e-en.autosu.mp4",
+          "aisub-e2e-en.autosu.ass",
+          "aisub-e2e-en.autosu.srt"
+        ],
+        "total_outputs": 3,
+        "total_output_bytes": 154531,
+        "settings": {
+          "enabled": true,
+          "model_name": "small",
+          "subtitle_template_id": "default",
+          "language": "th",
+          "position": "bottom",
+          "position_percent": 88,
+          "font_size": 42,
+          "font_color": "#FFFFFF",
+          "border_color": "#000000",
+          "background_color": "#000000",
+          "background_opacity": 20,
+          "font_path": "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+          "max_words_per_line": 3,
+          "max_syllables_per_line": 1,
+          "speech_check_before_burn": true,
+          "ai_spellfix_before_burn": false
+        },
+        "created_at": "2026-08-05T17:27:05.819195+00:00",
+        "started_at": "2026-08-05T17:27:06.555380+00:00",
+        "finished_at": "2026-08-05T17:27:41.161224+00:00"
+      }
+    },
+    {
+      "sequence": 29,
+      "request_id": "ui-76b83fdf-82a7-4f83-a029-cd59f31a5a45",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-76b83fdf-82a7-4f83-a029-cd59f31a5a45",
+      "headers": {
+        "content-length": "2278",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-76b83fdf-82a7-4f83-a029-cd59f31a5a45"
+      },
+      "body": {
+        "cues": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 0.554,
+            "text": "นั่"
+          },
+          {
+            "index": 2,
+            "start": 0.554,
+            "end": 1.108,
+            "text": "นสุ"
+          },
+          {
+            "index": 3,
+            "start": 1.108,
+            "end": 1.662,
+            "text": "รรั"
+          },
+          {
+            "index": 4,
+            "start": 1.662,
+            "end": 2.216,
+            "text": "ชเร"
+          },
+          {
+            "index": 5,
+            "start": 2.216,
+            "end": 2.77,
+            "text": "า c"
+          },
+          {
+            "index": 6,
+            "start": 2.77,
+            "end": 3.324,
+            "text": "har"
+          },
+          {
+            "index": 7,
+            "start": 3.324,
+            "end": 3.878,
+            "text": "geช"
+          },
+          {
+            "index": 8,
+            "start": 3.878,
+            "end": 4.432,
+            "text": "ีวิ"
+          },
+          {
+            "index": 9,
+            "start": 4.432,
+            "end": 4.986,
+            "text": "ตแล"
+          },
+          {
+            "index": 10,
+            "start": 4.986,
+            "end": 5.54,
+            "text": "้ว"
+          },
+          {
+            "index": 11,
+            "start": 5.54,
+            "end": 5.79,
+            "text": "ท่า"
+          },
+          {
+            "index": 12,
+            "start": 5.79,
+            "end": 6.04,
+            "text": "นกล"
+          },
+          {
+            "index": 13,
+            "start": 6.04,
+            "end": 6.29,
+            "text": "gos"
+          },
+          {
+            "index": 14,
+            "start": 6.29,
+            "end": 6.54,
+            "text": "ถว"
+          },
+          {
+            "index": 15,
+            "start": 6.54,
+            "end": 6.79,
+            "text": "ozi"
+          },
+          {
+            "index": 16,
+            "start": 6.79,
+            "end": 6.99,
+            "text": "l"
+          },
+          {
+            "index": 17,
+            "start": 6.98,
+            "end": 7.23,
+            "text": "เชs"
+          },
+          {
+            "index": 18,
+            "start": 7.23,
+            "end": 7.48,
+            "text": "ka"
+          },
+          {
+            "index": 19,
+            "start": 7.48,
+            "end": 7.73,
+            "text": "เซิ"
+          },
+          {
+            "index": 20,
+            "start": 7.73,
+            "end": 7.98,
+            "text": "ค n"
+          },
+          {
+            "index": 21,
+            "start": 7.98,
+            "end": 8.23,
+            "text": "umb"
+          },
+          {
+            "index": 22,
+            "start": 8.23,
+            "end": 8.43,
+            "text": "er"
+          },
+          {
+            "index": 23,
+            "start": 7.42,
+            "end": 7.67,
+            "text": "โอเ"
+          },
+          {
+            "index": 24,
+            "start": 7.67,
+            "end": 7.92,
+            "text": "ค s"
+          },
+          {
+            "index": 25,
+            "start": 7.92,
+            "end": 8.17,
+            "text": "hor"
+          },
+          {
+            "index": 26,
+            "start": 8.17,
+            "end": 8.42,
+            "text": "ten"
+          },
+          {
+            "index": 27,
+            "start": 8.42,
+            "end": 8.67,
+            "text": "พ"
+          },
+          {
+            "index": 28,
+            "start": 8.67,
+            "end": 8.92,
+            "text": "con"
+          },
+          {
+            "index": 29,
+            "start": 8.92,
+            "end": 9.17,
+            "text": "tro"
+          },
+          {
+            "index": 30,
+            "start": 9.17,
+            "end": 9.37,
+            "text": "ls"
+          },
+          {
+            "index": 31,
+            "start": 8.14,
+            "end": 8.39,
+            "text": "เพิ"
+          },
+          {
+            "index": 32,
+            "start": 8.39,
+            "end": 8.64,
+            "text": "่มส"
+          },
+          {
+            "index": 33,
+            "start": 8.64,
+            "end": 8.89,
+            "text": "าย"
+          },
+          {
+            "index": 34,
+            "start": 8.89,
+            "end": 9.14,
+            "text": "Fau"
+          },
+          {
+            "index": 35,
+            "start": 9.14,
+            "end": 9.34,
+            "text": "ber"
+          },
+          {
+            "index": 36,
+            "start": 8.74,
+            "end": 8.99,
+            "text": "ให้"
+          },
+          {
+            "index": 37,
+            "start": 8.99,
+            "end": 9.24,
+            "text": "อดเ"
+          },
+          {
+            "index": 38,
+            "start": 9.24,
+            "end": 9.49,
+            "text": "สีย"
+          },
+          {
+            "index": 39,
+            "start": 9.49,
+            "end": 9.74,
+            "text": "งia"
+          },
+          {
+            "index": 40,
+            "start": 9.74,
+            "end": 9.99,
+            "text": "ud"
+          },
+          {
+            "index": 41,
+            "start": 9.99,
+            "end": 10.24,
+            "text": "per"
+          },
+          {
+            "index": 42,
+            "start": 10.24,
+            "end": 10.49,
+            "text": "for"
+          },
+          {
+            "index": 43,
+            "start": 10.49,
+            "end": 10.74,
+            "text": "med"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 31,
+      "request_id": "ui-769e8ed5-9e2a-4cad-b228-03108b4bd648",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-769e8ed5-9e2a-4cad-b228-03108b4bd648",
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"aisub-e2e-en.autosu.mp4\"",
+        "content-length": "148842",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "video/mp4",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "etag": "\"bc25e7542a19488ac6fe72f0c7f349ad\"",
+        "last-modified": "Wed, 05 Aug 2026 17:27:40 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-769e8ed5-9e2a-4cad-b228-03108b4bd648"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 30,
+      "request_id": "ui-2a146ac3-6990-4242-a115-f67e08a0ff53",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-2a146ac3-6990-4242-a115-f67e08a0ff53",
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"aisub-e2e-en.mp4\"",
+        "content-length": "119520",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "video/mp4",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "etag": "\"e1e387f01bb747ac115f0cc9f0b60b39\"",
+        "last-modified": "Wed, 05 Aug 2026 17:27:05 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-2a146ac3-6990-4242-a115-f67e08a0ff53"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 32,
+      "request_id": "ui-4226b3b4-c37f-426f-8cc7-2d378263d3ec",
+      "status": 200,
+      "ok": true,
+      "response_request_id": "ui-4226b3b4-c37f-426f-8cc7-2d378263d3ec",
+      "headers": {
+        "content-length": "4229",
+        "content-security-policy": "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:",
+        "content-type": "application/json",
+        "date": "Wed, 05 Aug 2026 17:27:41 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+        "server": "nginx",
+        "strict-transport-security": "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains",
+        "x-content-type-options": "nosniff, nosniff",
+        "x-frame-options": "DENY",
+        "x-request-id": "ui-4226b3b4-c37f-426f-8cc7-2d378263d3ec"
+      },
+      "body": {
+        "job_id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+        "events": [
+          {
+            "id": 11,
+            "ts": "2026-08-05T17:27:05.819195+00:00",
+            "level": "info",
+            "message": "Job created: aisub-e2e-en.mp4 (119520 bytes)"
+          },
+          {
+            "id": 12,
+            "ts": "2026-08-05T17:27:06.555380+00:00",
+            "level": "info",
+            "message": "Job claimed by worker"
+          },
+          {
+            "id": 13,
+            "ts": "2026-08-05T17:27:06.578370+00:00",
+            "level": "info",
+            "message": "[mem] pre-job RAM 717MiB | VRAM 2220/6144MiB"
+          },
+          {
+            "id": 14,
+            "ts": "2026-08-05T17:27:06.579281+00:00",
+            "level": "info",
+            "message": "Engine start: aisub-e2e-en.mp4"
+          },
+          {
+            "id": 15,
+            "ts": "2026-08-05T17:27:06.682073+00:00",
+            "level": "info",
+            "message": "[AutoSu] encoder chain resolved initial=h264_nvenc chain=['h264_nvenc', 'libx264']"
+          },
+          {
+            "id": 16,
+            "ts": "2026-08-05T17:27:06.684670+00:00",
+            "level": "info",
+            "message": "[AutoSu] transcribing: aisub-e2e-en.mp4"
+          },
+          {
+            "id": 17,
+            "ts": "2026-08-05T17:27:06.686449+00:00",
+            "level": "info",
+            "message": "[AutoSu] loading whisper model=small device=cuda"
+          },
+          {
+            "id": 18,
+            "ts": "2026-08-05T17:27:39.239287+00:00",
+            "level": "info",
+            "message": "[AutoSu] subtitle timing mode=segment (lang=th)"
+          },
+          {
+            "id": 19,
+            "ts": "2026-08-05T17:27:39.241409+00:00",
+            "level": "info",
+            "message": "[AutoSu] thai grouping config: max_syllables_per_line=1 max_words_per_line=3"
+          },
+          {
+            "id": 20,
+            "ts": "2026-08-05T17:27:39.257487+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 21,
+            "ts": "2026-08-05T17:27:39.259092+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 22,
+            "ts": "2026-08-05T17:27:39.264085+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 23,
+            "ts": "2026-08-05T17:27:39.265307+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 24,
+            "ts": "2026-08-05T17:27:39.270623+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 25,
+            "ts": "2026-08-05T17:27:39.272292+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 26,
+            "ts": "2026-08-05T17:27:39.277344+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 27,
+            "ts": "2026-08-05T17:27:39.278547+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 28,
+            "ts": "2026-08-05T17:27:39.283472+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 29,
+            "ts": "2026-08-05T17:27:39.284819+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 30,
+            "ts": "2026-08-05T17:27:39.290178+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '/home/sj88'); fallback tokenization enabled"
+          },
+          {
+            "id": 31,
+            "ts": "2026-08-05T17:27:39.291570+00:00",
+            "level": "info",
+            "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+          },
+          {
+            "id": 32,
+            "ts": "2026-08-05T17:27:39.536663+00:00",
+            "level": "info",
+            "message": "[AutoSu] burning subtitle: aisub-e2e-en.mp4"
+          },
+          {
+            "id": 33,
+            "ts": "2026-08-05T17:27:39.591271+00:00",
+            "level": "info",
+            "message": "[AutoSu] burn positioning via ASS position_percent=88 play_res=720x1280 template=default->default randomized=False"
+          },
+          {
+            "id": 34,
+            "ts": "2026-08-05T17:27:39.592832+00:00",
+            "level": "info",
+            "message": "[AutoSu] ffmpeg burn attempt encoder=h264_nvenc"
+          },
+          {
+            "id": 35,
+            "ts": "2026-08-05T17:27:40.522680+00:00",
+            "level": "info",
+            "message": "[AutoSu] ffmpeg burn finished"
+          },
+          {
+            "id": 36,
+            "ts": "2026-08-05T17:27:40.974512+00:00",
+            "level": "info",
+            "message": "[AutoSu] whisper model unloaded reason=run-complete key=small@cuda@/opt/autosu-studio/models/whisper"
+          },
+          {
+            "id": 37,
+            "ts": "2026-08-05T17:27:41.161224+00:00",
+            "level": "info",
+            "message": "Job done: 3 output(s)"
+          },
+          {
+            "id": 38,
+            "ts": "2026-08-05T17:27:41.162296+00:00",
+            "level": "info",
+            "message": "Done: 3 file(s), 154531 bytes"
+          },
+          {
+            "id": 39,
+            "ts": "2026-08-05T17:27:41.357188+00:00",
+            "level": "info",
+            "message": "[mem] post-job cleanup whisper=0 cached=0 RAM 2906MiB | VRAM 2353/6144MiB"
+          }
+        ]
+      }
+    }
+  ]
+}

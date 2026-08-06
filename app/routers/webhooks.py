@@ -22,6 +22,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from ..deps import get_current_user
+from ..config import settings
 from ..models.webhook import (
     WebhookCreate,
     WebhookCreated,
@@ -32,7 +33,16 @@ from ..models.webhook import (
 from ..services import webhook_service
 
 
-router = APIRouter(prefix="/api/me/webhooks", tags=["webhooks"])
+def _webhooks_enabled() -> None:
+    if not settings.webhooks_enabled:
+        raise HTTPException(status_code=404, detail="webhooks_disabled")
+
+
+router = APIRouter(
+    prefix="/api/me/webhooks",
+    tags=["webhooks"],
+    dependencies=[Depends(_webhooks_enabled)],
+)
 
 
 @router.get("", response_model=list[WebhookOut])

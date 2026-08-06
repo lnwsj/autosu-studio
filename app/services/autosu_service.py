@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,8 @@ def _to_model(d: AutoSuSettings) -> AutoSuSettingsModel:
         border_color=str(d.border_color),
         background_color=str(d.background_color),
         background_opacity=int(d.background_opacity),
-        font_path=str(d.font_path),
+        # Font selection is server-managed; never expose an absolute host path.
+        font_path="",
         max_words_per_line=int(d.max_words_per_line),
         max_syllables_per_line=int(d.max_syllables_per_line),
         speech_check_before_burn=bool(d.speech_check_before_burn),
@@ -57,7 +59,7 @@ def _to_dataclass(m: AutoSuSettingsModel | AutoSuSettingsUpdate, base: AutoSuSet
     # update: include only set fields
     data = m.model_dump(exclude_unset=True)
     if base is not None:
-        merged = base.__dict__.copy()
+        merged = asdict(base)
         merged.update(data)
         return merged
     return data
@@ -77,7 +79,7 @@ def get_settings() -> AutoSuSettingsResponse:
     return AutoSuSettingsResponse(
         settings=_to_model(d),
         templates=templates,
-        config_path=str(autosu_settings_path()),
+        config_path="managed",
     )
 
 
@@ -86,7 +88,9 @@ def update_settings(payload: AutoSuSettingsUpdate) -> AutoSuSettingsModel:
     merged = _to_dataclass(payload, base=base)
     # Build a new AutoSuSettings dataclass
     new = AutoSuSettings(**merged)
-    save_autosu_settings(new)
+    saved, _detail = save_autosu_settings(new)
+    if not saved:
+        raise RuntimeError("settings_persist_failed")
     return _to_model(new)
 
 
@@ -147,7 +151,7 @@ def get_runtime() -> AutoSuRuntime:
 
     ffmpeg_path, ffmpeg_ok = _probe_ffmpeg()
     return AutoSuRuntime(
-        ffmpeg_path=ffmpeg_path,
+        ffmpeg_path=Path(ffmpeg_path).name or "ffmpeg",
         ffmpeg_ok=ffmpeg_ok,
         cuda_available=_probe_cuda(),
         model_loaded=settings.whisper_model,

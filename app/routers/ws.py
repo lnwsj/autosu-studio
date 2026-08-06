@@ -67,7 +67,7 @@ async def job_ws(
     try:
         await websocket.send_json({
             "type": "snapshot",
-            "job": job.model_dump() if hasattr(job, "model_dump") else dict(job),
+            "job": job_service.public_job(job).model_dump(),
         })
     except Exception:
         return

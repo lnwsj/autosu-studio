@@ -1,0 +1,461 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172702798Z_df3a28__tc03_normalize",
+  "testcase": "tc03_normalize",
+  "canonical_mode": "normalize",
+  "canonical_text_sha256": "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "screenshots": [
+    {
+      "stage": "01_open_page",
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__01_open_page.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "85779f6ab376b603391ac89b05bc79ebff31cc7d7501fa40a1b01e503e234ed7",
+      "size": 63934
+    },
+    {
+      "stage": "02_input_ready",
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__02_input_ready.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "c5e812833348993bb45557fb94b0448995ed9d276fecab718210224f42497623",
+      "size": 62002
+    },
+    {
+      "stage": "03_click_generate",
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__03_click_generate.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "c2dce914814ceaad805ea034403a26d8143b9a5c43363c7dc98517161e1ff1dd",
+      "size": 56886
+    },
+    {
+      "stage": "04_result_state",
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__04_result_state.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "c088465ca596be8c1b477d27f60da8b6a3bbf4087313c5a56c1d8909fec44413",
+      "size": 72777
+    },
+    {
+      "stage": "05_audio_ready_or_error",
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__05_audio_ready_or_error.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "c088465ca596be8c1b477d27f60da8b6a3bbf4087313c5a56c1d8909fec44413",
+      "size": 72777
+    }
+  ],
+  "api": {
+    "request": {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__request.json",
+      "sha256": "8daedd3e5de2c49d5c6aa030634056035653e2b7471b9b798fb9eed288a1d4f3",
+      "size": 6263
+    },
+    "response": {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__response.json",
+      "sha256": "dacf0c0b9581a1e0fac16239ee8a5560069a9a6a456ed82dd3569ff7610cbba9",
+      "size": 24768
+    },
+    "timing": {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__timing.json",
+      "sha256": "b5b413e531a76cacf2f72f21803740f57f04195635983fcd21bb738fa480bae5",
+      "size": 3066
+    }
+  },
+  "file_sha256": [
+    {
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__01_open_page.png",
+      "sha256": "85779f6ab376b603391ac89b05bc79ebff31cc7d7501fa40a1b01e503e234ed7",
+      "size": 63934
+    },
+    {
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__02_input_ready.png",
+      "sha256": "c5e812833348993bb45557fb94b0448995ed9d276fecab718210224f42497623",
+      "size": 62002
+    },
+    {
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__03_click_generate.png",
+      "sha256": "c2dce914814ceaad805ea034403a26d8143b9a5c43363c7dc98517161e1ff1dd",
+      "size": 56886
+    },
+    {
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__04_result_state.png",
+      "sha256": "c088465ca596be8c1b477d27f60da8b6a3bbf4087313c5a56c1d8909fec44413",
+      "size": 72777
+    },
+    {
+      "file": "screenshots/20260805T172702798Z_df3a28__tc03_normalize__05_audio_ready_or_error.png",
+      "sha256": "c088465ca596be8c1b477d27f60da8b6a3bbf4087313c5a56c1d8909fec44413",
+      "size": 72777
+    },
+    {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__request.json",
+      "sha256": "8daedd3e5de2c49d5c6aa030634056035653e2b7471b9b798fb9eed288a1d4f3",
+      "size": 6263
+    },
+    {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__response.json",
+      "sha256": "dacf0c0b9581a1e0fac16239ee8a5560069a9a6a456ed82dd3569ff7610cbba9",
+      "size": 24768
+    },
+    {
+      "file": "api/20260805T172702798Z_df3a28__tc03_normalize__timing.json",
+      "sha256": "b5b413e531a76cacf2f72f21803740f57f04195635983fcd21bb738fa480bae5",
+      "size": 3066
+    }
+  ],
+  "request_id_checks": [
+    {
+      "request_id": "ui-a695611a-d3ff-4012-a8bf-3e5680042ad3",
+      "response_request_id": "ui-a695611a-d3ff-4012-a8bf-3e5680042ad3",
+      "match": true
+    },
+    {
+      "request_id": "ui-065186a2-919f-46b0-87cd-4721a8605b54",
+      "response_request_id": "ui-065186a2-919f-46b0-87cd-4721a8605b54",
+      "match": true
+    },
+    {
+      "request_id": "ui-80b2deb7-4eb0-4d47-a7ef-9a9b9d5ef6bd",
+      "response_request_id": "ui-80b2deb7-4eb0-4d47-a7ef-9a9b9d5ef6bd",
+      "match": true
+    },
+    {
+      "request_id": "ui-69a5a680-40ef-4eb2-bf1e-74e3706e88bb",
+      "response_request_id": "ui-69a5a680-40ef-4eb2-bf1e-74e3706e88bb",
+      "match": true
+    },
+    {
+      "request_id": "ui-38bbd0fd-0339-4b81-98f2-b509a6e18b1a",
+      "response_request_id": "ui-38bbd0fd-0339-4b81-98f2-b509a6e18b1a",
+      "match": true
+    },
+    {
+      "request_id": "ui-c8fae548-a095-474c-b353-46d544c81296",
+      "response_request_id": "ui-c8fae548-a095-474c-b353-46d544c81296",
+      "match": true
+    },
+    {
+      "request_id": "ui-bbba2b96-90e8-471f-8a41-1d87572f3fa6",
+      "response_request_id": "ui-bbba2b96-90e8-471f-8a41-1d87572f3fa6",
+      "match": true
+    },
+    {
+      "request_id": "ui-76692478-bb34-4856-b53c-5e37aafa8b58",
+      "response_request_id": "ui-76692478-bb34-4856-b53c-5e37aafa8b58",
+      "match": true
+    },
+    {
+      "request_id": "ui-184e1cb3-6a78-4d65-93c6-fa8857d3bd23",
+      "response_request_id": "ui-184e1cb3-6a78-4d65-93c6-fa8857d3bd23",
+      "match": true
+    },
+    {
+      "request_id": "ui-14291f92-82b3-4b6a-81c2-895096681ae5",
+      "response_request_id": "ui-14291f92-82b3-4b6a-81c2-895096681ae5",
+      "match": true
+    },
+    {
+      "request_id": "ui-c5a23b14-7f8a-4cab-8251-edbacbcd67f3",
+      "response_request_id": "ui-c5a23b14-7f8a-4cab-8251-edbacbcd67f3",
+      "match": true
+    },
+    {
+      "request_id": "ui-800758ac-6a7d-42a4-a769-25ea6fbc918b",
+      "response_request_id": "ui-800758ac-6a7d-42a4-a769-25ea6fbc918b",
+      "match": true
+    },
+    {
+      "request_id": "ui-8053bb27-19cc-42a4-8f4e-9352a83a0d2b",
+      "response_request_id": "ui-8053bb27-19cc-42a4-8f4e-9352a83a0d2b",
+      "match": true
+    }
+  ],
+  "consistency": {
+    "screenshot_count": true,
+    "request_id_match": true,
+    "mode_match": true,
+    "text_hash_match": true,
+    "secret_scan_pass": true
+  },
+  "checks_passed": 18,
+  "checks_total": 18,
+  "critical_errors": 0,
+  "checks": [
+    {
+      "name": "normalize_upload_init_200",
+      "passed": true,
+      "critical": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "normalize_upload_chunks_200",
+      "passed": true,
+      "critical": true,
+      "expected": ">=1 all 200",
+      "actual": [
+        200
+      ]
+    },
+    {
+      "name": "normalize_upload_complete_200",
+      "passed": true,
+      "critical": true,
+      "expected": "one 200",
+      "actual": [
+        200
+      ]
+    },
+    {
+      "name": "normalize_probe_200",
+      "passed": true,
+      "critical": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "normalize_preview_200",
+      "passed": true,
+      "critical": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "normalize_run_200",
+      "passed": true,
+      "critical": true,
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "name": "normalize_terminal_status_reached",
+      "passed": true,
+      "critical": true,
+      "expected": [
+        "done",
+        "error",
+        "cancelled"
+      ],
+      "actual": "done"
+    },
+    {
+      "name": "normalize_media_success_expectation",
+      "passed": true,
+      "critical": true,
+      "expected": "done",
+      "actual": "done"
+    },
+    {
+      "name": "screenshot_count_exactly_five",
+      "passed": true,
+      "critical": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "name": "screenshot_names_complete",
+      "passed": true,
+      "critical": true,
+      "expected": [
+        "20260805T172702798Z_df3a28__tc03_normalize__01_open_page.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__02_input_ready.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__03_click_generate.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__04_result_state.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__05_audio_ready_or_error.png"
+      ],
+      "actual": [
+        "20260805T172702798Z_df3a28__tc03_normalize__01_open_page.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__02_input_ready.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__03_click_generate.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__04_result_state.png",
+        "20260805T172702798Z_df3a28__tc03_normalize__05_audio_ready_or_error.png"
+      ]
+    },
+    {
+      "name": "screenshots_are_semantic_browser_viewports",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "stage": "01_open_page",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "02_input_ready",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "03_click_generate",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "04_result_state",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "05_audio_ready_or_error",
+          "source": "browser_viewport",
+          "semantic": true
+        }
+      ]
+    },
+    {
+      "name": "api_triplet_exists",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "api_interactions_present",
+      "passed": true,
+      "critical": true,
+      "expected": ">0",
+      "actual": 13
+    },
+    {
+      "name": "request_response_count_match",
+      "passed": true,
+      "critical": true,
+      "expected": 13,
+      "actual": {
+        "responses": 13,
+        "timings": 13
+      }
+    },
+    {
+      "name": "echoed_x_request_id_match",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "request_id": "ui-a695611a-d3ff-4012-a8bf-3e5680042ad3",
+          "response_request_id": "ui-a695611a-d3ff-4012-a8bf-3e5680042ad3",
+          "match": true
+        },
+        {
+          "request_id": "ui-065186a2-919f-46b0-87cd-4721a8605b54",
+          "response_request_id": "ui-065186a2-919f-46b0-87cd-4721a8605b54",
+          "match": true
+        },
+        {
+          "request_id": "ui-80b2deb7-4eb0-4d47-a7ef-9a9b9d5ef6bd",
+          "response_request_id": "ui-80b2deb7-4eb0-4d47-a7ef-9a9b9d5ef6bd",
+          "match": true
+        },
+        {
+          "request_id": "ui-69a5a680-40ef-4eb2-bf1e-74e3706e88bb",
+          "response_request_id": "ui-69a5a680-40ef-4eb2-bf1e-74e3706e88bb",
+          "match": true
+        },
+        {
+          "request_id": "ui-38bbd0fd-0339-4b81-98f2-b509a6e18b1a",
+          "response_request_id": "ui-38bbd0fd-0339-4b81-98f2-b509a6e18b1a",
+          "match": true
+        },
+        {
+          "request_id": "ui-c8fae548-a095-474c-b353-46d544c81296",
+          "response_request_id": "ui-c8fae548-a095-474c-b353-46d544c81296",
+          "match": true
+        },
+        {
+          "request_id": "ui-bbba2b96-90e8-471f-8a41-1d87572f3fa6",
+          "response_request_id": "ui-bbba2b96-90e8-471f-8a41-1d87572f3fa6",
+          "match": true
+        },
+        {
+          "request_id": "ui-76692478-bb34-4856-b53c-5e37aafa8b58",
+          "response_request_id": "ui-76692478-bb34-4856-b53c-5e37aafa8b58",
+          "match": true
+        },
+        {
+          "request_id": "ui-184e1cb3-6a78-4d65-93c6-fa8857d3bd23",
+          "response_request_id": "ui-184e1cb3-6a78-4d65-93c6-fa8857d3bd23",
+          "match": true
+        },
+        {
+          "request_id": "ui-14291f92-82b3-4b6a-81c2-895096681ae5",
+          "response_request_id": "ui-14291f92-82b3-4b6a-81c2-895096681ae5",
+          "match": true
+        },
+        {
+          "request_id": "ui-c5a23b14-7f8a-4cab-8251-edbacbcd67f3",
+          "response_request_id": "ui-c5a23b14-7f8a-4cab-8251-edbacbcd67f3",
+          "match": true
+        },
+        {
+          "request_id": "ui-800758ac-6a7d-42a4-a769-25ea6fbc918b",
+          "response_request_id": "ui-800758ac-6a7d-42a4-a769-25ea6fbc918b",
+          "match": true
+        },
+        {
+          "request_id": "ui-8053bb27-19cc-42a4-8f4e-9352a83a0d2b",
+          "response_request_id": "ui-8053bb27-19cc-42a4-8f4e-9352a83a0d2b",
+          "match": true
+        }
+      ]
+    },
+    {
+      "name": "canonical_mode_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "normalize",
+      "actual": [
+        "normalize",
+        "normalize",
+        "normalize"
+      ]
+    },
+    {
+      "name": "canonical_text_hash_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+      "actual": [
+        "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+        "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+        "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103"
+      ]
+    },
+    {
+      "name": "secret_scan_pass",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    }
+  ],
+  "observed": {
+    "job_id": "ac956606-d2b1-4ee4-9209-bf832e1d91fe",
+    "terminal_status": "done",
+    "preview_status": 200
+  },
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "started_at": "2026-08-05T17:27:42.537Z",
+      "finished_at": "2026-08-05T17:27:47.861Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ],
+  "rca": [],
+  "verdict": "PASS"
+}

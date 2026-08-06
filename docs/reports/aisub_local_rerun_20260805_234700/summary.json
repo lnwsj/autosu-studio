@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "run_id": "20260805T164548345Z_5d4f4d",
+  "generated_at": "2026-08-05T16:46:00.819Z",
+  "base_url": "http://127.0.0.1:55511",
+  "headless": true,
+  "expect_media_success": false,
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "verdict": "PASS",
+  "pair_completeness_pct": 100,
+  "pair_consistency_pct": 100,
+  "checks_passed": 64,
+  "checks_total": 64,
+  "critical_errors": 0,
+  "artifact_gate": {
+    "passed": true,
+    "missing": []
+  },
+  "fatal_error": null,
+  "testcases": [
+    {
+      "testcase": "tc01_auth_register",
+      "pair_id": "20260805T164548345Z_5d4f4d__tc01_auth_register",
+      "verdict": "PASS",
+      "observed": {
+        "authenticated": true
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "pair_id": "20260805T164548345Z_5d4f4d__tc02_subtitle",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "907a3c59-eb16-4a22-b75f-c53cadb2c8a9",
+        "terminal_status": "error"
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc03_normalize",
+      "pair_id": "20260805T164548345Z_5d4f4d__tc03_normalize",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "2cbe2e7d-5f9a-412f-b860-402379fd2cc6",
+        "terminal_status": "done",
+        "preview_status": 200
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "pair_id": "20260805T164548345Z_5d4f4d__tc04_mobile_security",
+      "verdict": "PASS",
+      "observed": {
+        "api": [
+          {
+            "path": "/api/config",
+            "status": 200,
+            "request_id": "harness-mobile-bc220ad3-20fe-478b-8db6-8356e45e9a26",
+            "response_request_id": "harness-mobile-bc220ad3-20fe-478b-8db6-8356e45e9a26",
+            "body": {
+              "name": "AiSub Studio",
+              "version": "2.0.0",
+              "guest_enabled": false,
+              "gallery_enabled": false,
+              "webhooks_enabled": false,
+              "realtime_enabled": false,
+              "spellfix_enabled": false,
+              "available_models": [],
+              "max_upload_bytes": 524288000
+            }
+          },
+          {
+            "path": "/api/gallery/recent",
+            "status": 404,
+            "request_id": "harness-mobile-9d8fc9f4-2ee7-4b75-908c-41191b9aa627",
+            "response_request_id": "harness-mobile-9d8fc9f4-2ee7-4b75-908c-41191b9aa627",
+            "body": {
+              "detail": "gallery_disabled"
+            }
+          },
+          {
+            "path": "/api/me/webhooks",
+            "status": 404,
+            "request_id": "harness-mobile-8b41b537-b5d4-4f9b-b5ca-8221835d85ef",
+            "response_request_id": "harness-mobile-8b41b537-b5d4-4f9b-b5ca-8221835d85ef",
+            "body": {
+              "detail": "webhooks_disabled"
+            }
+          }
+        ],
+        "ui": {
+          "viewport_width": 390,
+          "guest_surface_count": 0,
+          "gallery_surface_count": 0,
+          "webhook_surface_count": 0,
+          "spellfix_hidden": true,
+          "autosu_save_hidden_or_disabled": true,
+          "normalize_save_hidden_or_disabled": true,
+          "managed_defaults_readonly": true
+        }
+      },
+      "rca": []
+    }
+  ],
+  "attempt_history": [
+    {
+      "testcase": "tc01_auth_register",
+      "attempt": 1,
+      "started_at": "2026-08-05T16:45:48.568Z",
+      "finished_at": "2026-08-05T16:45:49.976Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "attempt": 1,
+      "started_at": "2026-08-05T16:45:49.983Z",
+      "finished_at": "2026-08-05T16:45:54.580Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc03_normalize",
+      "attempt": 1,
+      "started_at": "2026-08-05T16:45:54.585Z",
+      "finished_at": "2026-08-05T16:46:00.238Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "attempt": 1,
+      "started_at": "2026-08-05T16:46:00.246Z",
+      "finished_at": "2026-08-05T16:46:00.721Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ]
+}

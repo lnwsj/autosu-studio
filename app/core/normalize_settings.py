@@ -77,19 +77,62 @@ class NormalizeSettings:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "NormalizeSettings":
-        # Ignore unknown keys; coerce types where possible
-        valid_keys = {f for f in cls.__dataclass_fields__.keys()}
-        clean = {k: v for k, v in (d or {}).items() if k in valid_keys}
+        if not isinstance(d, dict):
+            return cls()
+        base = cls()
+
+        def choice(name: str, allowed: set[Any], fallback: Any) -> Any:
+            value = d.get(name, fallback)
+            return value if value in allowed else fallback
+
+        def integer(name: str, fallback: int | None, low: int, high: int) -> int | None:
+            value = d.get(name, fallback)
+            if value is None:
+                return None
+            try:
+                return max(low, min(high, int(value)))
+            except (TypeError, ValueError):
+                return fallback
+
+        def number(name: str, fallback: float | None, low: float, high: float) -> float | None:
+            value = d.get(name, fallback)
+            if value is None:
+                return None
+            try:
+                return max(low, min(high, float(value)))
+            except (TypeError, ValueError):
+                return fallback
+
+        clean = {
+            "target_resolution": choice("target_resolution", {None, "480p", "720p", "1080p", "4k"}, base.target_resolution),
+            "target_fps": choice("target_fps", {None, 24, 25, 30, 60}, base.target_fps),
+            "target_aspect": choice("target_aspect", {None, "16:9", "9:16", "1:1", "4:3"}, base.target_aspect),
+            "video_codec": choice("video_codec", {"libx264", "h264_nvenc", "libx265"}, base.video_codec),
+            "video_crf": integer("video_crf", base.video_crf, 0, 51),
+            "video_preset": choice("video_preset", {"ultrafast", "fast", "medium", "slow"}, base.video_preset),
+            "audio_lufs": number("audio_lufs", base.audio_lufs, -40.0, -5.0),
+            "audio_sample_rate": choice("audio_sample_rate", {None, 16000, 22050, 44100, 48000}, base.audio_sample_rate),
+            "audio_channels": choice("audio_channels", {None, 1, 2}, base.audio_channels),
+            "audio_bitrate": choice("audio_bitrate", {"96k", "128k", "160k", "192k", "256k", "320k"}, base.audio_bitrate),
+            "auto_color": d.get("auto_color") is True,
+            "brightness": number("brightness", base.brightness, -1.0, 1.0),
+            "contrast": number("contrast", base.contrast, 0.5, 2.0),
+            "saturation": number("saturation", base.saturation, 0.0, 2.0),
+            "trim_start_sec": number("trim_start_sec", base.trim_start_sec, 0.0, 86400.0),
+            "trim_end_sec": number("trim_end_sec", base.trim_end_sec, 0.0, 86400.0),
+        }
         try:
-            return cls(**clean)
-        except TypeError:
+            result = cls(**clean)
+            if result.trim_end_sec is not None and result.trim_end_sec <= result.trim_start_sec:
+                result.trim_end_sec = result.trim_start_sec + 0.1
+            return result
+        except (TypeError, ValueError):
             return cls()
 
 
 def _default_settings_file() -> Path:
-    from ..config import AUTOSU_SETTINGS_FILE
-    p = Path(AUTOSU_SETTINGS_FILE)
-    return p
+    from ..config import settings
+    return Path(settings.normalize_settings_file)
 
 
 def load_normalize_settings() -> NormalizeSettings:

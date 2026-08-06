@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172511331Z_48f92e__tc02_subtitle",
+  "canonical_mode": "subtitle",
+  "canonical_text_sha256": "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+  "requests": [
+    {
+      "sequence": 8,
+      "method": "POST",
+      "path": "/api/autosu/suggest-templates",
+      "query": "",
+      "request_id": "ui-cfb70f8a-4109-4a68-aac4-5ca8997e7529",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-cfb70f8a-4109-4a68-aac4-5ca8997e7529"
+      },
+      "body": {
+        "filename": "aisub-e2e-en.mp4",
+        "file_size_bytes": 119520,
+        "duration_sec": 0,
+        "language": "th"
+      }
+    },
+    {
+      "sequence": 7,
+      "method": "POST",
+      "path": "/api/preflight/warn",
+      "query": "",
+      "request_id": "ui-934c3776-66ca-4d46-ba36-c20c1bfabae5",
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "ui-934c3776-66ca-4d46-ba36-c20c1bfabae5"
+      },
+      "body": {
+        "model_name": "small",
+        "file_size_bytes": 119520,
+        "duration_sec": 0,
+        "ai_spellfix": false
+      }
+    }
+  ]
+}

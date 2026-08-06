@@ -36,7 +36,7 @@ def _row_to_public(row: Any) -> UserPublic:
 def _user_by_id(user_id: int) -> dict | None:
     conn = get_connection()
     row = conn.execute(
-        "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
+        "SELECT id, email, password_hash, display_name, role, plan, status, created_at, updated_at "
         "FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
@@ -195,9 +195,10 @@ def refresh(raw_refresh: str) -> dict:
     from ..security import hash_refresh_token as _h
 
     old_digest = _h(raw_refresh)
-    now = _utc_now()
     with transaction() as conn:
-        conn.execute("DELETE FROM refresh_tokens WHERE token_hash = ?", (old_digest,))
+        deleted = conn.execute("DELETE FROM refresh_tokens WHERE token_hash = ?", (old_digest,))
+        if deleted.rowcount != 1:
+            raise AuthError("invalid_refresh_token", 401)
     tokens = _issue_token_pair(user)
     return tokens
 

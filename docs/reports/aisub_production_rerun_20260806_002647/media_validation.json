@@ -1,0 +1,803 @@
+{
+  "schema_version": 1,
+  "task": "production_real_media_validation",
+  "generated_utc": "2026-08-05T17:46:56.616367+00:00",
+  "path_policy": "sanitized_basenames_only",
+  "database": {
+    "access": "read_only",
+    "owner": "sj88:sj88",
+    "mode": "600"
+  },
+  "jobs": {
+    "subtitle": {
+      "job_id": "88c8f7b9-002d-42d1-8832-b24a7d1fb54d",
+      "found": true,
+      "owner_user_id": 2,
+      "owner_record": {
+        "id": 2,
+        "role": "user",
+        "plan": "free",
+        "status": "active"
+      },
+      "owner_verified": true,
+      "mode": "autosu_only",
+      "status": "done",
+      "progress_pct": 100,
+      "progress_msg": "Completed",
+      "error_present": false,
+      "input": {
+        "name": "aisub-e2e-en.mp4",
+        "db_size_bytes": 119520,
+        "actual_size_bytes": 119520,
+        "exists": true,
+        "scope_ok": true,
+        "probe": {
+          "ok": true,
+          "name": "aisub-e2e-en.mp4",
+          "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+          "size_bytes": 119520,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration_seconds": 12.5,
+          "bit_rate": 76492,
+          "video": {
+            "codec": "h264",
+            "width": 720,
+            "height": 1280,
+            "frame_rate": "24/1"
+          },
+          "audio": {
+            "codec": "aac",
+            "sample_rate": 22050,
+            "channels": 1
+          }
+        }
+      },
+      "settings": {
+        "ai_spellfix_before_burn": false,
+        "background_color": "#000000",
+        "background_opacity": 20,
+        "border_color": "#000000",
+        "enabled": true,
+        "font_color": "#FFFFFF",
+        "font_size": 42,
+        "language": "th",
+        "max_syllables_per_line": 1,
+        "max_words_per_line": 3,
+        "model_name": "small",
+        "position": "bottom",
+        "position_percent": 88,
+        "speech_check_before_burn": true,
+        "subtitle_template_id": "default",
+        "font_path_configured": true
+      },
+      "model_small_verified": true,
+      "outputs": [
+        {
+          "name": "aisub-e2e-en.autosu.mp4",
+          "type": "mp4",
+          "exists": true,
+          "size_bytes": 148842,
+          "scope_ok": true,
+          "sha256": "a4214dd35ed20494406d5b07e630cddc3a18abb41d49643e617d7744de178acb"
+        },
+        {
+          "name": "aisub-e2e-en.autosu.ass",
+          "type": "ass",
+          "exists": true,
+          "size_bytes": 3958,
+          "scope_ok": true,
+          "sha256": "c5dccbb2dde8efe865bd5d944d849ec5086518b89ce399bedcdf712541ff62e1"
+        },
+        {
+          "name": "aisub-e2e-en.autosu.srt",
+          "type": "srt",
+          "exists": true,
+          "size_bytes": 1731,
+          "scope_ok": true,
+          "sha256": "49ad1687a44876a88df33b8dff84786d82a504b989c9ee2fa92a2c4dd6509d52"
+        }
+      ],
+      "output_count_db": 3,
+      "output_bytes_db": 154531,
+      "created_at": "2026-08-05T17:27:05.819195+00:00",
+      "started_at": "2026-08-05T17:27:06.555380+00:00",
+      "finished_at": "2026-08-05T17:27:41.161224+00:00",
+      "events": [
+        {
+          "id": 11,
+          "ts": "2026-08-05T17:27:05.819195+00:00",
+          "level": "info",
+          "message": "Job created: aisub-e2e-en.mp4 (119520 bytes)"
+        },
+        {
+          "id": 12,
+          "ts": "2026-08-05T17:27:06.555380+00:00",
+          "level": "info",
+          "message": "Job claimed by worker"
+        },
+        {
+          "id": 13,
+          "ts": "2026-08-05T17:27:06.578370+00:00",
+          "level": "info",
+          "message": "[mem] pre-job RAM 717MiB | VRAM 2220/6144MiB"
+        },
+        {
+          "id": 14,
+          "ts": "2026-08-05T17:27:06.579281+00:00",
+          "level": "info",
+          "message": "Engine start: aisub-e2e-en.mp4"
+        },
+        {
+          "id": 15,
+          "ts": "2026-08-05T17:27:06.682073+00:00",
+          "level": "info",
+          "message": "[AutoSu] encoder chain resolved initial=h264_nvenc chain=['h264_nvenc', 'libx264']"
+        },
+        {
+          "id": 16,
+          "ts": "2026-08-05T17:27:06.684670+00:00",
+          "level": "info",
+          "message": "[AutoSu] transcribing: aisub-e2e-en.mp4"
+        },
+        {
+          "id": 17,
+          "ts": "2026-08-05T17:27:06.686449+00:00",
+          "level": "info",
+          "message": "[AutoSu] loading whisper model=small device=cuda"
+        },
+        {
+          "id": 18,
+          "ts": "2026-08-05T17:27:39.239287+00:00",
+          "level": "info",
+          "message": "[AutoSu] subtitle timing mode=segment (lang=th)"
+        },
+        {
+          "id": 19,
+          "ts": "2026-08-05T17:27:39.241409+00:00",
+          "level": "info",
+          "message": "[AutoSu] thai grouping config: max_syllables_per_line=1 max_words_per_line=3"
+        },
+        {
+          "id": 20,
+          "ts": "2026-08-05T17:27:39.257487+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 21,
+          "ts": "2026-08-05T17:27:39.259092+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 22,
+          "ts": "2026-08-05T17:27:39.264085+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 23,
+          "ts": "2026-08-05T17:27:39.265307+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 24,
+          "ts": "2026-08-05T17:27:39.270623+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 25,
+          "ts": "2026-08-05T17:27:39.272292+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 26,
+          "ts": "2026-08-05T17:27:39.277344+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 27,
+          "ts": "2026-08-05T17:27:39.278547+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 28,
+          "ts": "2026-08-05T17:27:39.283472+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 29,
+          "ts": "2026-08-05T17:27:39.284819+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 30,
+          "ts": "2026-08-05T17:27:39.290178+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled"
+        },
+        {
+          "id": 31,
+          "ts": "2026-08-05T17:27:39.291570+00:00",
+          "level": "info",
+          "message": "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+        },
+        {
+          "id": 32,
+          "ts": "2026-08-05T17:27:39.536663+00:00",
+          "level": "info",
+          "message": "[AutoSu] burning subtitle: aisub-e2e-en.mp4"
+        },
+        {
+          "id": 33,
+          "ts": "2026-08-05T17:27:39.591271+00:00",
+          "level": "info",
+          "message": "[AutoSu] burn positioning via ASS position_percent=88 play_res=720x1280 template=default->default randomized=False"
+        },
+        {
+          "id": 34,
+          "ts": "2026-08-05T17:27:39.592832+00:00",
+          "level": "info",
+          "message": "[AutoSu] ffmpeg burn attempt encoder=h264_nvenc"
+        },
+        {
+          "id": 35,
+          "ts": "2026-08-05T17:27:40.522680+00:00",
+          "level": "info",
+          "message": "[AutoSu] ffmpeg burn finished"
+        },
+        {
+          "id": 36,
+          "ts": "2026-08-05T17:27:40.974512+00:00",
+          "level": "info",
+          "message": "[AutoSu] whisper model unloaded reason=run-complete key=small@cuda@<internal-path>"
+        },
+        {
+          "id": 37,
+          "ts": "2026-08-05T17:27:41.161224+00:00",
+          "level": "info",
+          "message": "Job done: 3 output(s)"
+        },
+        {
+          "id": 38,
+          "ts": "2026-08-05T17:27:41.162296+00:00",
+          "level": "info",
+          "message": "Done: 3 file(s), 154531 bytes"
+        },
+        {
+          "id": 39,
+          "ts": "2026-08-05T17:27:41.357188+00:00",
+          "level": "info",
+          "message": "[mem] post-job cleanup whisper=0 cached=0 RAM 2906MiB | VRAM 2353/6144MiB"
+        }
+      ],
+      "event_count": 29,
+      "warning_event_count": 12,
+      "terminal_event_present": true,
+      "output_probe": {
+        "ok": true,
+        "name": "aisub-e2e-en.autosu.mp4",
+        "sha256": "a4214dd35ed20494406d5b07e630cddc3a18abb41d49643e617d7744de178acb",
+        "size_bytes": 148842,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration_seconds": 12.5,
+        "bit_rate": 95258,
+        "video": {
+          "codec": "h264",
+          "width": 720,
+          "height": 1280,
+          "frame_rate": "24/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sample_rate": 22050,
+          "channels": 1
+        }
+      },
+      "srt_validation": {
+        "name": "aisub-e2e-en.autosu.srt",
+        "sha256": "49ad1687a44876a88df33b8dff84786d82a504b989c9ee2fa92a2c4dd6509d52",
+        "size_bytes": 1731,
+        "cue_count": 43,
+        "valid_nonempty_cue_count": 43,
+        "timing_valid": true,
+        "first_cue": {
+          "index": "1",
+          "start": 0.0,
+          "end": 0.554,
+          "text": "นั่"
+        },
+        "last_cue": {
+          "index": "43",
+          "start": 10.49,
+          "end": 10.74,
+          "text": "med"
+        },
+        "representative_timestamp_seconds": 5.263
+      },
+      "representative_frame": {
+        "name": "subtitle_frame.png",
+        "timestamp_seconds": 5.263,
+        "extracted": true,
+        "error": ""
+      }
+    },
+    "normalize": {
+      "job_id": "ac956606-d2b1-4ee4-9209-bf832e1d91fe",
+      "found": true,
+      "owner_user_id": 2,
+      "owner_record": {
+        "id": 2,
+        "role": "user",
+        "plan": "free",
+        "status": "active"
+      },
+      "owner_verified": true,
+      "mode": "normalize_only",
+      "status": "done",
+      "progress_pct": 100,
+      "progress_msg": "Normalize done",
+      "error_present": false,
+      "input": {
+        "name": "aisub-e2e-en.mp4",
+        "db_size_bytes": 119520,
+        "actual_size_bytes": 119520,
+        "exists": true,
+        "scope_ok": true,
+        "probe": {
+          "ok": true,
+          "name": "aisub-e2e-en.mp4",
+          "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156",
+          "size_bytes": 119520,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration_seconds": 12.5,
+          "bit_rate": 76492,
+          "video": {
+            "codec": "h264",
+            "width": 720,
+            "height": 1280,
+            "frame_rate": "24/1"
+          },
+          "audio": {
+            "codec": "aac",
+            "sample_rate": 22050,
+            "channels": 1
+          }
+        }
+      },
+      "settings": {
+        "audio_bitrate": "192k",
+        "audio_channels": 2,
+        "audio_lufs": -16.0,
+        "audio_sample_rate": 48000,
+        "auto_color": false,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "target_aspect": null,
+        "target_fps": null,
+        "target_resolution": null,
+        "trim_end_sec": null,
+        "trim_start_sec": 0.0,
+        "video_codec": "libx264",
+        "video_crf": 18,
+        "video_preset": "fast"
+      },
+      "model_small_verified": null,
+      "outputs": [
+        {
+          "name": "aisub-e2e-en.normalized.mp4",
+          "type": "mp4",
+          "exists": true,
+          "size_bytes": 226603,
+          "scope_ok": true,
+          "sha256": "3e76d20f7a602fa52ec9101318bf76476b765119339a7214ac47e2716abf1843"
+        },
+        {
+          "name": "aisub-e2e-en.normalized.normalized.json",
+          "type": "json",
+          "exists": true,
+          "size_bytes": 822,
+          "scope_ok": true,
+          "sha256": "bf50efcb7dc7e58d9b7c2ba4e6836272104762443f313daf1c2d0f440aacd993"
+        }
+      ],
+      "output_count_db": 2,
+      "output_bytes_db": 226603,
+      "created_at": "2026-08-05T17:27:44.655375+00:00",
+      "started_at": "2026-08-05T17:27:45.358645+00:00",
+      "finished_at": "2026-08-05T17:27:46.993711+00:00",
+      "events": [
+        {
+          "id": 40,
+          "ts": "2026-08-05T17:27:44.655375+00:00",
+          "level": "info",
+          "message": "Normalize job created: aisub-e2e-en.mp4"
+        },
+        {
+          "id": 41,
+          "ts": "2026-08-05T17:27:45.358645+00:00",
+          "level": "info",
+          "message": "Job claimed by worker"
+        },
+        {
+          "id": 42,
+          "ts": "2026-08-05T17:27:45.378705+00:00",
+          "level": "info",
+          "message": "[mem] pre-job RAM 2906MiB | VRAM 2353/6144MiB"
+        },
+        {
+          "id": 43,
+          "ts": "2026-08-05T17:27:45.379552+00:00",
+          "level": "info",
+          "message": "Normalize start: aisub-e2e-en.mp4"
+        },
+        {
+          "id": 44,
+          "ts": "2026-08-05T17:27:45.437783+00:00",
+          "level": "info",
+          "message": "loudnorm pass1: target=-16.0 LUFS"
+        },
+        {
+          "id": 45,
+          "ts": "2026-08-05T17:27:45.439351+00:00",
+          "level": "info",
+          "message": "$ ffmpeg -hide_banner -nostats -i <upload>/2/2179d6d8-5019-4e4f-8675-76b81ee34d95/file/aisub-e2e-en.mp4 -af..."
+        },
+        {
+          "id": 46,
+          "ts": "2026-08-05T17:27:45.798522+00:00",
+          "level": "info",
+          "message": "running ffmpeg normalize (codec=libx264, vf=0 filters, af=3 filters)"
+        },
+        {
+          "id": 47,
+          "ts": "2026-08-05T17:27:45.799947+00:00",
+          "level": "info",
+          "message": "$ ffmpeg -y -hide_banner -nostats -i <upload>/2/2179d6d8-5019-4e4f-8675-76b81ee34d95/file/aisub-e2e-en.mp4..."
+        },
+        {
+          "id": 48,
+          "ts": "2026-08-05T17:27:46.993711+00:00",
+          "level": "info",
+          "message": "Job done: 2 output(s)"
+        },
+        {
+          "id": 49,
+          "ts": "2026-08-05T17:27:47.213459+00:00",
+          "level": "info",
+          "message": "[mem] post-job cleanup whisper=0 cached=0 RAM 2906MiB | VRAM 2353/6144MiB"
+        }
+      ],
+      "event_count": 10,
+      "warning_event_count": 0,
+      "terminal_event_present": true,
+      "output_probe": {
+        "ok": true,
+        "name": "aisub-e2e-en.normalized.mp4",
+        "sha256": "3e76d20f7a602fa52ec9101318bf76476b765119339a7214ac47e2716abf1843",
+        "size_bytes": 226603,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration_seconds": 12.5,
+        "bit_rate": 145025,
+        "video": {
+          "codec": "h264",
+          "width": 720,
+          "height": 1280,
+          "frame_rate": "24/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sample_rate": 48000,
+          "channels": 2
+        }
+      },
+      "sidecar_validation": {
+        "name": "aisub-e2e-en.normalized.normalized.json",
+        "sha256": "bf50efcb7dc7e58d9b7c2ba4e6836272104762443f313daf1c2d0f440aacd993",
+        "size_bytes": 822,
+        "settings": {
+          "audio_bitrate": "192k",
+          "audio_channels": 2,
+          "audio_lufs": -16.0,
+          "audio_sample_rate": 48000,
+          "auto_color": false,
+          "brightness": 0.0,
+          "contrast": 1.0,
+          "saturation": 1.0,
+          "target_aspect": null,
+          "target_fps": null,
+          "target_resolution": null,
+          "trim_end_sec": null,
+          "trim_start_sec": 0.0,
+          "video_codec": "libx264",
+          "video_crf": 18,
+          "video_preset": "fast"
+        },
+        "measurements": {
+          "input_i": "-20.28",
+          "input_tp": "-3.92",
+          "input_lra": "2.30",
+          "input_thresh": "-30.71",
+          "output_i": "-16.02",
+          "output_tp": "-1.50",
+          "output_lra": "1.50",
+          "output_thresh": "-26.37",
+          "normalization_type": "dynamic",
+          "target_offset": "0.02"
+        },
+        "size_in_bytes": 119520,
+        "size_out_bytes": 226603,
+        "duration_sec": 12.5
+      },
+      "representative_frame": {
+        "name": "normalize_frame.png",
+        "timestamp_seconds": 6.25,
+        "extracted": true,
+        "error": ""
+      }
+    }
+  },
+  "system": {
+    "current_release": "aisub_20260806_001546",
+    "service": {
+      "active_state": "active",
+      "sub_state": "running",
+      "main_pid": 1665675,
+      "restart_count": 0
+    },
+    "listener": [
+      "LISTEN 0      2048   loopback:55502 wildcard:*"
+    ],
+    "loopback_health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "version": "2.0.0",
+        "db_ok": true,
+        "db_error": "",
+        "ts": "2026-08-05T17:46:57.220688+00:00"
+      }
+    },
+    "loopback_ready": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "version": "2.0.0",
+        "checks": {
+          "database": true,
+          "ffmpeg": true,
+          "worker": true,
+          "model": true
+        }
+      }
+    },
+    "loopback_config": {
+      "status": 200,
+      "body": {
+        "name": "AiSub Studio",
+        "version": "2.0.0",
+        "guest_enabled": false,
+        "gallery_enabled": false,
+        "webhooks_enabled": false,
+        "realtime_enabled": false,
+        "spellfix_enabled": false,
+        "available_models": [
+          "small"
+        ]
+      }
+    },
+    "http_root": {
+      "status": 301,
+      "location": "https://aisub.cutdee.com/"
+    },
+    "https_root": {
+      "status": 200,
+      "headers": {
+        "strict_transport_security": "max-age=31536000; includeSubDomains",
+        "x_content_type_options": "nosniff",
+        "referrer_policy": "strict-origin-when-cross-origin"
+      }
+    },
+    "public_health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "version": "2.0.0",
+        "db_ok": true,
+        "db_error": "",
+        "ts": "2026-08-05T17:46:57.351310+00:00"
+      }
+    },
+    "legacy_health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "version": "0.1.0",
+        "db_ok": true,
+        "db_error": "",
+        "ts": "2026-08-05T17:46:57.781243+00:00"
+      }
+    },
+    "tls": {
+      "verified": true,
+      "protocol": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "subject_cn": "aisub.cutdee.com",
+      "san_dns": [
+        "aisub.cutdee.com"
+      ],
+      "not_before": "Aug  5 16:04:19 2026 GMT",
+      "not_after": "Nov  3 16:04:18 2026 GMT",
+      "sha256_fingerprint": "eec0f9e28a32ddf7150f9e757a5b4c07133ea00ffab21414183f46dd2c974dcf"
+    },
+    "journal": {
+      "since_utc": "2026-08-05T17:27:00Z",
+      "line_count": 128,
+      "error_match_count": 0,
+      "error_matches": []
+    },
+    "gpu_after_jobs": {
+      "name": "NVIDIA GeForce RTX 3050",
+      "memory_total_mib": 6144,
+      "memory_used_mib": 2220,
+      "memory_free_mib": 3588,
+      "utilization_percent": 0,
+      "compute_process_count": 3
+    }
+  },
+  "warnings": [
+    {
+      "code": "PYTHAINLP_FALLBACK",
+      "classification": "historical_runtime_config_failure_resolved",
+      "count": 12,
+      "impact": "The original subtitle job used fallback tokenization. The root cause was corrected and the protected-runtime tokenizer rerun passed.",
+      "evidence": [
+        "[AutoSu][WARN] pythainlp unavailable ([Errno 13] Permission denied: '<internal-path>); fallback tokenization enabled",
+        "[AutoSu][WARN] using last-resort char fallback max_chars=3"
+      ]
+    }
+  ],
+  "checks": {
+    "database_read_only": true,
+    "database_owner_mode": true,
+    "jobs_found": true,
+    "same_verified_owner": true,
+    "subtitle_terminal_done": true,
+    "subtitle_model_small": true,
+    "subtitle_input_valid": true,
+    "subtitle_outputs_exist_scoped": true,
+    "subtitle_output_types": true,
+    "subtitle_output_db_count": true,
+    "subtitle_output_db_bytes": true,
+    "subtitle_srt_cues": true,
+    "subtitle_burn_event": true,
+    "subtitle_burned_mp4_probe": true,
+    "subtitle_output_distinct": true,
+    "subtitle_duration_consistent": true,
+    "subtitle_frame_extracted": true,
+    "normalize_terminal_done": true,
+    "normalize_input_valid": true,
+    "normalize_outputs_exist_scoped": true,
+    "normalize_output_types": true,
+    "normalize_output_db_count": true,
+    "normalize_output_db_bytes": true,
+    "normalize_mp4_probe": true,
+    "normalize_duration_consistent": true,
+    "normalize_sidecar_valid": true,
+    "normalize_frame_extracted": true,
+    "current_release": true,
+    "service_active_no_restart": true,
+    "listener_loopback_only": true,
+    "loopback_health": true,
+    "loopback_ready": true,
+    "config_small_restricted": true,
+    "http_redirect": true,
+    "https_root_headers": true,
+    "public_health": true,
+    "legacy_health_unchanged": true,
+    "tls_hostname_verified": true,
+    "journal_no_traceback_oom_error": true,
+    "pythainlp_quality_remediation": true,
+    "required_media_artifacts": true
+  },
+  "pythainlp_remediation": {
+    "installed_version": "5.3.5",
+    "source_contract": {
+      "preferred_environment_key": "PYTHAINLP_DATA",
+      "legacy_environment_key": "PYTHAINLP_DATA_DIR",
+      "legacy_key_deprecated": true,
+      "default_behavior_without_key": "home data directory"
+    },
+    "root_cause": "No PyThaiNLP data key was configured while ProtectHome was enabled, so package initialization could not create its default home data directory.",
+    "fix": "Configured the preferred data key to a dedicated service-writable cache directory already covered by ReadWritePaths.",
+    "environment": {
+      "preferred_key_count": 1,
+      "preferred_key_exact": true,
+      "legacy_key_count": 0,
+      "service_process_loaded_key": true,
+      "env_owner": "sj88:sj88",
+      "env_mode": "600",
+      "pre_fix_sha256": "305796b5339560f6a767cdfda66870e485605edf8ccea92bd6f0c24f8596bf1e",
+      "post_fix_sha256": "d551bb74a2751fc8de8817d3685a556e83275499bb26bc952fa6a96cfe1a8035"
+    },
+    "cache": {
+      "configured": true,
+      "owner": "sj88:sj88",
+      "mode": "700"
+    },
+    "systemd_equivalent_smoke": {
+      "passed": true,
+      "chunk_count": 12,
+      "warning_count": 0,
+      "permission_denied": false,
+      "fallback_used": false,
+      "protect_system": "strict",
+      "protect_home": true,
+      "read_write_cache": true
+    },
+    "attempt_history": [
+      {
+        "attempt": 1,
+        "verdict": "FAIL_TEST_HARNESS",
+        "root_cause": "The manually encoded verifier misspelled the module name.",
+        "corrective_action": "Rolled back the environment and replaced the verifier with a hash-checked uploaded script.",
+        "rollback_verified": true
+      },
+      {
+        "attempt": 2,
+        "verdict": "PASS",
+        "result": "Tokenizer returned 12 chunks with zero warnings in the systemd-equivalent sandbox."
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "name": "normalize_frame.png",
+      "size_bytes": 5562,
+      "sha256": "f5f5eff45a320094ad1404d887c272883742ce2f2ea42709544d98dba3a88e16"
+    },
+    {
+      "name": "normalize_output.mp4",
+      "size_bytes": 226603,
+      "sha256": "3e76d20f7a602fa52ec9101318bf76476b765119339a7214ac47e2716abf1843"
+    },
+    {
+      "name": "normalize_sidecar.json",
+      "size_bytes": 822,
+      "sha256": "bf50efcb7dc7e58d9b7c2ba4e6836272104762443f313daf1c2d0f440aacd993"
+    },
+    {
+      "name": "subtitle_burned_output.mp4",
+      "size_bytes": 148842,
+      "sha256": "a4214dd35ed20494406d5b07e630cddc3a18abb41d49643e617d7744de178acb"
+    },
+    {
+      "name": "subtitle_cues.srt",
+      "size_bytes": 1731,
+      "sha256": "49ad1687a44876a88df33b8dff84786d82a504b989c9ee2fa92a2c4dd6509d52"
+    },
+    {
+      "name": "subtitle_frame.png",
+      "size_bytes": 6832,
+      "sha256": "bda658339bfdc5b250713e3c424a52f3240657dfaaad85ac9403369747817025"
+    },
+    {
+      "name": "subtitle_style.ass",
+      "size_bytes": 3958,
+      "sha256": "c5dccbb2dde8efe865bd5d944d849ec5086518b89ce399bedcdf712541ff62e1"
+    }
+  ],
+  "checks_total": 41,
+  "checks_passed": 41,
+  "critical_errors": 0,
+  "failed_checks": [],
+  "verdict": "PASS"
+}

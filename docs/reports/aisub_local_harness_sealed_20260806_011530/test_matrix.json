@@ -1,0 +1,1203 @@
+{
+  "schema_version": 1,
+  "run_id": "20260805T181531120Z_6cd2bc",
+  "generated_at": "2026-08-05T18:15:49.430Z",
+  "evidence_runner_sha256": "9988d551ab9a8e9e9bc8bfc38e96a6ac6b1bcaf0e83ef02075c694e0a3a08172",
+  "testcases": [
+    {
+      "testcase": "tc01_auth_register",
+      "pair_id": "20260805T181531120Z_6cd2bc__tc01_auth_register",
+      "mode": "auth_register",
+      "verdict": "PASS",
+      "checks_passed": 14,
+      "checks_total": 14,
+      "critical_errors": 0,
+      "checks": [
+        {
+          "name": "register_api_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "authenticated_shell_visible",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "screenshot_count_exactly_five",
+          "passed": true,
+          "critical": true,
+          "expected": 5,
+          "actual": 5
+        },
+        {
+          "name": "screenshot_names_complete",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__05_audio_ready_or_error.png"
+          ],
+          "actual": [
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc01_auth_register__05_audio_ready_or_error.png"
+          ]
+        },
+        {
+          "name": "screenshots_are_semantic_browser_viewports",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "stage": "01_open_page",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "02_input_ready",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "03_click_generate",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "04_result_state",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "05_audio_ready_or_error",
+              "source": "browser_viewport",
+              "semantic": true
+            }
+          ]
+        },
+        {
+          "name": "result_and_final_screens_differ",
+          "passed": true,
+          "critical": true,
+          "expected": "different rendered states",
+          "actual": {
+            "result": "8c82beaac27f069819eb37a10b129529f2ed8083ad27db99887eb248eab5f273",
+            "final": "d85dd4bd6a86e309f28d4afb3750c00c5db673ccd74136679e9cfdd12c88c36c"
+          }
+        },
+        {
+          "name": "api_triplet_exists",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "api_interactions_present",
+          "passed": true,
+          "critical": true,
+          "expected": ">0",
+          "actual": 6
+        },
+        {
+          "name": "request_response_count_match",
+          "passed": true,
+          "critical": true,
+          "expected": 6,
+          "actual": {
+            "responses": 6,
+            "timings": 6
+          }
+        },
+        {
+          "name": "echoed_x_request_id_match",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "request_id": "ui-e10950f4-5d9a-4039-ae6d-c2f21be768f9",
+              "response_request_id": "ui-e10950f4-5d9a-4039-ae6d-c2f21be768f9",
+              "match": true
+            },
+            {
+              "request_id": "ui-092f46ea-056a-42bc-8488-490476b24871",
+              "response_request_id": "ui-092f46ea-056a-42bc-8488-490476b24871",
+              "match": true
+            },
+            {
+              "request_id": "ui-02c48c91-54be-48d3-9be2-973c9b171d90",
+              "response_request_id": "ui-02c48c91-54be-48d3-9be2-973c9b171d90",
+              "match": true
+            },
+            {
+              "request_id": "ui-99b300a4-84f7-46e5-88fd-12f6e3c20462",
+              "response_request_id": "ui-99b300a4-84f7-46e5-88fd-12f6e3c20462",
+              "match": true
+            },
+            {
+              "request_id": "ui-965494af-b272-4610-a707-41b3a9a9f814",
+              "response_request_id": "ui-965494af-b272-4610-a707-41b3a9a9f814",
+              "match": true
+            },
+            {
+              "request_id": "ui-50b412e8-df2e-4c28-8a5c-9802d450669c",
+              "response_request_id": "ui-50b412e8-df2e-4c28-8a5c-9802d450669c",
+              "match": true
+            }
+          ]
+        },
+        {
+          "name": "canonical_mode_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "auth_register",
+          "actual": [
+            "auth_register",
+            "auth_register",
+            "auth_register"
+          ]
+        },
+        {
+          "name": "canonical_text_hash_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "38b54ec19c05a4e51b8ab3ddc7851de4a89caa1a335d50cce435a1bbf75d52bc",
+          "actual": [
+            "38b54ec19c05a4e51b8ab3ddc7851de4a89caa1a335d50cce435a1bbf75d52bc",
+            "38b54ec19c05a4e51b8ab3ddc7851de4a89caa1a335d50cce435a1bbf75d52bc",
+            "38b54ec19c05a4e51b8ab3ddc7851de4a89caa1a335d50cce435a1bbf75d52bc"
+          ]
+        },
+        {
+          "name": "secret_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "internal_path_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": [],
+          "actual": []
+        }
+      ],
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_at": "2026-08-05T18:15:31.437Z",
+          "finished_at": "2026-08-05T18:15:36.073Z",
+          "verdict": "PASS",
+          "errors": []
+        }
+      ],
+      "rca": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "pair_id": "20260805T181531120Z_6cd2bc__tc02_subtitle",
+      "mode": "subtitle",
+      "verdict": "FAIL",
+      "checks_passed": 18,
+      "checks_total": 19,
+      "critical_errors": 1,
+      "checks": [
+        {
+          "name": "upload_init_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "upload_chunks_200",
+          "passed": true,
+          "critical": true,
+          "expected": ">=1 all 200",
+          "actual": [
+            200
+          ]
+        },
+        {
+          "name": "upload_complete_200",
+          "passed": true,
+          "critical": true,
+          "expected": "one 200",
+          "actual": [
+            200
+          ]
+        },
+        {
+          "name": "post_job_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "subtitle_language_matches_test_language",
+          "passed": true,
+          "critical": true,
+          "expected": "en",
+          "actual": "en"
+        },
+        {
+          "name": "terminal_status_reached",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "done",
+            "error",
+            "cancelled"
+          ],
+          "actual": "error"
+        },
+        {
+          "name": "media_success_expectation",
+          "passed": true,
+          "critical": true,
+          "expected": "any terminal status",
+          "actual": "error"
+        },
+        {
+          "name": "screenshot_count_exactly_five",
+          "passed": true,
+          "critical": true,
+          "expected": 5,
+          "actual": 5
+        },
+        {
+          "name": "screenshot_names_complete",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__05_audio_ready_or_error.png"
+          ],
+          "actual": [
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc02_subtitle__05_audio_ready_or_error.png"
+          ]
+        },
+        {
+          "name": "screenshots_are_semantic_browser_viewports",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "stage": "01_open_page",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "02_input_ready",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "03_click_generate",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "04_result_state",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "05_audio_ready_or_error",
+              "source": "browser_viewport",
+              "semantic": true
+            }
+          ]
+        },
+        {
+          "name": "result_and_final_screens_differ",
+          "passed": false,
+          "critical": true,
+          "expected": "different rendered states",
+          "actual": {
+            "result": "71fda15bc0c66df571c4a92c368d159c964b83e17484939db6524922db73c656",
+            "final": "71fda15bc0c66df571c4a92c368d159c964b83e17484939db6524922db73c656"
+          }
+        },
+        {
+          "name": "api_triplet_exists",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "api_interactions_present",
+          "passed": true,
+          "critical": true,
+          "expected": ">0",
+          "actual": 13
+        },
+        {
+          "name": "request_response_count_match",
+          "passed": true,
+          "critical": true,
+          "expected": 13,
+          "actual": {
+            "responses": 13,
+            "timings": 13
+          }
+        },
+        {
+          "name": "echoed_x_request_id_match",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "request_id": "ui-1afda35e-c5da-4bb6-823d-56c7c50172d5",
+              "response_request_id": "ui-1afda35e-c5da-4bb6-823d-56c7c50172d5",
+              "match": true
+            },
+            {
+              "request_id": "ui-7585b400-388e-4b59-98a3-705c175239f6",
+              "response_request_id": "ui-7585b400-388e-4b59-98a3-705c175239f6",
+              "match": true
+            },
+            {
+              "request_id": "ui-0976a2f4-7e1f-4276-9890-682c5d385d0d",
+              "response_request_id": "ui-0976a2f4-7e1f-4276-9890-682c5d385d0d",
+              "match": true
+            },
+            {
+              "request_id": "ui-e672a3ce-74b8-4508-970d-958632dd2c6b",
+              "response_request_id": "ui-e672a3ce-74b8-4508-970d-958632dd2c6b",
+              "match": true
+            },
+            {
+              "request_id": "ui-ce332a2d-3972-41fc-9d50-50012fb5683d",
+              "response_request_id": "ui-ce332a2d-3972-41fc-9d50-50012fb5683d",
+              "match": true
+            },
+            {
+              "request_id": "ui-40cfb224-870c-4aa8-aaaa-fb32ac00f399",
+              "response_request_id": "ui-40cfb224-870c-4aa8-aaaa-fb32ac00f399",
+              "match": true
+            },
+            {
+              "request_id": "ui-ec334bd8-85d4-4238-b7ec-fcbf9dd54c30",
+              "response_request_id": "ui-ec334bd8-85d4-4238-b7ec-fcbf9dd54c30",
+              "match": true
+            },
+            {
+              "request_id": "ui-d009c366-f6c3-4792-b41b-80fb1cb1f60a",
+              "response_request_id": "ui-d009c366-f6c3-4792-b41b-80fb1cb1f60a",
+              "match": true
+            },
+            {
+              "request_id": "ui-3be40906-a009-44bc-ab56-bef5118adccf",
+              "response_request_id": "ui-3be40906-a009-44bc-ab56-bef5118adccf",
+              "match": true
+            },
+            {
+              "request_id": "ui-2c838520-e93b-4870-901c-c931a57a901d",
+              "response_request_id": "ui-2c838520-e93b-4870-901c-c931a57a901d",
+              "match": true
+            },
+            {
+              "request_id": "ui-c05fb773-3a93-42f4-a94c-2c11f78eb0f0",
+              "response_request_id": "ui-c05fb773-3a93-42f4-a94c-2c11f78eb0f0",
+              "match": true
+            },
+            {
+              "request_id": "ui-973e3d66-8916-467a-abd3-0623e2c01b8b",
+              "response_request_id": "ui-973e3d66-8916-467a-abd3-0623e2c01b8b",
+              "match": true
+            },
+            {
+              "request_id": "ui-13c1a3d2-8e54-4d9a-a8c0-e549b50e55ef",
+              "response_request_id": "ui-13c1a3d2-8e54-4d9a-a8c0-e549b50e55ef",
+              "match": true
+            }
+          ]
+        },
+        {
+          "name": "canonical_mode_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "subtitle",
+          "actual": [
+            "subtitle",
+            "subtitle",
+            "subtitle"
+          ]
+        },
+        {
+          "name": "canonical_text_hash_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+          "actual": [
+            "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+            "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134",
+            "d2d1ef19eee3392b2bef56fb83b240b25fb49ed725f2477ffa14029993640134"
+          ]
+        },
+        {
+          "name": "secret_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "internal_path_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": [],
+          "actual": []
+        }
+      ],
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_at": "2026-08-05T18:15:36.078Z",
+          "finished_at": "2026-08-05T18:15:40.729Z",
+          "verdict": "FAIL",
+          "errors": [
+            {
+              "classification": "code",
+              "root_cause": "Acceptance check failed: result_and_final_screens_differ",
+              "corrective_plan": "Correct result_and_final_screens_differ and rerun this paired testcase."
+            }
+          ]
+        }
+      ],
+      "rca": [
+        {
+          "classification": "code",
+          "root_cause": "Acceptance check failed: result_and_final_screens_differ",
+          "corrective_plan": "Correct result_and_final_screens_differ and rerun this paired testcase."
+        }
+      ]
+    },
+    {
+      "testcase": "tc03_normalize",
+      "pair_id": "20260805T181531120Z_6cd2bc__tc03_normalize",
+      "mode": "normalize",
+      "verdict": "PASS",
+      "checks_passed": 23,
+      "checks_total": 23,
+      "critical_errors": 0,
+      "checks": [
+        {
+          "name": "normalize_upload_init_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "normalize_upload_chunks_200",
+          "passed": true,
+          "critical": true,
+          "expected": ">=1 all 200",
+          "actual": [
+            200
+          ]
+        },
+        {
+          "name": "normalize_upload_complete_200",
+          "passed": true,
+          "critical": true,
+          "expected": "one 200",
+          "actual": [
+            200
+          ]
+        },
+        {
+          "name": "normalize_probe_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "normalize_preview_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "normalize_run_200",
+          "passed": true,
+          "critical": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "name": "normalize_terminal_status_reached",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "done",
+            "error",
+            "cancelled"
+          ],
+          "actual": "done"
+        },
+        {
+          "name": "normalize_media_success_expectation",
+          "passed": true,
+          "critical": true,
+          "expected": "any terminal status",
+          "actual": "done"
+        },
+        {
+          "name": "normalize_output_media_rendered",
+          "passed": true,
+          "critical": true,
+          "expected": "rendered output video at a non-zero frame",
+          "actual": {
+            "ready_state": 4,
+            "duration": 12.5,
+            "current_time": 3,
+            "video_width": 720,
+            "video_height": 1280
+          }
+        },
+        {
+          "name": "normalize_output_fetch_200",
+          "passed": true,
+          "critical": true,
+          "expected": ">=1 all 200",
+          "actual": [
+            200
+          ]
+        },
+        {
+          "name": "normalize_playback_advanced",
+          "passed": true,
+          "critical": true,
+          "expected": "decoded playback advances >0.2s and pauses cleanly",
+          "actual": {
+            "before": 3,
+            "after_playback": 3.262061,
+            "final_time": 8.5,
+            "advanced_seconds": 0.2620610000000001,
+            "paused": true,
+            "ready_state": 4,
+            "duration": 12.5,
+            "video_width": 720,
+            "video_height": 1280
+          }
+        },
+        {
+          "name": "screenshot_count_exactly_five",
+          "passed": true,
+          "critical": true,
+          "expected": 5,
+          "actual": 5
+        },
+        {
+          "name": "screenshot_names_complete",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "20260805T181531120Z_6cd2bc__tc03_normalize__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__05_audio_ready_or_error.png"
+          ],
+          "actual": [
+            "20260805T181531120Z_6cd2bc__tc03_normalize__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc03_normalize__05_audio_ready_or_error.png"
+          ]
+        },
+        {
+          "name": "screenshots_are_semantic_browser_viewports",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "stage": "01_open_page",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "02_input_ready",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "03_click_generate",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "04_result_state",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "05_audio_ready_or_error",
+              "source": "browser_viewport",
+              "semantic": true
+            }
+          ]
+        },
+        {
+          "name": "result_and_final_screens_differ",
+          "passed": true,
+          "critical": true,
+          "expected": "different rendered states",
+          "actual": {
+            "result": "6a30ec6b911311484bc2f671872296eaa0e79076bae791b909aaf9e2bff36d3a",
+            "final": "b28a9b95c2809055d92a03221d6530d2a846f9cd3f6b236d442021b046491ada"
+          }
+        },
+        {
+          "name": "api_triplet_exists",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "api_interactions_present",
+          "passed": true,
+          "critical": true,
+          "expected": ">0",
+          "actual": 14
+        },
+        {
+          "name": "request_response_count_match",
+          "passed": true,
+          "critical": true,
+          "expected": 14,
+          "actual": {
+            "responses": 14,
+            "timings": 14
+          }
+        },
+        {
+          "name": "echoed_x_request_id_match",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "request_id": "ui-327d4753-2d2b-4b89-a177-5f6683a1b942",
+              "response_request_id": "ui-327d4753-2d2b-4b89-a177-5f6683a1b942",
+              "match": true
+            },
+            {
+              "request_id": "ui-93a89dde-504d-407f-bab8-6659f5ad658a",
+              "response_request_id": "ui-93a89dde-504d-407f-bab8-6659f5ad658a",
+              "match": true
+            },
+            {
+              "request_id": "ui-09493870-299d-4fab-b766-e56a0cc45358",
+              "response_request_id": "ui-09493870-299d-4fab-b766-e56a0cc45358",
+              "match": true
+            },
+            {
+              "request_id": "ui-3abf5dfc-e905-4694-8dae-d1ff18d0a346",
+              "response_request_id": "ui-3abf5dfc-e905-4694-8dae-d1ff18d0a346",
+              "match": true
+            },
+            {
+              "request_id": "ui-76c679b8-02b0-4ade-9d07-7f2300950146",
+              "response_request_id": "ui-76c679b8-02b0-4ade-9d07-7f2300950146",
+              "match": true
+            },
+            {
+              "request_id": "ui-0537f4a4-3089-4d14-8364-abbf639affbb",
+              "response_request_id": "ui-0537f4a4-3089-4d14-8364-abbf639affbb",
+              "match": true
+            },
+            {
+              "request_id": "ui-67655ba7-9e72-43a1-9c85-d042a01988ed",
+              "response_request_id": "ui-67655ba7-9e72-43a1-9c85-d042a01988ed",
+              "match": true
+            },
+            {
+              "request_id": "ui-2fe6a0f8-572b-433e-8da7-5bd8e7b87043",
+              "response_request_id": "ui-2fe6a0f8-572b-433e-8da7-5bd8e7b87043",
+              "match": true
+            },
+            {
+              "request_id": "ui-50693c9f-8200-4f35-a8fb-5d5a287eefc0",
+              "response_request_id": "ui-50693c9f-8200-4f35-a8fb-5d5a287eefc0",
+              "match": true
+            },
+            {
+              "request_id": "ui-85bc65ab-d2f2-4f6a-a498-96079c8177d5",
+              "response_request_id": "ui-85bc65ab-d2f2-4f6a-a498-96079c8177d5",
+              "match": true
+            },
+            {
+              "request_id": "ui-23af0948-62f1-49e9-9c31-487336830317",
+              "response_request_id": "ui-23af0948-62f1-49e9-9c31-487336830317",
+              "match": true
+            },
+            {
+              "request_id": "ui-70e65219-d7e2-4cd8-b567-fe5a9064334b",
+              "response_request_id": "ui-70e65219-d7e2-4cd8-b567-fe5a9064334b",
+              "match": true
+            },
+            {
+              "request_id": "ui-a450bf2a-dfb8-4605-9fca-ecdc8cf71293",
+              "response_request_id": "ui-a450bf2a-dfb8-4605-9fca-ecdc8cf71293",
+              "match": true
+            },
+            {
+              "request_id": "ui-a8c5b579-605c-4afb-b2e3-6cd4378c9944",
+              "response_request_id": "ui-a8c5b579-605c-4afb-b2e3-6cd4378c9944",
+              "match": true
+            }
+          ]
+        },
+        {
+          "name": "canonical_mode_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "normalize",
+          "actual": [
+            "normalize",
+            "normalize",
+            "normalize"
+          ]
+        },
+        {
+          "name": "canonical_text_hash_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+          "actual": [
+            "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+            "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+            "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103"
+          ]
+        },
+        {
+          "name": "secret_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "internal_path_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": [],
+          "actual": []
+        }
+      ],
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_at": "2026-08-05T18:15:40.736Z",
+          "finished_at": "2026-08-05T18:15:47.962Z",
+          "verdict": "PASS",
+          "errors": []
+        }
+      ],
+      "rca": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "pair_id": "20260805T181531120Z_6cd2bc__tc04_mobile_security",
+      "mode": "mobile_security",
+      "verdict": "PASS",
+      "checks_passed": 21,
+      "checks_total": 21,
+      "critical_errors": 0,
+      "checks": [
+        {
+          "name": "mobile_viewport",
+          "passed": true,
+          "critical": true,
+          "expected": 390,
+          "actual": 390
+        },
+        {
+          "name": "feature_flags_fail_closed",
+          "passed": true,
+          "critical": true,
+          "expected": {
+            "guest_enabled": false,
+            "gallery_enabled": false,
+            "webhooks_enabled": false
+          },
+          "actual": {
+            "path": "/api/config",
+            "status": 200,
+            "request_id": "harness-mobile-8ef3b8c0-54ea-47cb-9263-55a7220ce0e7",
+            "response_request_id": "harness-mobile-8ef3b8c0-54ea-47cb-9263-55a7220ce0e7",
+            "body": {
+              "name": "AiSub Studio",
+              "version": "2.0.0",
+              "guest_enabled": false,
+              "gallery_enabled": false,
+              "webhooks_enabled": false,
+              "realtime_enabled": false,
+              "spellfix_enabled": false,
+              "available_models": [],
+              "max_upload_bytes": 524288000
+            }
+          }
+        },
+        {
+          "name": "gallery_api_fail_closed",
+          "passed": true,
+          "critical": true,
+          "expected": 404,
+          "actual": 404
+        },
+        {
+          "name": "webhook_api_fail_closed",
+          "passed": true,
+          "critical": true,
+          "expected": 404,
+          "actual": 404
+        },
+        {
+          "name": "request_id_echo_mobile_calls",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "path": "/api/config",
+              "match": true
+            },
+            {
+              "path": "/api/gallery/recent",
+              "match": true
+            },
+            {
+              "path": "/api/me/webhooks",
+              "match": true
+            }
+          ]
+        },
+        {
+          "name": "optional_ui_surfaces_absent",
+          "passed": true,
+          "critical": true,
+          "expected": 0,
+          "actual": {
+            "viewport_width": 390,
+            "guest_surface_count": 0,
+            "gallery_surface_count": 0,
+            "webhook_surface_count": 0,
+            "spellfix_hidden": true,
+            "autosu_save_hidden_or_disabled": true,
+            "normalize_save_hidden_or_disabled": true,
+            "managed_defaults_readonly": true
+          }
+        },
+        {
+          "name": "spellfix_hidden_without_capability",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "non_admin_defaults_fail_closed",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": {
+            "viewport_width": 390,
+            "guest_surface_count": 0,
+            "gallery_surface_count": 0,
+            "webhook_surface_count": 0,
+            "spellfix_hidden": true,
+            "autosu_save_hidden_or_disabled": true,
+            "normalize_save_hidden_or_disabled": true,
+            "managed_defaults_readonly": true
+          }
+        },
+        {
+          "name": "expected_404_filter_is_path_scoped",
+          "passed": true,
+          "critical": true,
+          "expected": "only the two explicit fail-closed endpoints may be filtered",
+          "actual": [
+            "/api/gallery/recent",
+            "/api/me/webhooks"
+          ]
+        },
+        {
+          "name": "screenshot_count_exactly_five",
+          "passed": true,
+          "critical": true,
+          "expected": 5,
+          "actual": 5
+        },
+        {
+          "name": "screenshot_names_complete",
+          "passed": true,
+          "critical": true,
+          "expected": [
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__05_audio_ready_or_error.png"
+          ],
+          "actual": [
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__01_open_page.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__02_input_ready.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__03_click_generate.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__04_result_state.png",
+            "20260805T181531120Z_6cd2bc__tc04_mobile_security__05_audio_ready_or_error.png"
+          ]
+        },
+        {
+          "name": "screenshots_are_semantic_browser_viewports",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "stage": "01_open_page",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "02_input_ready",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "03_click_generate",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "04_result_state",
+              "source": "browser_viewport",
+              "semantic": true
+            },
+            {
+              "stage": "05_audio_ready_or_error",
+              "source": "browser_viewport",
+              "semantic": true
+            }
+          ]
+        },
+        {
+          "name": "result_and_final_screens_differ",
+          "passed": true,
+          "critical": true,
+          "expected": "different rendered states",
+          "actual": {
+            "result": "b236eba1fa2df26fbb68a521c79cca6a8db8463a6d22dab80daec25f3d4ef1b4",
+            "final": "b4ae3c24dfb7921e7bda9035fdd59b7a0c05d5acd0c2c52343c6ebdad69a157c"
+          }
+        },
+        {
+          "name": "api_triplet_exists",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "name": "api_interactions_present",
+          "passed": true,
+          "critical": true,
+          "expected": ">0",
+          "actual": 8
+        },
+        {
+          "name": "request_response_count_match",
+          "passed": true,
+          "critical": true,
+          "expected": 8,
+          "actual": {
+            "responses": 8,
+            "timings": 8
+          }
+        },
+        {
+          "name": "echoed_x_request_id_match",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": [
+            {
+              "request_id": "ui-c29b7598-f88b-482e-9725-bb025d6be6a7",
+              "response_request_id": "ui-c29b7598-f88b-482e-9725-bb025d6be6a7",
+              "match": true
+            },
+            {
+              "request_id": "ui-45a6f178-c1ce-4f6d-be98-0b5da2642c82",
+              "response_request_id": "ui-45a6f178-c1ce-4f6d-be98-0b5da2642c82",
+              "match": true
+            },
+            {
+              "request_id": "harness-mobile-8ef3b8c0-54ea-47cb-9263-55a7220ce0e7",
+              "response_request_id": "harness-mobile-8ef3b8c0-54ea-47cb-9263-55a7220ce0e7",
+              "match": true
+            },
+            {
+              "request_id": "harness-mobile-3c9c92ea-01be-4e2d-b00c-20f01374fde7",
+              "response_request_id": "harness-mobile-3c9c92ea-01be-4e2d-b00c-20f01374fde7",
+              "match": true
+            },
+            {
+              "request_id": "harness-mobile-d5bf9393-7b2f-4d56-bd9d-75fa8e22081f",
+              "response_request_id": "harness-mobile-d5bf9393-7b2f-4d56-bd9d-75fa8e22081f",
+              "match": true
+            },
+            {
+              "request_id": "ui-e68f7b83-0655-4b04-afb8-52a7dffb062d",
+              "response_request_id": "ui-e68f7b83-0655-4b04-afb8-52a7dffb062d",
+              "match": true
+            },
+            {
+              "request_id": "ui-9ad2c563-5258-40ca-9098-bf023994c985",
+              "response_request_id": "ui-9ad2c563-5258-40ca-9098-bf023994c985",
+              "match": true
+            },
+            {
+              "request_id": "ui-1ba8d8e4-9bfb-41d8-9a4e-d250a90783a1",
+              "response_request_id": "ui-1ba8d8e4-9bfb-41d8-9a4e-d250a90783a1",
+              "match": true
+            }
+          ]
+        },
+        {
+          "name": "canonical_mode_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "mobile_security",
+          "actual": [
+            "mobile_security",
+            "mobile_security",
+            "mobile_security"
+          ]
+        },
+        {
+          "name": "canonical_text_hash_consistency",
+          "passed": true,
+          "critical": true,
+          "expected": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+          "actual": [
+            "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+            "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+            "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb"
+          ]
+        },
+        {
+          "name": "secret_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "name": "internal_path_scan_pass",
+          "passed": true,
+          "critical": true,
+          "expected": [],
+          "actual": []
+        }
+      ],
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_at": "2026-08-05T18:15:47.968Z",
+          "finished_at": "2026-08-05T18:15:48.981Z",
+          "verdict": "PASS",
+          "errors": []
+        }
+      ],
+      "rca": []
+    }
+  ],
+  "global_checks": [
+    {
+      "name": "no_unexpected_browser_errors_after_close",
+      "passed": true,
+      "critical": true,
+      "expected": 0,
+      "actual": {
+        "count": 0
+      }
+    },
+    {
+      "name": "bundle_wide_secret_and_internal_path_scan",
+      "passed": false,
+      "critical": true,
+      "expected": {
+        "credential_leak_files": [],
+        "internal_path_files": []
+      },
+      "actual": {
+        "credential_leak_files": [],
+        "internal_path_files": [
+          "harness/run-paired-evidence.mjs"
+        ]
+      }
+    },
+    {
+      "name": "artifact_manifest_exact_hash_coverage",
+      "passed": true,
+      "critical": true,
+      "expected": {
+        "failures": [],
+        "coverage_count": 42
+      },
+      "actual": {
+        "failures": [],
+        "coverage_count": 42
+      }
+    }
+  ]
+}

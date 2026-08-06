@@ -1,0 +1,35 @@
+{
+  "settings": {
+    "target_resolution": null,
+    "target_fps": null,
+    "target_aspect": null,
+    "video_codec": "libx264",
+    "video_crf": 18,
+    "video_preset": "fast",
+    "audio_lufs": -16.0,
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "audio_bitrate": "192k",
+    "auto_color": false,
+    "brightness": 0.0,
+    "contrast": 1.0,
+    "saturation": 1.0,
+    "trim_start_sec": 0.0,
+    "trim_end_sec": null
+  },
+  "measurements": {
+    "input_i": "-20.28",
+    "input_tp": "-3.92",
+    "input_lra": "2.30",
+    "input_thresh": "-30.71",
+    "output_i": "-16.02",
+    "output_tp": "-1.50",
+    "output_lra": "1.50",
+    "output_thresh": "-26.37",
+    "normalization_type": "dynamic",
+    "target_offset": "0.02"
+  },
+  "size_in_bytes": 119520,
+  "size_out_bytes": 226603,
+  "duration_sec": 12.5
+}

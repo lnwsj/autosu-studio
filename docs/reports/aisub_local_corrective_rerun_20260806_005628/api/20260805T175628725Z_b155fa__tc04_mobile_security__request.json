@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T175628725Z_b155fa__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "requests": [
+    {
+      "sequence": 34,
+      "method": "GET",
+      "path": "/api/dashboard/stats",
+      "query": "",
+      "request_id": "ui-e22aa00e-7453-4003-a6f9-c64de15dfe03",
+      "headers": {
+        "x-request-id": "ui-e22aa00e-7453-4003-a6f9-c64de15dfe03"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 35,
+      "method": "GET",
+      "path": "/api/dashboard/recent",
+      "query": "?limit=8",
+      "request_id": "ui-b03a2f93-2b3c-4de8-bc7e-d93fdc985d3e",
+      "headers": {
+        "x-request-id": "ui-b03a2f93-2b3c-4de8-bc7e-d93fdc985d3e"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 36,
+      "method": "GET",
+      "path": "/api/config",
+      "query": "",
+      "request_id": "harness-mobile-7ff52cd7-b4b4-4244-84fa-c6c41144b1ef",
+      "headers": {
+        "x-request-id": "harness-mobile-7ff52cd7-b4b4-4244-84fa-c6c41144b1ef"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 37,
+      "method": "GET",
+      "path": "/api/gallery/recent",
+      "query": "",
+      "request_id": "harness-mobile-198e1b44-f6c0-479a-bbb6-c92917f0cbeb",
+      "headers": {
+        "x-request-id": "harness-mobile-198e1b44-f6c0-479a-bbb6-c92917f0cbeb"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 38,
+      "method": "GET",
+      "path": "/api/me/webhooks",
+      "query": "",
+      "request_id": "harness-mobile-dada5900-a389-4b58-a7ae-fb7c9abeb399",
+      "headers": {
+        "x-request-id": "harness-mobile-dada5900-a389-4b58-a7ae-fb7c9abeb399"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 39,
+      "method": "GET",
+      "path": "/api/auth/me",
+      "query": "",
+      "request_id": "ui-ca182567-a0bc-46d5-9a4a-eacf44f7cb42",
+      "headers": {
+        "x-request-id": "ui-ca182567-a0bc-46d5-9a4a-eacf44f7cb42"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 40,
+      "method": "GET",
+      "path": "/api/autosu/settings",
+      "query": "",
+      "request_id": "ui-0a61a153-890a-4f3d-a9c3-919974af9666",
+      "headers": {
+        "x-request-id": "ui-0a61a153-890a-4f3d-a9c3-919974af9666"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    },
+    {
+      "sequence": 41,
+      "method": "GET",
+      "path": "/api/autosu/runtime",
+      "query": "",
+      "request_id": "ui-7eac2640-5ebc-478e-8df3-d101cd0e24bf",
+      "headers": {
+        "x-request-id": "ui-7eac2640-5ebc-478e-8df3-d101cd0e24bf"
+      },
+      "body": {
+        "kind": "binary_or_unrecorded"
+      }
+    }
+  ]
+}

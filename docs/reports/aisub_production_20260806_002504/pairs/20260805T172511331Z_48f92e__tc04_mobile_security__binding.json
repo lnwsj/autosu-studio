@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172511331Z_48f92e__tc04_mobile_security",
+  "testcase": "tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "screenshots": [
+    {
+      "stage": "01_open_page",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__01_open_page.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "5ddce977b83e53799babce9488d1c1206dfc666592c47374e1c083181ce224bf",
+      "size": 30766
+    },
+    {
+      "stage": "02_input_ready",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__02_input_ready.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "55f51233a2a516df1e26de4f856a15455ef47f5cb6482b2c8f1423ca26966158",
+      "size": 29280
+    },
+    {
+      "stage": "03_click_generate",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__03_click_generate.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "f92a47dad027d95900e6b1be306eccf0147ef0bb1c6b21ad0b89db55aaa5a697",
+      "size": 22838
+    },
+    {
+      "stage": "04_result_state",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__04_result_state.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "5d7ff14102832b892e0388ff93bf95b1ad4953ada54c14ac98fbb59b10358997",
+      "size": 32990
+    },
+    {
+      "stage": "05_audio_ready_or_error",
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__05_audio_ready_or_error.png",
+      "source": "browser_viewport",
+      "semantic": true,
+      "sha256": "e50898f13326c1efa1b28e56885393141ff50b66501b01f84d78e71314f5db0f",
+      "size": 32621
+    }
+  ],
+  "api": {
+    "request": {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__request.json",
+      "sha256": "2052e2b819350f8dfe0455ae5cc1c759090add5adeeab04ed7889fd102becc14",
+      "size": 2983
+    },
+    "response": {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__response.json",
+      "sha256": "d69cde131305e14bdae1f40d15a41f64fc170caf3417e4c69502c08c438be7a0",
+      "size": 15998
+    },
+    "timing": {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__timing.json",
+      "sha256": "54114d6fd49397a18a33befd84bbfd017642a99fe0f871a1351b26a782e8548a",
+      "size": 2021
+    }
+  },
+  "file_sha256": [
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__01_open_page.png",
+      "sha256": "5ddce977b83e53799babce9488d1c1206dfc666592c47374e1c083181ce224bf",
+      "size": 30766
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__02_input_ready.png",
+      "sha256": "55f51233a2a516df1e26de4f856a15455ef47f5cb6482b2c8f1423ca26966158",
+      "size": 29280
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__03_click_generate.png",
+      "sha256": "f92a47dad027d95900e6b1be306eccf0147ef0bb1c6b21ad0b89db55aaa5a697",
+      "size": 22838
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__04_result_state.png",
+      "sha256": "5d7ff14102832b892e0388ff93bf95b1ad4953ada54c14ac98fbb59b10358997",
+      "size": 32990
+    },
+    {
+      "file": "screenshots/20260805T172511331Z_48f92e__tc04_mobile_security__05_audio_ready_or_error.png",
+      "sha256": "e50898f13326c1efa1b28e56885393141ff50b66501b01f84d78e71314f5db0f",
+      "size": 32621
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__request.json",
+      "sha256": "2052e2b819350f8dfe0455ae5cc1c759090add5adeeab04ed7889fd102becc14",
+      "size": 2983
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__response.json",
+      "sha256": "d69cde131305e14bdae1f40d15a41f64fc170caf3417e4c69502c08c438be7a0",
+      "size": 15998
+    },
+    {
+      "file": "api/20260805T172511331Z_48f92e__tc04_mobile_security__timing.json",
+      "sha256": "54114d6fd49397a18a33befd84bbfd017642a99fe0f871a1351b26a782e8548a",
+      "size": 2021
+    }
+  ],
+  "request_id_checks": [
+    {
+      "request_id": "ui-3c1616c9-c417-4e24-8af9-279539307973",
+      "response_request_id": "ui-3c1616c9-c417-4e24-8af9-279539307973",
+      "match": true
+    },
+    {
+      "request_id": "ui-e8fa2ed5-5495-4843-8358-9d6ee84f3cb2",
+      "response_request_id": "ui-e8fa2ed5-5495-4843-8358-9d6ee84f3cb2",
+      "match": true
+    },
+    {
+      "request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+      "response_request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+      "match": true
+    },
+    {
+      "request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+      "response_request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+      "match": true
+    },
+    {
+      "request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+      "response_request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+      "match": true
+    },
+    {
+      "request_id": "ui-f40feed0-de9e-4525-a156-394534ba4c97",
+      "response_request_id": "ui-f40feed0-de9e-4525-a156-394534ba4c97",
+      "match": true
+    },
+    {
+      "request_id": "ui-f0c936a3-76b6-4dbd-89a8-cefcab7f549a",
+      "response_request_id": "ui-f0c936a3-76b6-4dbd-89a8-cefcab7f549a",
+      "match": true
+    },
+    {
+      "request_id": "ui-14bcf140-f132-4b35-b009-7b3c0fb17f6e",
+      "response_request_id": "ui-14bcf140-f132-4b35-b009-7b3c0fb17f6e",
+      "match": true
+    }
+  ],
+  "consistency": {
+    "screenshot_count": true,
+    "request_id_match": true,
+    "mode_match": true,
+    "text_hash_match": true,
+    "secret_scan_pass": true
+  },
+  "checks_passed": 18,
+  "checks_total": 18,
+  "critical_errors": 0,
+  "checks": [
+    {
+      "name": "mobile_viewport",
+      "passed": true,
+      "critical": true,
+      "expected": 390,
+      "actual": 390
+    },
+    {
+      "name": "feature_flags_fail_closed",
+      "passed": true,
+      "critical": true,
+      "expected": {
+        "guest_enabled": false,
+        "gallery_enabled": false,
+        "webhooks_enabled": false
+      },
+      "actual": {
+        "path": "/api/config",
+        "status": 200,
+        "request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+        "response_request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+        "body": {
+          "name": "AiSub Studio",
+          "version": "2.0.0",
+          "guest_enabled": false,
+          "gallery_enabled": false,
+          "webhooks_enabled": false,
+          "realtime_enabled": false,
+          "spellfix_enabled": false,
+          "available_models": [
+            "small"
+          ],
+          "max_upload_bytes": 524288000
+        }
+      }
+    },
+    {
+      "name": "gallery_api_fail_closed",
+      "passed": true,
+      "critical": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "name": "webhook_api_fail_closed",
+      "passed": true,
+      "critical": true,
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "name": "request_id_echo_mobile_calls",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "path": "/api/config",
+          "match": true
+        },
+        {
+          "path": "/api/gallery/recent",
+          "match": true
+        },
+        {
+          "path": "/api/me/webhooks",
+          "match": true
+        }
+      ]
+    },
+    {
+      "name": "optional_ui_surfaces_absent",
+      "passed": true,
+      "critical": true,
+      "expected": 0,
+      "actual": {
+        "viewport_width": 390,
+        "guest_surface_count": 0,
+        "gallery_surface_count": 0,
+        "webhook_surface_count": 0,
+        "spellfix_hidden": true,
+        "autosu_save_hidden_or_disabled": true,
+        "normalize_save_hidden_or_disabled": true,
+        "managed_defaults_readonly": true
+      }
+    },
+    {
+      "name": "spellfix_hidden_without_capability",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "non_admin_defaults_fail_closed",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": {
+        "viewport_width": 390,
+        "guest_surface_count": 0,
+        "gallery_surface_count": 0,
+        "webhook_surface_count": 0,
+        "spellfix_hidden": true,
+        "autosu_save_hidden_or_disabled": true,
+        "normalize_save_hidden_or_disabled": true,
+        "managed_defaults_readonly": true
+      }
+    },
+    {
+      "name": "screenshot_count_exactly_five",
+      "passed": true,
+      "critical": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "name": "screenshot_names_complete",
+      "passed": true,
+      "critical": true,
+      "expected": [
+        "20260805T172511331Z_48f92e__tc04_mobile_security__01_open_page.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__02_input_ready.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__03_click_generate.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__04_result_state.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__05_audio_ready_or_error.png"
+      ],
+      "actual": [
+        "20260805T172511331Z_48f92e__tc04_mobile_security__01_open_page.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__02_input_ready.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__03_click_generate.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__04_result_state.png",
+        "20260805T172511331Z_48f92e__tc04_mobile_security__05_audio_ready_or_error.png"
+      ]
+    },
+    {
+      "name": "screenshots_are_semantic_browser_viewports",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "stage": "01_open_page",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "02_input_ready",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "03_click_generate",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "04_result_state",
+          "source": "browser_viewport",
+          "semantic": true
+        },
+        {
+          "stage": "05_audio_ready_or_error",
+          "source": "browser_viewport",
+          "semantic": true
+        }
+      ]
+    },
+    {
+      "name": "api_triplet_exists",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "api_interactions_present",
+      "passed": true,
+      "critical": true,
+      "expected": ">0",
+      "actual": 8
+    },
+    {
+      "name": "request_response_count_match",
+      "passed": true,
+      "critical": true,
+      "expected": 8,
+      "actual": {
+        "responses": 8,
+        "timings": 8
+      }
+    },
+    {
+      "name": "echoed_x_request_id_match",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "request_id": "ui-3c1616c9-c417-4e24-8af9-279539307973",
+          "response_request_id": "ui-3c1616c9-c417-4e24-8af9-279539307973",
+          "match": true
+        },
+        {
+          "request_id": "ui-e8fa2ed5-5495-4843-8358-9d6ee84f3cb2",
+          "response_request_id": "ui-e8fa2ed5-5495-4843-8358-9d6ee84f3cb2",
+          "match": true
+        },
+        {
+          "request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+          "response_request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+          "match": true
+        },
+        {
+          "request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+          "response_request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+          "match": true
+        },
+        {
+          "request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+          "response_request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+          "match": true
+        },
+        {
+          "request_id": "ui-f40feed0-de9e-4525-a156-394534ba4c97",
+          "response_request_id": "ui-f40feed0-de9e-4525-a156-394534ba4c97",
+          "match": true
+        },
+        {
+          "request_id": "ui-f0c936a3-76b6-4dbd-89a8-cefcab7f549a",
+          "response_request_id": "ui-f0c936a3-76b6-4dbd-89a8-cefcab7f549a",
+          "match": true
+        },
+        {
+          "request_id": "ui-14bcf140-f132-4b35-b009-7b3c0fb17f6e",
+          "response_request_id": "ui-14bcf140-f132-4b35-b009-7b3c0fb17f6e",
+          "match": true
+        }
+      ]
+    },
+    {
+      "name": "canonical_mode_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "mobile_security",
+      "actual": [
+        "mobile_security",
+        "mobile_security",
+        "mobile_security"
+      ]
+    },
+    {
+      "name": "canonical_text_hash_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+      "actual": [
+        "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+        "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+        "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb"
+      ]
+    },
+    {
+      "name": "secret_scan_pass",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    }
+  ],
+  "observed": {
+    "api": [
+      {
+        "path": "/api/config",
+        "status": 200,
+        "request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+        "response_request_id": "harness-mobile-484e2ac4-1e93-4e43-9bf9-f4c418089dac",
+        "body": {
+          "name": "AiSub Studio",
+          "version": "2.0.0",
+          "guest_enabled": false,
+          "gallery_enabled": false,
+          "webhooks_enabled": false,
+          "realtime_enabled": false,
+          "spellfix_enabled": false,
+          "available_models": [
+            "small"
+          ],
+          "max_upload_bytes": 524288000
+        }
+      },
+      {
+        "path": "/api/gallery/recent",
+        "status": 404,
+        "request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+        "response_request_id": "harness-mobile-7f485ecd-63b6-489f-970c-76de3aa5f78b",
+        "body": {
+          "detail": "gallery_disabled"
+        }
+      },
+      {
+        "path": "/api/me/webhooks",
+        "status": 404,
+        "request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+        "response_request_id": "harness-mobile-612a26ee-5e13-45a9-ae64-b6eefa7773cc",
+        "body": {
+          "detail": "webhooks_disabled"
+        }
+      }
+    ],
+    "ui": {
+      "viewport_width": 390,
+      "guest_surface_count": 0,
+      "gallery_surface_count": 0,
+      "webhook_surface_count": 0,
+      "spellfix_hidden": true,
+      "autosu_save_hidden_or_disabled": true,
+      "normalize_save_hidden_or_disabled": true,
+      "managed_defaults_readonly": true
+    }
+  },
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "started_at": "2026-08-05T17:25:52.751Z",
+      "finished_at": "2026-08-05T17:25:53.345Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ],
+  "rca": [],
+  "verdict": "PASS"
+}

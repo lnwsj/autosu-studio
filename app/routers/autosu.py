@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from ..deps import get_current_user
+from ..deps import get_current_user, require_admin
 from ..models.autosu import (
     AutoSuSettings as AutoSuSettingsModel,
     AutoSuSettingsResponse,
@@ -32,7 +32,7 @@ def get_settings(_: Annotated[dict, Depends(get_current_user)]) -> AutoSuSetting
 @router.put("/settings", response_model=AutoSuSettingsModel)
 def update_settings(
     payload: AutoSuSettingsUpdate,
-    _: Annotated[dict, Depends(get_current_user)],
+    _: Annotated[dict, Depends(require_admin)],
 ) -> AutoSuSettingsModel:
     return autosu_service.update_settings(payload)
 

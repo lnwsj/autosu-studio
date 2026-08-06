@@ -4,6 +4,7 @@ Jobs router — /api/jobs/{list, create, get, cancel, delete, events, download, 
 from __future__ import annotations
 
 import json
+import mimetypes
 import time
 from pathlib import Path
 from typing import Annotated, AsyncGenerator
@@ -11,6 +12,8 @@ from typing import Annotated, AsyncGenerator
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 
+from ..config import OUTPUT_DIR, UPLOAD_DIR, settings
+from ..core.autosu_settings import AutoSuSettings
 from ..db import jdump, jload
 from ..deps import get_current_user
 from ..models.job import (
@@ -20,7 +23,9 @@ from ..models.job import (
     JobListResponse,
     JobOut,
 )
-from ..services import job_service
+from ..services import job_service, upload_service
+from ..services.model_service import available_model_names
+from ..services.upload_service import UploadError
 
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -51,7 +56,7 @@ def list_jobs(
         sort_by=sort_by,
         sort_dir=sort_dir,
     )
-    return JobListResponse(jobs=jobs, total=total)
+    return JobListResponse(jobs=[job_service.public_job(job) for job in jobs], total=total)
 
 
 @router.get("/export.csv")
@@ -123,7 +128,7 @@ def rerun(
     if not new_job:
         raise HTTPException(status_code=404, detail="original job not found or input file gone")
     return JobCreateResponse(
-        job=new_job,
+        job=job_service.public_job(new_job),
         message=f"Re-queued from {job_id[:8]}",
     )
 
@@ -214,33 +219,9 @@ def reburn(
 
     payload = {"subtitle_template_id": "neon"}
     """
-    new_template = payload.get("subtitle_template_id")
-    if not new_template:
-        raise HTTPException(400, detail="subtitle_template_id required")
-    orig = job_service.get_job(job_id, user_id=int(user["id"]))
-    if not orig:
-        raise HTTPException(404, detail="original job not found")
-    if not orig.input_path or not Path(orig.input_path).exists():
-        raise HTTPException(404, detail="input file gone")
-    new_settings = jload(orig.settings, default={}) or {}
-    new_settings["subtitle_template_id"] = new_template
-    new_job = job_service.rerun_job(job_id, user_id=int(user["id"]))
-    if not new_job:
-        raise HTTPException(500, detail="failed to queue re-burn")
-    # Patch settings on the new job
-    from ..db import transaction
-    with transaction() as conn:
-        conn.execute(
-            "UPDATE jobs SET settings_json = ? WHERE id = ?",
-            (jdump(new_settings), new_job.id),
-        )
-    refreshed = job_service.get_job(new_job.id, user_id=int(user["id"]))
-    return {
-        "ok": True,
-        "job_id": new_job.id,
-        "message": f"Re-burning with template '{new_template}'",
-        "job": (refreshed or new_job).model_dump() if refreshed else None,
-    }
+    # The legacy implementation queued a complete ASR run while promising a
+    # subtitle-only burn.  Fail closed until a true cue-preserving path exists.
+    raise HTTPException(status_code=501, detail="reburn_not_available")
 
 
 @router.post("", response_model=JobCreateResponse)
@@ -248,26 +229,43 @@ def create_job(
     payload: dict,
     user: Annotated[dict, Depends(get_current_user)],
 ) -> JobCreateResponse:
-    """Create a new autosu_only job. Caller must have already uploaded the file
-    via /api/uploads/{upload_id}/complete (which returns input_path + filename)."""
-    required = ("input_path", "input_filename")
-    for key in required:
-        if not payload.get(key):
-            raise HTTPException(status_code=400, detail=f"missing required field: {key}")
-    input_path = str(payload["input_path"])
-    if not Path(input_path).exists():
-        raise HTTPException(status_code=400, detail=f"input file not found: {input_path}")
-    input_filename = str(payload["input_filename"])
-    input_size = int(payload.get("input_size", 0))
-    settings = dict(payload.get("settings") or {})
-    job = job_service.create_autosu_job(
-        user_id=int(user["id"]),
-        input_path=input_path,
-        input_filename=input_filename,
-        input_size=input_size,
-        settings=settings,
-    )
-    return JobCreateResponse(job=job)
+    """Create a job from an owner-scoped, completed opaque upload id."""
+    upload_id = str(payload.get("upload_id", "")).strip()
+    if not upload_id:
+        raise HTTPException(status_code=400, detail="upload_id_required")
+    raw_settings = payload.get("settings") or {}
+    if not isinstance(raw_settings, dict):
+        raise HTTPException(status_code=400, detail="settings_must_be_object")
+    try:
+        validated_settings = AutoSuSettings.from_dict(raw_settings).to_dict()
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="invalid_job_settings")
+    if settings.app_env.strip().lower() in {"prod", "production"}:
+        requested_model = str(validated_settings.get("model_name") or "").strip().lower()
+        if requested_model not in available_model_names():
+            raise HTTPException(status_code=422, detail="model_unavailable")
+    user_id = int(user["id"])
+    try:
+        artifact = upload_service.claim_for_job(user_id=user_id, upload_id=upload_id)
+    except UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code)
+    job = None
+    try:
+        job = job_service.create_autosu_job(
+            user_id=user_id,
+            input_path=str(artifact.path),
+            input_filename=artifact.filename,
+            input_size=artifact.size,
+            settings=validated_settings,
+        )
+        upload_service.mark_used(user_id=user_id, upload_id=upload_id, job_id=job.id)
+    except Exception:
+        if job is not None:
+            job_service.cancel_job(job.id, user_id=user_id)
+            job_service.delete_job(job.id, user_id=user_id)
+        upload_service.release_claim(user_id=user_id, upload_id=upload_id)
+        raise
+    return JobCreateResponse(job=job_service.public_job(job))
 
 
 @router.get("/{job_id}", response_model=JobOut)
@@ -278,7 +276,22 @@ def get_job(
     job = job_service.get_job(job_id, user_id=int(user["id"]))
     if not job:
         raise HTTPException(status_code=404, detail="job not found")
-    return job
+    return job_service.public_job(job)
+
+
+@router.post("/{job_id}/cancel")
+def cancel_job(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job_not_found")
+    if job.status not in {"pending", "running"}:
+        raise HTTPException(status_code=409, detail="job_not_cancellable")
+    if not job_service.cancel_job(job_id, user_id=int(user["id"])):
+        raise HTTPException(status_code=409, detail="job_state_changed")
+    return {"ok": True, "job_id": job_id, "status": "cancelled"}
 
 
 @router.delete("/{job_id}", response_model=JobDeleteResponse)
@@ -286,6 +299,11 @@ def delete_job(
     job_id: str,
     user: Annotated[dict, Depends(get_current_user)],
 ) -> JobDeleteResponse:
+    existing = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not existing:
+        raise HTTPException(status_code=404, detail="job not found")
+    if existing.status in {"pending", "running"}:
+        raise HTTPException(status_code=409, detail="cancel_job_before_delete")
     deleted, cancelled = job_service.delete_job(job_id, user_id=int(user["id"]))
     if not deleted:
         raise HTTPException(status_code=404, detail="job not found")
@@ -330,7 +348,6 @@ def get_events(
 async def stream_events(
     job_id: str,
     request: Request,
-    token: str | None = Query(default=None, description="JWT for EventSource (browsers can't set headers)"),
 ) -> StreamingResponse:
     """Server-Sent Events stream of live job progress.
 
@@ -341,7 +358,7 @@ async def stream_events(
     - "done" / "error" when job finishes
     - "cancelled" if job gets cancelled
 
-    Auth: prefer Authorization header; fall back to ?token= for EventSource.
+    Auth: Authorization bearer header. Tokens are never accepted in URLs.
     """
     from ..security import decode_access_token
     from ..db import get_connection as _get_conn
@@ -351,19 +368,6 @@ async def stream_events(
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("bearer "):
         payload = decode_access_token(auth.split(" ", 1)[1].strip())
-        if payload:
-            uid = int(payload.get("sub", 0))
-            if uid:
-                conn = _get_conn()
-                row = conn.execute(
-                    "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-                    "FROM users WHERE id = ?", (uid,),
-                ).fetchone()
-                if row and str(row["status"]).lower() != "suspended":
-                    user = dict(row)
-    # 2. ?token= query param (EventSource)
-    if not user and token:
-        payload = decode_access_token(token)
         if payload:
             uid = int(payload.get("sub", 0))
             if uid:
@@ -423,7 +427,7 @@ async def stream_events(
                         "finished",
                         {
                             "status": j.status,
-                            "outputs": j.output_paths,
+                            "outputs": [Path(value).name for value in j.output_paths],
                             "error": j.error,
                         },
                     )
@@ -458,6 +462,32 @@ from asyncio import sleep as asyncio_sleep
 from asyncio import CancelledError as asyncio_cancelled_error
 
 
+def _is_within(path: Path, root: Path) -> bool:
+    try:
+        path.resolve(strict=True).relative_to(root.resolve(strict=True))
+        return True
+    except (FileNotFoundError, OSError, ValueError):
+        return False
+
+
+def _media_type(path: Path) -> str:
+    return mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+@router.get("/{job_id}/input")
+def stream_input(
+    job_id: str,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> FileResponse:
+    job = job_service.get_job(job_id, user_id=int(user["id"]))
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+    path = Path(job.input_path)
+    if not _is_within(path, UPLOAD_DIR):
+        raise HTTPException(status_code=410, detail="input file unavailable")
+    return FileResponse(path=str(path), media_type=_media_type(path), filename=job.input_filename)
+
+
 @router.get("/{job_id}/download")
 def download_outputs(
     job_id: str,
@@ -473,11 +503,11 @@ def download_outputs(
         raise HTTPException(status_code=404, detail="no output files")
     if len(job.output_paths) == 1:
         path = Path(job.output_paths[0])
-        if not path.exists():
+        if not _is_within(path, OUTPUT_DIR):
             raise HTTPException(status_code=410, detail="output file gone")
         return FileResponse(
             path=str(path),
-            media_type="video/mp4",
+            media_type=_media_type(path),
             filename=path.name,
         )
     # Multiple files → zip on the fly
@@ -488,7 +518,7 @@ def download_outputs(
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in job.output_paths:
             src = Path(p)
-            if not src.exists():
+            if not _is_within(src, OUTPUT_DIR):
                 continue
             zf.write(src, arcname=src.name)
     buf.seek(0)
@@ -515,11 +545,11 @@ def download_single_output(
     for p in job.output_paths:
         if Path(p).name == name:
             path = Path(p)
-            if not path.exists():
+            if not _is_within(path, OUTPUT_DIR):
                 raise HTTPException(status_code=410, detail="output file gone")
             return FileResponse(
                 path=str(path),
-                media_type="video/mp4",
+                media_type=_media_type(path),
                 filename=name,
             )
     raise HTTPException(status_code=404, detail="output not found")

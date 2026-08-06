@@ -30,8 +30,10 @@ def recent_jobs(
         "FROM jobs WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
         (int(user["id"]), max(1, min(50, limit))),
     ).fetchall()
-    return {
-        "jobs": [
+    jobs = []
+    for row in rows:
+        r = dict(row)
+        jobs.append(
             {
                 "id": str(r["id"]),
                 "filename": str(r.get("input_filename", "")),
@@ -40,9 +42,8 @@ def recent_jobs(
                 "output_bytes": int(r.get("total_output_bytes", 0) or 0),
                 "created_at": str(r.get("created_at", "")),
             }
-            for r in rows
-        ]
-    }
+        )
+    return {"jobs": jobs}
 
 
 @router.get("/admin")

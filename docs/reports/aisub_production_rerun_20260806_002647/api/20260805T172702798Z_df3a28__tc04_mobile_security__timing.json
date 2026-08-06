@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260805T172702798Z_df3a28__tc04_mobile_security",
+  "canonical_mode": "mobile_security",
+  "canonical_text_sha256": "5c473708faa0ef6e7c9c34fdfe7a95571a5d7a4f4b99d94bef2e8900bbfed0cb",
+  "timings": [
+    {
+      "sequence": 46,
+      "request_id": "ui-dfdd3c2f-69a8-4740-8e13-31b34f6b8bfd",
+      "started_at": "2026-08-05T17:27:47.881Z",
+      "ended_at": "2026-08-05T17:27:47.902Z",
+      "duration_ms": 21.2
+    },
+    {
+      "sequence": 47,
+      "request_id": "ui-b25f157d-6726-48a3-8e17-892bff8ff6f2",
+      "started_at": "2026-08-05T17:27:47.903Z",
+      "ended_at": "2026-08-05T17:27:47.923Z",
+      "duration_ms": 20.1
+    },
+    {
+      "sequence": 48,
+      "request_id": "harness-mobile-031ddb6d-15ae-4a4c-8b65-504c30357b0b",
+      "started_at": "2026-08-05T17:27:47.953Z",
+      "ended_at": "2026-08-05T17:27:47.970Z",
+      "duration_ms": 16.5
+    },
+    {
+      "sequence": 49,
+      "request_id": "harness-mobile-6576b49e-129c-4e4a-8fc5-784e57b6dd90",
+      "started_at": "2026-08-05T17:27:47.970Z",
+      "ended_at": "2026-08-05T17:27:47.987Z",
+      "duration_ms": 16.6
+    },
+    {
+      "sequence": 50,
+      "request_id": "harness-mobile-1ac95569-a66e-4952-be0f-a718186ef1c0",
+      "started_at": "2026-08-05T17:27:47.987Z",
+      "ended_at": "2026-08-05T17:27:48.005Z",
+      "duration_ms": 17.9
+    },
+    {
+      "sequence": 51,
+      "request_id": "ui-fa3016e4-5b48-451d-8a5b-a3290f6013d0",
+      "started_at": "2026-08-05T17:27:48.140Z",
+      "ended_at": "2026-08-05T17:27:48.163Z",
+      "duration_ms": 23.2
+    },
+    {
+      "sequence": 52,
+      "request_id": "ui-4d2ea5cf-11e4-45c4-a652-0bf026e0bd62",
+      "started_at": "2026-08-05T17:27:48.163Z",
+      "ended_at": "2026-08-05T17:27:48.179Z",
+      "duration_ms": 16.2
+    },
+    {
+      "sequence": 53,
+      "request_id": "ui-8bc34f3f-232e-4ee3-86f5-0b579575815f",
+      "started_at": "2026-08-05T17:27:48.181Z",
+      "ended_at": "2026-08-05T17:27:48.277Z",
+      "duration_ms": 96.2
+    }
+  ]
+}
