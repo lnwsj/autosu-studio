@@ -1422,27 +1422,44 @@ def _apply_minimax_spellfix(cues: list[tuple[float, float, str]], settings: Auto
     # Surface the chosen model + API style at start so the user can see it in logs.
     model = os.getenv("MINIMAX_MODEL", "MiniMax-M3").strip() or "MiniMax-M3"
     api_style = os.getenv("MINIMAX_API_STYLE", "openai").strip().lower() or "openai"
-    log(f"[AutoSu] minimax spell-fix: model={model} style={api_style} cues={len(cues)}")
 
-    batch_size = max(8, min(80, _env_int("AUTOSU_MINIMAX_SPELLFIX_BATCH_SIZE", 40)))
+    # Skip spellfix for very short cues (e.g. Easy mode 1-syllable cues) — they
+    # don't need ASR error correction and skip saves ~25s per 40-cue batch.
+    min_cue_len = max(1, _env_int("AUTOSU_MINIMAX_MIN_CUE_LEN", 6))
+    skippable_short = [str(c[2]) for c in cues if len(str(c[2]).strip()) < min_cue_len]
+    if skippable_short and len(skippable_short) == len(cues):
+        log(f"[AutoSu] minimax spell-fix skipped: all {len(cues)} cues shorter than {min_cue_len} chars (Easy mode)")
+        return cues
+
+    log(f"[AutoSu] minimax spell-fix: model={model} style={api_style} cues={len(cues)} short_skip={len(skippable_short)}")
+
+    batch_size = max(8, min(120, _env_int("AUTOSU_MINIMAX_SPELLFIX_BATCH_SIZE", 80)))
     fixed: list[tuple[float, float, str]] = []
     changed = 0
     attempted_lines = 0
 
     for start_idx in range(0, len(cues), batch_size):
         batch = cues[start_idx : start_idx + batch_size]
-        texts = [str(item[2]) for item in batch]
+        # Skip short cues — keep original, don't spend API quota on 1-2 char strings
+        long_batch = [(i, c) for i, c in enumerate(batch) if len(str(c[2]).strip()) >= min_cue_len]
+        if not long_batch:
+            fixed.extend(batch)
+            continue
+        texts = [str(c[2]) for _, c in long_batch]
         attempted_lines += len(texts)
         corrected = _minimax_spellfix_batch(texts, language_hint=settings.language, log=log)
         if not corrected or len(corrected) != len(texts):
+            # On parse failure, keep ALL original (no partial application — risky)
             fixed.extend(batch)
             continue
-        for (start, end, original), new_text in zip(batch, corrected):
+        # Build a map from local index to corrected text
+        for (local_i, c), new_text in zip(long_batch, corrected):
             new_text_norm = _normalize_text(new_text)
-            original_norm = _normalize_text(original)
+            original_norm = _normalize_text(c[2])
             if new_text_norm and new_text_norm != original_norm:
                 changed += 1
-            fixed.append((start, end, new_text_norm or original_norm))
+            batch[local_i] = (c[0], c[1], new_text_norm or c[2])
+        fixed.extend(batch)
 
     log(f"[AutoSu] minimax spell-fix done: changed={changed}/{attempted_lines}")
     return fixed
