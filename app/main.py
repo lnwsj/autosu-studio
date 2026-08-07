@@ -131,6 +131,11 @@ async def request_id_echo(request: Request, call_next):
 
 _rate_lock = threading.Lock()
 _rate_events: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+# Track the last time we garbage-collected _rate_events. Bounded GC so the
+# dict does not grow without limit when many clients hit the API.
+_rate_last_gc: float = 0.0
+_RATE_GC_INTERVAL_SEC = 300.0  # every 5 minutes
+_RATE_KEY_TTL_SEC = 600.0     # drop keys idle for >10 min
 
 
 def _rate_limit_for(path: str) -> tuple[str, int] | None:
@@ -139,6 +144,18 @@ def _rate_limit_for(path: str) -> tuple[str, int] | None:
     if path.startswith(("/api/uploads", "/api/jobs", "/api/normalize")):
         return ("work", settings.api_rate_limit_per_minute)
     return None
+
+
+def _rate_gc(now: float) -> None:
+    """Drop idle client buckets. Bounded GC prevents dict growth."""
+    global _rate_last_gc
+    if now - _rate_last_gc < _RATE_GC_INTERVAL_SEC:
+        return
+    _rate_last_gc = now
+    cutoff = now - _RATE_KEY_TTL_SEC
+    stale = [k for k, ev in _rate_events.items() if not ev or ev[-1] < cutoff]
+    for k in stale:
+        _rate_events.pop(k, None)
 
 
 @app.middleware("http")
@@ -150,6 +167,7 @@ async def rate_limit(request: Request, call_next):
         key = (bucket, client)
         now = time.monotonic()
         with _rate_lock:
+            _rate_gc(now)
             events = _rate_events[key]
             while events and events[0] <= now - 60.0:
                 events.popleft()

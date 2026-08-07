@@ -1772,7 +1772,9 @@ def _ffprobe_video_size(path: Path) -> tuple[int, int]:
     ]
     ok, out = _run_ffmpeg_cmd(cmd, log_func=None)
     if not ok:
-        return 1080, 1920
+        # Conservative 16:9 fallback — was 1080x1920 (vertical), which broke
+        # any landscape video whose ffprobe failed. Documented in ADR-013 follow-up.
+        return 1280, 720
     try:
         text = str(out or "{}")
         json_start = text.find("{")
@@ -1786,7 +1788,7 @@ def _ffprobe_video_size(path: Path) -> tuple[int, int]:
             return width, height
     except Exception:
         pass
-    return 1080, 1920
+    return 1280, 720
 
 
 def _write_ass(
@@ -2098,8 +2100,12 @@ def run_autosu_on_outputs(
             # download them via /api/jobs/{id}/download and re-burn / export SRT
             generated_outputs.append(str(out_path))
             for ext in (".ass", ".srt"):
-                sidecar = out_path.with_suffix(out_path.suffix + ext) if False else Path(str(out_path).replace(".mp4", ext))
-                # Normalize: out_path is ".../name.autosu.mp4" → srt is ".../name.autosu.srt"
+                # out_path is ".../name.autosu.mp4" → srt is ".../name.autosu.srt".
+                # Use proper path manipulation (Path.replace_suffix with combined stem)
+                # instead of str.replace(".mp4", ext) which would corrupt paths containing ".mp4" elsewhere.
+                # Pattern: name.autosu.mp4 → name.autosu.ass / name.autosu.srt
+                base_no_ext = str(out_path)[: -len(".mp4")]
+                sidecar = Path(base_no_ext + ext)
                 if sidecar.exists():
                     generated_outputs.append(str(sidecar))
         except Exception as exc:

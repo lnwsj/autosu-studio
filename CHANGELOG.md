@@ -22,8 +22,22 @@
 
 ## [Unreleased]
 
+### Fixed (engine + frontend)
+
+- `_ffprobe_video_size` no longer defaults to 1080x1920 (vertical) on error — now 1280x720 (16:9) so landscape videos render correctly
+- `autosu_engine.run_autosu_on_outputs` sidecar lookup now uses proper path manipulation instead of `str.replace(".mp4", ext)` which would corrupt paths containing `.mp4` elsewhere
+- `JobDetail.loadTemplates` now actually fetches and populates the re-burn dropdown (was a no-op stub)
+- `_rate_events` rate-limiter now garbage-collects idle client buckets every 5 min (TTL 10 min) — was unbounded growth
+- `autosu_settings._WINDOWS_FONT_CANDIDATES` no longer references a personal Google Drive path
+
+### Security
+
+- Registered `admin@aisub.cutdee.com` with the Let's Encrypt account so cert-expiry notifications will deliver
+- Added `app/__init__.py:2` version is now `2.0.0` (was `0.1.0` — visible in `/api/config` already but not in `__version__`)
+
 ### Documentation
 
+- Added `docs/adr/013-aisub-isolated-rebuild.md` — formal record of the v2.0.0 architectural decision
 - Added the evidence-first production acceptance record for release `aisub_20260806_010302`
 - Recorded failed/invalidated attempts, SSL details, paired UI/API results and independent media audit
 

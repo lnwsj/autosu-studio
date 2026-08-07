@@ -67,7 +67,10 @@ def _normalize_subtitle_template_id(value: Any) -> str:
 
 
 _WINDOWS_FONT_CANDIDATES = (
-    r"H:\My Drive\00 mv\20260425\โปรแกรมตัดต่อ Full\BaiJamjuree-Regular.ttf",
+    # NOTE: do NOT include personal paths here. The Linux host is the
+    # production target; Windows is only used for local dev. If a custom
+    # Thai font is needed on Windows, install it under C:\Windows\Fonts\
+    # (system font) or set AUTOSU_FONT_OVERRIDE in .env.
     r"C:\Windows\Fonts\THSarabunNew.ttf",
     r"C:\Windows\Fonts\Tahoma.ttf",
     r"C:\Windows\Fonts\LeelawUI.ttf",

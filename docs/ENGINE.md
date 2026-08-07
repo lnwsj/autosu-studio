@@ -256,7 +256,7 @@ Three knobs (all env-driven, see [ENV_REFERENCE.md](ENV_REFERENCE.md)):
 
 | Env var | Default | Effect |
 |---|---|---|
-| `APP_WHISPER_CACHE_MAX_MODELS` | 1 | Hard cap — old keys get evicted on next load |
+| `APP_WHISPER_CACHE_MAX_MODELS` | 2 | Hard cap — old keys get evicted on next load (default 2 per `app/config.py:whisper_cache_max_models`, not 1 as this table previously stated). |
 | `APP_WHISPER_IDLE_UNLOAD_SEC` | 300 | Sweep unloads models idle ≥ N seconds |
 | `APP_WHISPER_UNLOAD_AFTER_RUN` | 1 | After `run_autosu_on_outputs` returns, release ALL cached models |
 

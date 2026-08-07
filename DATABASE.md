@@ -2,6 +2,17 @@
 
 > **Audience:** Developers working with the data layer, DBAs, anyone running queries.
 > **Last updated:** 2026-08-05
+>
+> ⚠️ **LEGACY DOC — describes v1.x `freesub.cutdee.com` MySQL deployment.**
+> For the current v2.0.0 `aisub.cutdee.com` deployment, the production
+> backend is **SQLite WAL** at `/var/lib/aisub-studio/autosu.db`, not
+> MySQL. See [`docs/PRODUCTION_ACCEPTANCE_20260806.md`](docs/PRODUCTION_ACCEPTANCE_20260806.md)
+> and [`RUNBOOK.md`](RUNBOOK.md) for the authoritative current state.
+> The dual-backend adapter (`app/db.py`) is still maintained for tests
+> and dev — but production is single-instance SQLite.
+> New contributors should start with [`docs/Readme.md`](docs/Readme.md)
+> (canonical Thai index) and [`docs/PROGRAM_STUDY.md`](docs/PROGRAM_STUDY.md)
+> (the v2.0.0 audit).
 
 ---
 

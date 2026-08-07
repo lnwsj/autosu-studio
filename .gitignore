@@ -79,6 +79,9 @@ node_modules/
 playwright-report/
 test-results/
 .playwright-mcp/
+# Local paired-evidence runs (output of `npm run evidence`)
+# Production evidence is committed under docs/reports/ — this is dev-only
+output/
 
 # ===== AutoSu Studio specific =====
 # Runtime data (DB, uploads, outputs, cache, models)

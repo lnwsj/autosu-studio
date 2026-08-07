@@ -1208,7 +1208,26 @@ const JobDetail = {
   },
   async loadTemplates(show) {
     const row = $('#jd-reburn-row');
-    if (row) row.style.display = 'none';
+    const sel = $('#jd-reburn-template');
+    if (!row || !sel) return;
+    if (!show) {
+      row.style.display = 'none';
+      return;
+    }
+    // Load template list once and cache it on the select
+    if (!sel.options || sel.options.length === 0) {
+      try {
+        const r = await api('GET', '/api/autosu/templates');
+        const list = (r && r.templates) || [];
+        sel.innerHTML = list
+          .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
+          .join('');
+      } catch (e) {
+        // Silent — re-burn simply won't be selectable; user already sees error toast elsewhere
+        return;
+      }
+    }
+    row.style.display = '';
   },
   async reburn() {
     const tpl = $('#jd-reburn-template').value;

@@ -2,6 +2,15 @@
 
 > **Audience:** Anyone hitting an error. Each issue: **symptom → diagnosis → fix → verify**.
 > **Last updated:** 2026-08-05
+>
+> ⚠️ **LEGACY DOC — contains v1.x paths and commands (`/opt/autosu-studio`,
+> `freesub.cutdee.com`, port 55501, MySQL at `62.84.178.0`).**
+> The current production is `aisub.cutdee.com` on port 55502 with SQLite WAL.
+> For v2.0.0 operational issues, follow [`RUNBOOK.md`](RUNBOOK.md) and
+> the acceptance evidence at
+> [`docs/reports/aisub_production_final_20260806_011945/`](docs/reports/aisub_production_final_20260806_011945/report.md).
+> Some diagnostic commands (ffprobe, pythainlp, M3) remain useful; just
+> substitute the v2.0.0 paths.
 
 ---
 

@@ -2,6 +2,18 @@
 
 > **Audience:** Security reviewers, project owner, anyone responsible for data safety.
 > **Last updated:** 2026-08-05
+>
+> ⚠️ **LEGACY DOC — describes v1.x `freesub.cutdee.com` threat model**
+> with guest/gallery enabled and MySQL at `62.84.178.0`.
+> The v2.0.0 `aisub.cutdee.com` deployment has different controls:
+> - **Fail-closed production validator** ([`app/config.py:198-231`](app/config.py)) refuses to start on weak `AUTH_SECRET`, wildcard CORS, wildcard trusted hosts, or any of `guest/gallery/webhooks/realtime_enabled=true`.
+> - **SQLite WAL** at `/var/lib/aisub-studio/autosu.db` (no shared MySQL host).
+> - **Separate systemd unit** (`aisub-studio.service`) with `ProtectSystem=strict`, `ProtectHome=true`, `NoNewPrivileges=true`, `CapabilityBoundingSet=` (no caps), `ReadWritePaths=/var/lib/aisub-studio /var/cache/aisub-studio`.
+> - **Nginx edge rate limiting** ([`deploy/nginx/aisub.cutdee.com.conf`](deploy/nginx/aisub.cutdee.com.conf)) — `aisub_auth:20r/m`, `aisub_work:5r/s`.
+> - **Strict CSP** + HSTS + X-Frame-Options + Permissions-Policy (see [`app/main.py:169-192`](app/main.py)).
+> - **Production validator** ([`Settings.validate_runtime_security`](app/config.py)) — module-import-time check, runs before app starts.
+> See [`docs/adr/013-aisub-isolated-rebuild.md`](adr/013-aisub-isolated-rebuild.md)
+> for the full architectural decision record.
 
 ---
 

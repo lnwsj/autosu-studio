@@ -2,6 +2,24 @@
 
 > **Audience:** SRE, anyone responsible for data durability.
 > **Last updated:** 2026-08-05
+>
+> ⚠️ **LEGACY DOC — describes v1.x MySQL `mysqldump` workflow.**
+> For v2.0.0 `aisub.cutdee.com` (SQLite WAL), use:
+> ```bash
+> # Hot backup (safe — SQLite uses WAL)
+> sudo systemctl stop aisub-studio.service
+> sudo -u sj88 sqlite3 /var/lib/aisub-studio/autosu.db \
+>   ".backup '/var/backups/aisub-studio/$(date -u +%Y%m%dT%H%M%SZ)_aisub.db'"
+> sudo systemctl start aisub-studio.service
+>
+> # Offsite via rsync (per RUNBOOK.md retention policy)
+> sudo rsync -av /var/backups/aisub-studio/ \
+>   backup-host:/srv/backups/aisub-studio/
+> ```
+> Production already runs this — see
+> [`docs/reports/aisub_production_final_20260806_011945/`](reports/aisub_production_final_20260806_011945/report.md)
+> for the latest backup stamp (`/var/backups/aisub-studio/20260805T181759Z_aisub_20260806_010302/`).
+> Full operational playbook: [`RUNBOOK.md`](../RUNBOOK.md) § "Backup before mutate".
 
 ---
 

@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "run_id": "20260807T131144569Z_021741",
+  "generated_at": "2026-08-07T13:12:21.200Z",
+  "base_url": "https://aisub.cutdee.com",
+  "headless": true,
+  "expect_media_success": true,
+  "test_model": "small",
+  "test_language": "en",
+  "acceptance_scope": "production_media",
+  "evidence_runner": {
+    "file": "harness/run-paired-evidence.mjs",
+    "sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621"
+  },
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "verdict": "PASS",
+  "pair_completeness_pct": 100,
+  "pair_consistency_pct": 100,
+  "checks_passed": 85,
+  "checks_total": 85,
+  "critical_errors": 0,
+  "artifact_gate": {
+    "passed": true,
+    "missing": [],
+    "empty": [],
+    "invalid_json": [],
+    "binding_hash_mismatches": []
+  },
+  "global_checks": [
+    {
+      "name": "no_unexpected_browser_errors_after_close",
+      "passed": true,
+      "critical": true,
+      "expected": 0,
+      "actual": {
+        "count": 0
+      }
+    },
+    {
+      "name": "bundle_wide_secret_and_internal_path_scan",
+      "passed": true,
+      "critical": true,
+      "expected": {
+        "credential_leak_files": [],
+        "internal_path_files": []
+      },
+      "actual": {
+        "credential_leak_files": [],
+        "internal_path_files": []
+      }
+    },
+    {
+      "name": "artifact_manifest_exact_hash_coverage",
+      "passed": true,
+      "critical": true,
+      "expected": {
+        "failures": [],
+        "coverage_count": 42
+      },
+      "actual": {
+        "failures": [],
+        "coverage_count": 42
+      }
+    }
+  ],
+  "fatal_error": null,
+  "testcases": [
+    {
+      "testcase": "tc01_auth_register",
+      "pair_id": "20260807T131144569Z_021741__tc01_auth_register",
+      "verdict": "PASS",
+      "observed": {
+        "authenticated": true
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "pair_id": "20260807T131144569Z_021741__tc02_subtitle",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "be46e6ba-fa2c-4c17-aab7-87d0106db8a3",
+        "terminal_status": "done",
+        "model_name": "small",
+        "language": "en",
+        "compare_media": [
+          {
+            "ready_state": 4,
+            "duration": 12.5,
+            "current_time": 3,
+            "video_width": 720,
+            "video_height": 1280
+          },
+          {
+            "ready_state": 4,
+            "duration": 12.5,
+            "current_time": 3,
+            "video_width": 720,
+            "video_height": 1280
+          }
+        ],
+        "playback_proof": {
+          "before": {
+            "before": 3,
+            "after_playback": 3.281464,
+            "final_time": 8.5,
+            "advanced_seconds": 0.28146400000000016,
+            "paused": true,
+            "ready_state": 4,
+            "duration": 12.5,
+            "video_width": 720,
+            "video_height": 1280
+          },
+          "after": {
+            "before": 8.5,
+            "after_playback": 8.776962,
+            "final_time": 9.526962,
+            "advanced_seconds": 0.27696199999999926,
+            "paused": true,
+            "ready_state": 4,
+            "duration": 12.5,
+            "video_width": 720,
+            "video_height": 1280
+          }
+        }
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc03_normalize",
+      "pair_id": "20260807T131144569Z_021741__tc03_normalize",
+      "verdict": "PASS",
+      "observed": {
+        "job_id": "d61be586-8ee4-4ca5-8191-30584044c62b",
+        "terminal_status": "done",
+        "preview_status": 200,
+        "output_media": {
+          "ready_state": 4,
+          "duration": 12.5,
+          "current_time": 3,
+          "video_width": 720,
+          "video_height": 1280
+        },
+        "playback_proof": {
+          "before": 3,
+          "after_playback": 3.280115,
+          "final_time": 8.5,
+          "advanced_seconds": 0.2801149999999999,
+          "paused": true,
+          "ready_state": 4,
+          "duration": 12.5,
+          "video_width": 720,
+          "video_height": 1280
+        }
+      },
+      "rca": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "pair_id": "20260807T131144569Z_021741__tc04_mobile_security",
+      "verdict": "PASS",
+      "observed": {
+        "api": [
+          {
+            "path": "/api/config",
+            "status": 200,
+            "request_id": "harness-mobile-e4ab47e2-7bc3-4079-aca8-42668382c7fa",
+            "response_request_id": "harness-mobile-e4ab47e2-7bc3-4079-aca8-42668382c7fa",
+            "body": {
+              "name": "AiSub Studio",
+              "version": "2.0.0",
+              "guest_enabled": false,
+              "gallery_enabled": false,
+              "webhooks_enabled": false,
+              "realtime_enabled": false,
+              "spellfix_enabled": false,
+              "available_models": [
+                "small"
+              ],
+              "max_upload_bytes": 524288000
+            }
+          },
+          {
+            "path": "/api/gallery/recent",
+            "status": 404,
+            "request_id": "harness-mobile-df9a5546-bfd7-4f52-b4c4-67ffd0ef8195",
+            "response_request_id": "harness-mobile-df9a5546-bfd7-4f52-b4c4-67ffd0ef8195",
+            "body": {
+              "detail": "gallery_disabled"
+            }
+          },
+          {
+            "path": "/api/me/webhooks",
+            "status": 404,
+            "request_id": "harness-mobile-7729377b-467f-411a-bddd-0c3eb85f3ea5",
+            "response_request_id": "harness-mobile-7729377b-467f-411a-bddd-0c3eb85f3ea5",
+            "body": {
+              "detail": "webhooks_disabled"
+            }
+          }
+        ],
+        "ui": {
+          "viewport_width": 390,
+          "guest_surface_count": 0,
+          "gallery_surface_count": 0,
+          "webhook_surface_count": 0,
+          "spellfix_hidden": true,
+          "autosu_save_hidden_or_disabled": true,
+          "normalize_save_hidden_or_disabled": true,
+          "managed_defaults_readonly": true
+        }
+      },
+      "rca": []
+    }
+  ],
+  "attempt_history": [
+    {
+      "testcase": "tc01_auth_register",
+      "attempt": 1,
+      "started_at": "2026-08-07T13:11:45.004Z",
+      "finished_at": "2026-08-07T13:11:53.476Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc02_subtitle",
+      "attempt": 1,
+      "started_at": "2026-08-07T13:11:53.485Z",
+      "finished_at": "2026-08-07T13:12:12.550Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc03_normalize",
+      "attempt": 1,
+      "started_at": "2026-08-07T13:12:12.559Z",
+      "finished_at": "2026-08-07T13:12:19.453Z",
+      "verdict": "PASS",
+      "errors": []
+    },
+    {
+      "testcase": "tc04_mobile_security",
+      "attempt": 1,
+      "started_at": "2026-08-07T13:12:19.462Z",
+      "finished_at": "2026-08-07T13:12:20.575Z",
+      "verdict": "PASS",
+      "errors": []
+    }
+  ]
+}
