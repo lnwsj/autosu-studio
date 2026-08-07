@@ -19,7 +19,7 @@ Need to support both dev (local, no setup) and prod (MySQL on remote host) witho
 
 ```python
 DB_BACKEND=sqlite  # default, file at data/autosu.db
-DB_BACKEND=mysql   # prod, 62.84.178.0:3306
+DB_BACKEND=mysql   # prod, <mysql-host>:3306
 ```
 
 Adapter features:

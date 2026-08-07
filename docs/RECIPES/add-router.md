@@ -260,8 +260,8 @@ CREATE INDEX idx_webhooks_user ON webhooks(user_id);
 ### Migration for existing prod
 
 ```bash
-# For MySQL prod (run manually on 62.84.178.0):
-mysql -h 62.84.178.0 -u autosu -p autosu <<'EOF'
+# For MySQL prod (run manually on <mysql-host>):
+mysql -h <mysql-host> -u autosu -p autosu <<'EOF'
 CREATE TABLE IF NOT EXISTS webhooks (
     id              INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id         INT NOT NULL,

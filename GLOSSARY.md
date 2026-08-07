@@ -327,7 +327,7 @@ Random bytes added to password before hash. Prevents rainbow tables. AutoSu Stud
 File-based SQL database. Zero-config. AutoSu Studio dev backend.
 
 ### MySQL
-Server-based SQL database. Multi-user, concurrent. AutoSu Studio prod backend (62.84.178.0:3306).
+Server-based SQL database. Multi-user, concurrent. AutoSu Studio prod backend (<mysql-host>:3306).
 
 ### PyMySQL
 Pure-Python MySQL client. No C dependencies. Used by AutoSu Studio.

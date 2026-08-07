@@ -232,10 +232,10 @@ print(f'✓ Got {len(cues)} cues')
 
 ```bash
 # 1. Deploy new code
-rsync -avz app/ sj88@157.85.107.40:/opt/autosu-studio/app/
+rsync -avz app/ sj88@<vps-host>:/opt/autosu-studio/app/
 
 # 2. Restart
-ssh sj88@157.85.107.40 "echo 'BsNmc0\$TSt\$e' | sudo -S systemctl restart autosu-studio.service"
+ssh sj88@<vps-host> "echo 'BsNmc0\$TSt\$e' | sudo -S systemctl restart autosu-studio.service"
 
 # 3. Submit test job via UI
 # - Use a 10-30s video with the target language
@@ -243,7 +243,7 @@ ssh sj88@157.85.107.40 "echo 'BsNmc0\$TSt\$e' | sudo -S systemctl restart autosu
 # - Wait for done
 
 # 4. Verify
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT id, status, error, output_paths
   FROM jobs
   WHERE model_name = 'your-org/your-model'  -- if you store this

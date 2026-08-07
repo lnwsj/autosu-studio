@@ -17,7 +17,7 @@ for full inventory and `RUNBOOK.md` for the dual-instance daily-check flow.
 - ✅ 6 routes: Dashboard, New Job, My Jobs, History, Normalize, Settings, Developer
 - ✅ Guest mode (auto-create anon user, no signup)
 - ✅ JWT + cookie + API tokens (`asu_xxx`) auth
-- ✅ Multi-tenant MySQL backend (62.84.178.0:3306)
+- ✅ Multi-tenant MySQL backend (<mysql-host>:3306)
 - ✅ 21 subtitle templates + ffmpeg burn pipeline
 - ✅ Whisper small/medium/large + M3 spellfix
 - ✅ Cue editor (GET/PUT) + SRT/VTT export + Re-burn

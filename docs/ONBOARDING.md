@@ -309,7 +309,7 @@ git tag v1.5.0-rc1
 git push origin v1.5.0-rc1
 
 # 2. SSH to server
-ssh sj88@157.85.107.40
+ssh sj88@<vps-host>
 
 # 3. Pull the code
 cd /opt/autosu-studio

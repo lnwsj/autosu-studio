@@ -139,8 +139,8 @@ See [ADR-001](adr/001-rebuild-from-scratch.md) for the formal decision.
 
 ### Infrastructure
 
-- ✅ **VPS at 157.85.107.40** (same host)
-- ✅ **MySQL at 62.84.178.0** (shared with subcut)
+- ✅ **VPS at <vps-host>** (same host)
+- ✅ **MySQL at <mysql-host>** (shared with subcut)
 - ✅ **nginx + Let's Encrypt** (proven)
 - ✅ **systemd** (proven)
 - ✅ **Certbot auto-renew** (proven)
@@ -171,7 +171,7 @@ See [ADR-001](adr/001-rebuild-from-scratch.md) for the formal decision.
 - ❌ **MongoDB Atlas** ($200/month) → MySQL on existing host (free)
 - ❌ **S3** (uploads) → Local filesystem
 - ❌ **Docker** → Bare metal + systemd
-- ❌ **AWS EC2** → Single VPS (157.85.107.40)
+- ❌ **AWS EC2** → Single VPS (<vps-host>)
 
 ---
 

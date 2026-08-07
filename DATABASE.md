@@ -31,7 +31,7 @@ AutoSu Studio supports **two database backends** via a unified adapter:
 
 The application uses **`DB_BACKEND` env var** to switch:
 - `DB_BACKEND=sqlite` (default in dev) → `data/autosu.db`
-- `DB_BACKEND=mysql` (production) → `62.84.178.0:3306/autosu`
+- `DB_BACKEND=mysql` (production) → `<mysql-host>:3306/autosu`
 
 ### Schema initialization
 
@@ -571,13 +571,13 @@ cp data/autosu.db /backups/autosu-$(date +%Y%m%d).db
 
 ```bash
 # Full dump
-mysqldump -h 62.84.178.0 -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d).sql
+mysqldump -h <mysql-host> -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d).sql
 
 # Compressed
-mysqldump -h 62.84.178.0 -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
+mysqldump -h <mysql-host> -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
 
 # Restore
-mysql -h 62.84.178.0 -u autosu -p autosu < /backups/autosu-20260805.sql
+mysql -h <mysql-host> -u autosu -p autosu < /backups/autosu-20260805.sql
 ```
 
 ### Automated (cron)
@@ -681,13 +681,13 @@ sudo chmod 644 /opt/autosu-studio/data/autosu.db
 
 ```bash
 # Test from app host
-mysql -h 62.84.178.0 -u autosu -p -e "SELECT 1"
+mysql -h <mysql-host> -u autosu -p -e "SELECT 1"
 
 # If timeout, check firewall
 sudo ufw status  # on MySQL host
 
 # If "Access denied", check user
-mysql -h 62.84.178.0 -u root -p -e "SHOW GRANTS FOR 'autosu'@'%'"
+mysql -h <mysql-host> -u root -p -e "SHOW GRANTS FOR 'autosu'@'%'"
 ```
 
 ### "Lock wait timeout exceeded" (MySQL)

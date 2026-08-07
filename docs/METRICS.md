@@ -80,7 +80,7 @@ curl https://freesub.cutdee.com/api/dashboard/admin \
 
 ```bash
 # CPU, RAM, disk
-ssh sj88@157.85.107.40
+ssh sj88@<vps-host>
 htop
 df -h
 free -h
@@ -89,7 +89,7 @@ free -h
 nvidia-smi
 
 # DB
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT status, COUNT(*) FROM jobs GROUP BY status;
 "
 
@@ -520,7 +520,7 @@ global:
 scrape_configs:
   - job_name: 'autosu-studio'
     static_configs:
-      - targets: ['157.85.107.40:9090']
+      - targets: ['<vps-host>:9090']
     metrics_path: '/metrics'
 ```
 

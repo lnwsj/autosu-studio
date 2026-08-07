@@ -263,7 +263,7 @@ iftop -i eth0
 sudo systemctl stop autosu-studio.service
 
 # 2. Verify all jobs done
-mysql -h 62.84.178.0 -u autosu -p -e "SELECT COUNT(*) FROM jobs WHERE status='running'"
+mysql -h <mysql-host> -u autosu -p -e "SELECT COUNT(*) FROM jobs WHERE status='running'"
 
 # 3. Snapshot current VPS (VPS provider specific)
 # e.g., DigitalOcean: snapshot
@@ -292,7 +292,7 @@ curl -s https://freesub.cutdee.com/healthz
 ### Horizontal scale (add VPS)
 
 **Not currently supported** — would require:
-- Shared DB (already have, MySQL on 62.84.178.0)
+- Shared DB (already have, MySQL on <mysql-host>)
 - Shared storage (NFS or S3, not yet set up)
 - Load balancer (nginx upstream, not yet set up)
 - Code changes (worker needs to coordinate with other workers)

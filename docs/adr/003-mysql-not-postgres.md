@@ -14,7 +14,7 @@ Need a production database. Requirements:
 - SQL (relational data: users, jobs, events)
 - Admin tools (phpMyAdmin, MySQL Workbench, etc.)
 
-**Existing infrastructure:** Already have MySQL 8 on `62.84.178.0:3306` running subcut.
+**Existing infrastructure:** Already have MySQL 8 on `<mysql-host>:3306` running subcut.
 
 **Options considered:**
 1. MySQL 8 (existing on shared host)
@@ -63,4 +63,4 @@ Need a production database. Requirements:
 - See [DATABASE.md](../../DATABASE.md) for full schema
 - Dual backend via `DB_BACKEND=sqlite|mysql` env var
 - Placeholder auto-translation in `app/db.py`
-- Connection: `62.84.178.0:3306` (PyMySQL, no pool yet)
+- Connection: `<mysql-host>:3306` (PyMySQL, no pool yet)

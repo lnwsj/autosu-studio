@@ -48,7 +48,7 @@
 
 | Data | Location | Size | Frequency |
 |---|---|---|---|
-| MySQL database | `62.84.178.0:3306/autosu` | ~50 MB now | Daily |
+| MySQL database | `<mysql-host>:3306/autosu` | ~50 MB now | Daily |
 | .env (secrets) | `/opt/autosu-studio/.env` | <1 KB | After every change (git) |
 | systemd unit | `/etc/systemd/system/autosu-studio.service` | <5 KB | After every change (git) |
 | nginx config | `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | ~10 KB | After every change (git) |
@@ -108,13 +108,13 @@ For AutoSu Studio:
 
 ```bash
 # Full dump
-mysqldump -h 62.84.178.0 -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d-%H%M%S).sql
+mysqldump -h <mysql-host> -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d-%H%M%S).sql
 
 # Compressed
-mysqldump -h 62.84.178.0 -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
+mysqldump -h <mysql-host> -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
 
 # Specific tables only
-mysqldump -h 62.84.178.0 -u autosu -p autosu users jobs job_events > /backups/autosu-critical-$(date +%Y%m%d).sql
+mysqldump -h <mysql-host> -u autosu -p autosu users jobs job_events > /backups/autosu-critical-$(date +%Y%m%d).sql
 ```
 
 ### Automated backup script
@@ -135,7 +135,7 @@ mkdir -p "$BACKUP_DIR"
 
 # Dump
 echo "[$(date)] Starting MySQL backup..."
-mysqldump -h 62.84.178.0 -u autosu -p"$DB_PASSWORD" autosu | gzip > "$BACKUP_DIR/$FILENAME"
+mysqldump -h <mysql-host> -u autosu -p"$DB_PASSWORD" autosu | gzip > "$BACKUP_DIR/$FILENAME"
 
 # Verify
 if [ ! -s "$BACKUP_DIR/$FILENAME" ]; then
@@ -162,10 +162,10 @@ chmod +x /opt/autosu-studio/scripts/backup-mysql.sh
 ```bash
 # From compressed dump
 gunzip < /backups/mysql/autosu-20260805-030000.sql.gz | \
-  mysql -h 62.84.178.0 -u autosu -p autosu
+  mysql -h <mysql-host> -u autosu -p autosu
 
 # Or from uncompressed
-mysql -h 62.84.178.0 -u autosu -p autosu < /backups/mysql/autosu-20260805-030000.sql
+mysql -h <mysql-host> -u autosu -p autosu < /backups/mysql/autosu-20260805-030000.sql
 ```
 
 ### Point-in-time recovery (advanced)
@@ -185,7 +185,7 @@ expire_logs_days = 7
 ```bash
 # Restore to specific time
 mysqlbinlog --stop-datetime="2026-08-05 14:30:00" /var/log/mysql/mysql-bin.* | \
-  mysql -h 62.84.178.0 -u autosu -p autosu
+  mysql -h <mysql-host> -u autosu -p autosu
 ```
 
 > **Currently NOT configured** — full daily backup only. Add PITR if needed.
@@ -359,14 +359,14 @@ Or use a password manager (1Password, Bitwarden) to store the .env contents.
 sudo systemctl stop autosu-studio.service
 
 # 2. Drop and recreate DB
-mysql -h 62.84.178.0 -u root -p -e "DROP DATABASE autosu; CREATE DATABASE autosu;"
+mysql -h <mysql-host> -u root -p -e "DROP DATABASE autosu; CREATE DATABASE autosu;"
 
 # 3. Restore from backup
 gunzip < /backups/mysql/autosu-20260805-030000.sql.gz | \
-  mysql -h 62.84.178.0 -u autosu -p autosu
+  mysql -h <mysql-host> -u autosu -p autosu
 
 # 4. Verify
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT COUNT(*) FROM users;"
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT COUNT(*) FROM users;"
 
 # 5. Start service
 sudo systemctl start autosu-studio.service
@@ -396,7 +396,7 @@ chmod 600 /opt/autosu-studio/.env
 
 # 5. Restore MySQL
 gunzip < /backups/mysql/autosu-latest.sql.gz | \
-  mysql -h 62.84.178.0 -u autosu -p autosu
+  mysql -h <mysql-host> -u autosu -p autosu
 
 # 6. Restore files (uploads + outputs)
 rsync -avz backup-server:/backups/autosu/data/ /opt/autosu-studio/data/
@@ -430,10 +430,10 @@ ls -lt /backups/mysql/ | head
 
 # Restore
 gunzip < /backups/mysql/autosu-20260804-030000.sql.gz | \
-  mysql -h 62.84.178.0 -u autosu -p autosu
+  mysql -h <mysql-host> -u autosu -p autosu
 
 # 4. Verify
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT COUNT(*) FROM jobs WHERE created_at > '2026-08-05';"
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT COUNT(*) FROM jobs WHERE created_at > '2026-08-05';"
 
 # 5. Start
 sudo systemctl start autosu-studio.service
@@ -534,26 +534,26 @@ if [ ! -s "$BACKUP_FILE" ]; then
 fi
 
 # 2. Create test DB
-mysql -h 62.84.178.0 -u autosu -p -e "CREATE DATABASE $TEST_DB;"
+mysql -h <mysql-host> -u autosu -p -e "CREATE DATABASE $TEST_DB;"
 
 # 3. Restore
-gunzip < "$BACKUP_FILE" | mysql -h 62.84.178.0 -u autosu -p "$TEST_DB"
+gunzip < "$BACKUP_FILE" | mysql -h <mysql-host> -u autosu -p "$TEST_DB"
 
 # 4. Verify row counts
-USERS=$(mysql -h 62.84.178.0 -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.users;")
-JOBS=$(mysql -h 62.84.178.0 -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.jobs;")
-EVENTS=$(mysql -h 62.84.178.0 -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.job_events;")
+USERS=$(mysql -h <mysql-host> -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.users;")
+JOBS=$(mysql -h <mysql-host> -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.jobs;")
+EVENTS=$(mysql -h <mysql-host> -u autosu -p -N -e "SELECT COUNT(*) FROM $TEST_DB.job_events;")
 
 echo "Restored: $USERS users, $JOBS jobs, $EVENTS events"
 
 # 5. Compare to live
-LIVE_JOBS=$(mysql -h 62.84.178.0 -u autosu -p -N -e "SELECT COUNT(*) FROM autosu.jobs;")
+LIVE_JOBS=$(mysql -h <mysql-host> -u autosu -p -N -e "SELECT COUNT(*) FROM autosu.jobs;")
 if [ "$JOBS" -lt "$((LIVE_JOBS - 100))" ]; then
   echo "WARN: backup is much smaller than live ($JOBS vs $LIVE_JOBS)"
 fi
 
 # 6. Cleanup
-mysql -h 62.84.178.0 -u autosu -p -e "DROP DATABASE $TEST_DB;"
+mysql -h <mysql-host> -u autosu -p -e "DROP DATABASE $TEST_DB;"
 
 echo "Test complete: $BACKUP_FILE is valid"
 ```

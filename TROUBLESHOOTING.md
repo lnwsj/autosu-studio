@@ -48,13 +48,13 @@ sudo journalctl -u autosu-studio-dev -n 200 --no-pager >> /tmp/issue.log
 sudo systemctl status autosu-studio.service autosu-studio-dev.service > /tmp/status.txt
 
 # 3. Job row (if applicable, MySQL backend)
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT * FROM jobs WHERE id='YOUR_JOB_ID' \G" > /tmp/job.txt
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT * FROM jobs WHERE id='YOUR_JOB_ID' \G" > /tmp/job.txt
 
 # 3b. Job row (if SQLite backend, e.g. dev box `sj88ai`)
 sqlite3 /opt/autosu-studio/data/autosu.db "SELECT * FROM jobs WHERE id='YOUR_JOB_ID';"
 
 # 4. Recent events
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT * FROM job_events WHERE job_id='YOUR_JOB_ID' ORDER BY id" > /tmp/events.txt
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT * FROM job_events WHERE job_id='YOUR_JOB_ID' ORDER BY id" > /tmp/events.txt
 ```
 
 ---
@@ -176,7 +176,7 @@ sudo journalctl -u autosu-studio.service -n 50 --no-pager | grep -E "near|Operat
 sudo apt install mysql-client
 # edit /opt/autosu-studio/.env:
 #   DB_BACKEND=mysql
-#   DB_HOST=62.84.178.0
+#   DB_HOST=<mysql-host>
 #   DB_USER=autosu
 #   DB_PASSWORD=<from password manager>
 #   DB_NAME=autosu
@@ -332,7 +332,7 @@ ps -ef | grep "python.*main.py" | grep -v grep
 # Or: ps -eo pid,cmd | grep "uvicorn\|fastapi" | grep -v grep
 
 # 2. Check for any running job blocking
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT id, user_id, started_at, status FROM jobs WHERE status='running';
 "
 
@@ -368,7 +368,7 @@ sudo systemctl restart autosu-studio.service
 
 ```bash
 # Wait 1-2 seconds, then check status
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT status, COUNT(*) FROM jobs
   WHERE user_id=158 AND created_at > NOW() - INTERVAL 5 MINUTE
   GROUP BY status;
@@ -388,7 +388,7 @@ Job has `status='running'` for > 5 minutes (normal jobs are 30-90s).
 
 ```bash
 # 1. Get latest events
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT * FROM job_events WHERE job_id='YOUR_JOB_ID' ORDER BY id DESC LIMIT 10;
 "
 
@@ -408,7 +408,7 @@ pgrep -f "ffmpeg.*subtitles"
 # Kill it
 kill <PID>
 # Job will fail with error, mark it error:
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   UPDATE jobs SET status='error', error='ffmpeg killed', finished_at=NOW()
   WHERE id='YOUR_JOB_ID';
 "
@@ -439,7 +439,7 @@ sudo systemctl restart autosu-studio.service
 
 ```bash
 # After fix, job should be 'error' or 'done'
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT id, status, error FROM jobs WHERE id='YOUR_JOB_ID';
 "
 ```
@@ -949,14 +949,14 @@ sudo systemctl restart autosu-studio.service
 
 ```bash
 # 1. Test connection
-mysql -h 62.84.178.0 -u autosu -p -e "SELECT 1"
+mysql -h <mysql-host> -u autosu -p -e "SELECT 1"
 
 # 2. Check disk
 df -h /opt  # app host
 df -h /var/lib/mysql  # MySQL host
 
 # 3. Check for locks
-mysql -h 62.84.178.0 -u autosu -p -e "
+mysql -h <mysql-host> -u autosu -p -e "
   SELECT * FROM information_schema.innodb_lock_waits;
 "
 ```
@@ -973,10 +973,10 @@ sudo systemctl restart autosu-studio.service
 **MySQL connection refused:**
 ```bash
 # 1. Test network
-ping 62.84.178.0
+ping <mysql-host>
 
 # 2. Test port
-nc -zv 62.84.178.0 3306
+nc -zv <mysql-host> 3306
 
 # 3. Check MySQL is running on remote
 ssh mysql-host "sudo systemctl status mysql"
@@ -1099,7 +1099,7 @@ htop  # if installed
 iostat -x 1 5  # if sysstat installed
 
 # 3. Check job duration
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT id, input_filename, input_size,
     TIMESTAMPDIFF(SECOND, started_at, finished_at) AS duration_sec
   FROM jobs
@@ -1120,7 +1120,7 @@ mysql -h 62.84.178.0 -u autosu -p autosu -e "
 - Optimize frontend (see web-gotchas-registry)
 
 **Slow uploads:**
-- Check network bandwidth: `iperf3 -c 62.84.178.0` (or speedtest-cli)
+- Check network bandwidth: `iperf3 -c <mysql-host>` (or speedtest-cli)
 - Use chunked upload (already default)
 - Reduce file size before upload (compress video)
 

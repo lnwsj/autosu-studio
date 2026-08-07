@@ -62,5 +62,5 @@ The original `tt2026online-v3` codebase contained 3 major systems that were tigh
 ## Notes
 - See [MIGRATION_FROM_V3.md](../MIGRATION_FROM_V3.md) for what was kept vs cut
 - Cutdee SSO: `https://www.cutdee.com` (separate, not integrated yet)
-- TTS dubbing: separate service on `110.164.146.205` (port unknown, 1.9 GB VRAM)
+- TTS dubbing: separate service on `<tts-host>` (port unknown, 1.9 GB VRAM)
 - Future: API tokens could allow integration with other tools

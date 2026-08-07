@@ -35,7 +35,7 @@
                                  │ HTTPS
                                  ▼
                     ┌──────────────────────────┐
-                    │   VPS 157.85.107.40      │
+                    │   VPS <vps-host>      │
                     │   (RTX 3050, 32 cores)   │
                     │                          │
                     │   ┌──────────────────┐  │
@@ -56,7 +56,7 @@
                                  │ MySQL
                                  ▼
                     ┌──────────────────────────┐
-                    │   MySQL 62.84.178.0:3306 │
+                    │   MySQL <mysql-host>:3306 │
                     │   (shared with subcut)   │
                     └──────────────────────────┘
                                  │
@@ -74,14 +74,14 @@
 | Component | Purpose | Location |
 |---|---|---|
 | **Cloudflare** | DNS, DDoS protection | Cloudflare edge (global) |
-| **nginx** | SSL termination, reverse proxy, static files | 157.85.107.40:80, 443 |
-| **certbot** | Let's Encrypt client (auto-renew) | 157.85.107.40 (cron) |
+| **nginx** | SSL termination, reverse proxy, static files | <vps-host>:80, 443 |
+| **certbot** | Let's Encrypt client (auto-renew) | <vps-host> (cron) |
 
 ### Application layer
 
 | Component | Purpose | Location | Process |
 |---|---|---|---|
-| **uvicorn** | ASGI server | 157.85.107.40:55501 | `python main.py` |
+| **uvicorn** | ASGI server | <vps-host>:55501 | `python main.py` |
 | **FastAPI** | Web framework | in-process | (same process) |
 | **Worker thread** | Background job processor | in-process | `app/workers/job_worker.py` |
 
@@ -89,7 +89,7 @@
 
 | Component | Purpose | Location | Size |
 |---|---|---|---|
-| **MySQL** | Primary database | 62.84.178.0:3306 | ~50 MB |
+| **MySQL** | Primary database | <mysql-host>:3306 | ~50 MB |
 | **Local FS** | Uploads + outputs | /opt/autosu-studio/data/ | grows |
 | **Models** | ASR model weights | /opt/autosu-studio/models/ | 5+ GB |
 
@@ -117,7 +117,7 @@
                                         ▼
                 ┌──────────────────────────────────────────────┐
                 │   Cloudflare Edge                            │
-                │   - DNS (freesub.cutdee.com → 157.85.107.40) │
+                │   - DNS (freesub.cutdee.com → <vps-host>) │
                 │   - DDoS protection                          │
                 │   - Caching (optional)                       │
                 │   - Free tier (no proxy, DNS-only)           │
@@ -125,7 +125,7 @@
                                     │ HTTPS (443)
                                     ▼
 ┌───────────────────────────────────────────────────────────────┐
-│  VPS 157.85.107.40 (Ubuntu 22.04)                            │
+│  VPS <vps-host> (Ubuntu 22.04)                            │
 │  CPU: 32 cores | RAM: 15 GB | GPU: RTX 3050 6 GB             │
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐  │
@@ -167,7 +167,7 @@
                                     │ MySQL (TCP 3306)
                                     ▼
             ┌──────────────────────────────────────────────┐
-            │   MySQL 8.0 (62.84.178.0:3306)               │
+            │   MySQL 8.0 (<mysql-host>:3306)               │
             │   - Shared with subcut                        │
             │   - 5 tables: users, refresh_tokens, jobs,   │
             │     job_events, api_tokens                    │
@@ -200,7 +200,7 @@
 | Port | Protocol | Service | Bound to | Firewall |
 |---|---|---|---|---|
 | 22 | TCP | SSH | 0.0.0.0 | fail2ban |
-| 3306 | TCP | MySQL | 0.0.0.0 (or specific IPs) | UFW allow from 157.85.107.40 |
+| 3306 | TCP | MySQL | 0.0.0.0 (or specific IPs) | UFW allow from <vps-host> |
 
 ### Internal (loopback)
 
@@ -216,7 +216,7 @@
 |---|---|---|---|
 | api.minimax.io:443 | HTTPS | M3 LLM | Bearer token |
 | huggingface.co:443 | HTTPS | Model download | Optional token |
-| 62.84.178.0:3306 | TCP MySQL | Database | username/password |
+| <mysql-host>:3306 | TCP MySQL | Database | username/password |
 | pypi.org:443 | HTTPS | pip install | None |
 
 ---
@@ -227,14 +227,14 @@
 
 | Domain | Type | Points to | Purpose |
 |---|---|---|---|
-| `freesub.cutdee.com` | A | 157.85.107.40 | Production app |
-| `tt2026online-v3-dev.sj88ai.com` | A | 157.85.107.40 | Dev instance |
+| `freesub.cutdee.com` | A | <vps-host> | Production app |
+| `tt2026online-v3-dev.sj88ai.com` | A | <vps-host> | Dev instance |
 
 ### DNS records (Cloudflare)
 
 ```
-freesub.cutdee.com.        300 IN A 157.85.107.40
-tt2026online-v3-dev.sj88ai.com. 300 IN A 157.85.107.40
+freesub.cutdee.com.        300 IN A <vps-host>
+tt2026online-v3-dev.sj88ai.com. 300 IN A <vps-host>
 ```
 
 ### Cloudflare settings
@@ -252,7 +252,7 @@ tt2026online-v3-dev.sj88ai.com. 300 IN A 157.85.107.40
 If we need `*.freesub.cutdee.com`:
 
 ```
-*.freesub.cutdee.com.   300 IN A 157.85.107.40
+*.freesub.cutdee.com.   300 IN A <vps-host>
 ```
 
 ---
@@ -317,7 +317,7 @@ echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.c
 
 ### UFW (Ubuntu Firewall)
 
-On VPS 157.85.107.40:
+On VPS <vps-host>:
 
 ```bash
 sudo ufw default deny incoming
@@ -328,13 +328,13 @@ sudo ufw allow https
 sudo ufw enable
 ```
 
-On MySQL host 62.84.178.0:
+On MySQL host <mysql-host>:
 
 ```bash
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow ssh
-sudo ufw allow from 157.85.107.40 to any port 3306
+sudo ufw allow from <vps-host> to any port 3306
 sudo ufw enable
 ```
 
@@ -368,9 +368,9 @@ nmap -p 22,80,443 freesub.cutdee.com
 ### App → MySQL
 
 ```
-FastAPI (157.85.107.40:55501)
+FastAPI (<vps-host>:55501)
     → PyMySQL (sync)
-    → TCP 62.84.178.0:3306
+    → TCP <mysql-host>:3306
     → MySQL user=autosu
     → DB autosu
 ```
@@ -533,7 +533,7 @@ Cost: $200-500/month for multi-region
 ### Active (current)
 
 ```
-User → Cloudflare → VPS-1 (157.85.107.40) → MySQL
+User → Cloudflare → VPS-1 (<vps-host>) → MySQL
 ```
 
 ### Failover (future, TODO)

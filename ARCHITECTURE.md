@@ -414,7 +414,7 @@ Adapter pattern — supports both SQLite and MySQL with placeholder translation:
 
 **Dual backend selection:**
 - `DB_BACKEND=sqlite` → uses `data/autosu.db` (file-based, dev)
-- `DB_BACKEND=mysql` → uses PyMySQL to `62.84.178.0:3306/autosu`
+- `DB_BACKEND=mysql` → uses PyMySQL to `<mysql-host>:3306/autosu`
 
 ### 5. Worker (`app/workers/job_worker.py`, 415 LoC)
 
@@ -551,7 +551,7 @@ async def lifespan(app):
 ```
 ┌─────────────────┐         ┌──────────────────┐
 │  AutoSu App     │  TCP    │  MySQL 8.0       │
-│  (PyMySQL)      ├────────►│  62.84.178.0:3306│
+│  (PyMySQL)      ├────────►│  <mysql-host>:3306│
 │                 │  SQL    │  db=autosu       │
 └─────────────────┘         └──────────────────┘
 ```
@@ -682,7 +682,7 @@ Idle unload: `APP_WHISPER_UNLOAD_AFTER_RUN=1` (default) — unloads after each j
 | 443 | nginx HTTPS | TCP | 0.0.0.0 | open (Let's Encrypt) |
 | 55501 | FastAPI (prod) | TCP | 127.0.0.1 | loopback only (via nginx) |
 | 44441 | FastAPI (dev) | TCP | 127.0.0.1 | loopback only |
-| 3306 | MySQL (remote) | TCP | remote: 62.84.178.0 | UFW allow from 157.85.107.40 |
+| 3306 | MySQL (remote) | TCP | remote: <mysql-host> | UFW allow from <vps-host> |
 
 ### Request Flow (External)
 
@@ -691,7 +691,7 @@ User Browser (anywhere)
   ↓ HTTPS
 Cloudflare (DNS proxy, DDoS protection)
   ↓ HTTPS (Cloudflare edge terminates SSL)
-nginx (157.85.107.40:443, terminates SSL again)
+nginx (<vps-host>:443, terminates SSL again)
   ↓ HTTP (loopback)
 FastAPI (127.0.0.1:55501)
 ```
@@ -701,7 +701,7 @@ FastAPI (127.0.0.1:55501)
 ```
 FastAPI (127.0.0.1:55501)
   ↓ PyMySQL (TCP)
-MySQL (62.84.178.0:3306) — REMOTE
+MySQL (<mysql-host>:3306) — REMOTE
 
 FastAPI
   ↓ subprocess (local)

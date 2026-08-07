@@ -3,7 +3,7 @@
 > **Audience:** SRE, ops, anyone who needs to keep the system running.
 > **Last updated:** 2026-08-07
 > **Servers:**
->   - **Prod** `157.85.107.40` (`freesub.cutdee.com`) — sj88, sudo NOPASSWD
+>   - **Prod** `<vps-host>` (`freesub.cutdee.com`) — sj88, sudo NOPASSWD
 >   - **Dev box** `192.168.1.42` (`sj88ai`) — sj88, sudo NOPASSWD, key-based auth (no password prompt)
 >     runs BOTH `autosu-studio.service` (port 55501) and `autosu-studio-dev.service` (port 44441)
 
@@ -36,7 +36,7 @@ ssh -i ~/.ssh/id_ed25519_autosu sj88@192.168.1.42
 # After `ssh-add ~/.ssh/id_ed25519_autosu` once: just `ssh sj88@192.168.1.42`
 
 # Prod (freesub.cutdee.com) — password or key
-ssh sj88@157.85.107.40
+ssh sj88@<vps-host>
 
 # Sudo
 sudo -n <command>   # non-interactive (works on both servers, NOPASSWD)
@@ -110,7 +110,7 @@ memory.used [MiB], memory.total [MiB], utilization.gpu [%]
 du -sh /opt/autosu-studio/data/uploads/ /opt/autosu-studio/data/outputs/
 
 # 2. Database size
-mysql -h 62.84.178.0 -u autosu -p -e "
+mysql -h <mysql-host> -u autosu -p -e "
   SELECT
     table_name,
     ROUND(data_length/1024/1024, 2) AS data_mb,
@@ -121,7 +121,7 @@ mysql -h 62.84.178.0 -u autosu -p -e "
 "
 
 # 3. Pending jobs count (should be 0 or small)
-mysql -h 62.84.178.0 -u autosu -p -e "
+mysql -h <mysql-host> -u autosu -p -e "
   SELECT status, COUNT(*) FROM autosu.jobs
   WHERE created_at > NOW() - INTERVAL 1 DAY
   GROUP BY status;
@@ -266,7 +266,7 @@ sudo grep " 502 " /var/log/nginx/freesub.cutdee.com.access.log | tail -20
 sudo journalctl -u autosu-studio --since "1 day ago" | grep "abc-123-def"
 
 # Or via DB
-mysql -h 62.84.178.0 -u autosu -p -e "
+mysql -h <mysql-host> -u autosu -p -e "
   SELECT id, ts, level, message
   FROM autosu.job_events
   WHERE job_id = 'abc-123-def'
@@ -282,7 +282,7 @@ mysql -h 62.84.178.0 -u autosu -p -e "
 
 ```bash
 # From app server
-mysql -h 62.84.178.0 -u autosu -p autosu
+mysql -h <mysql-host> -u autosu -p autosu
 
 # From MySQL host
 mysql -u root -p
@@ -354,13 +354,13 @@ rm -rf /opt/autosu-studio/data/outputs/158/abc-123-def/
 
 ```bash
 # Full DB dump
-mysqldump -h 62.84.178.0 -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d).sql
+mysqldump -h <mysql-host> -u autosu -p autosu > /backups/autosu-$(date +%Y%m%d).sql
 
 # Compressed
-mysqldump -h 62.84.178.0 -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
+mysqldump -h <mysql-host> -u autosu -p autosu | gzip > /backups/autosu-$(date +%Y%m%d).sql.gz
 
 # Restore
-gunzip < /backups/autosu-20260805.sql.gz | mysql -h 62.84.178.0 -u autosu -p autosu
+gunzip < /backups/autosu-20260805.sql.gz | mysql -h <mysql-host> -u autosu -p autosu
 ```
 
 ---
@@ -378,7 +378,7 @@ find /opt/autosu-studio/data/uploads/ -type f -mtime +30 -delete
 
 # Or do it via DB (safer — checks job status):
 # 1. Find jobs > 30 days old that are done/error
-mysql -h 62.84.178.0 -u autosu -p autosu -e "
+mysql -h <mysql-host> -u autosu -p autosu -e "
   SELECT id, user_id FROM jobs
   WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)
     AND status IN ('done', 'error');
@@ -470,7 +470,7 @@ kill -9 12345  # if still alive
 ```bash
 # If model is stuck loaded:
 # 1. Check if any job is running
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT id FROM jobs WHERE status='running'"
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT id FROM jobs WHERE status='running'"
 
 # 2. If no, restart service to clean unload
 sudo systemctl restart autosu-studio.service
@@ -487,7 +487,7 @@ sudo systemctl restart autosu-studio.service
 # From your dev machine, push code to server:
 rsync -avz --delete \
   --exclude '.env' --exclude 'data/' --exclude 'models/' --exclude '.venv/' \
-  /local/autosu-studio/ sj88@157.85.107.40:/opt/autosu-studio/
+  /local/autosu-studio/ sj88@<vps-host>:/opt/autosu-studio/
 
 # On server:
 cd /opt/autosu-studio
@@ -527,7 +527,7 @@ sudo systemctl restart autosu-studio.service
 
 ```bash
 # Update user manual
-rsync -avz /local/autosu-studio/deploy/manual/ sj88@157.85.107.40:/var/www/manual/
+rsync -avz /local/autosu-studio/deploy/manual/ sj88@<vps-host>:/var/www/manual/
 # nginx serves with 7-day cache — purge if needed:
 # See TROUBLESHOOTING.md for cache purging
 ```
@@ -602,7 +602,7 @@ curl https://freesub.cutdee.com/api/autosu/runtime
 sudo systemctl stop autosu-studio.service
 
 # 2. Verify all jobs done
-mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT COUNT(*) FROM jobs WHERE status='running'"
+mysql -h <mysql-host> -u autosu -p autosu -e "SELECT COUNT(*) FROM jobs WHERE status='running'"
 
 # 3. Migrate to bigger instance
 # (depends on VPS provider — usually reinstall + restore from snapshot)
@@ -651,7 +651,7 @@ sudo journalctl -u autosu-studio -n 50 --no-pager
 # - Port 55501 already in use: sudo lsof -i :55501
 # - .env missing: ls -la /opt/autosu-studio/.env
 # - Python module missing: source .venv/bin/activate && python -c "import app.main"
-# - DB connection failed: mysql -h 62.84.178.0 -u autosu -p
+# - DB connection failed: mysql -h <mysql-host> -u autosu -p
 ```
 
 ### Service keeps restarting
@@ -697,10 +697,10 @@ ps -eo pid,rss,cmd --sort -rss | head
 
 ```bash
 # 1. Test connection
-mysql -h 62.84.178.0 -u autosu -p -e "SELECT 1"
+mysql -h <mysql-host> -u autosu -p -e "SELECT 1"
 
 # 2. If timeout, check if MySQL host is up
-ping 62.84.178.0
+ping <mysql-host>
 
 # 3. Fall back to SQLite
 sudo systemctl stop autosu-studio.service

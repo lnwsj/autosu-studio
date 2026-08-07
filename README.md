@@ -146,7 +146,7 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 
 | Field | Value |
 |---|---|
-| **Public IP** | `157.85.107.40` |
+| **Public IP** | `<vps-host>` |
 | **Domain** | `freesub.cutdee.com` |
 | **OS** | Ubuntu 24.04.4 LTS |
 | **SSH User** | `sj88` |
@@ -191,7 +191,7 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 
 | Field | Value |
 |---|---|
-| **Host** | `62.84.178.0` |
+| **Host** | `<mysql-host>` |
 | **Port** | `3306` |
 | **Root user** | `root` |
 | **Root password** | `SJja0238@@2026` |
@@ -208,7 +208,7 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 | **Model** | `MiniMax-M3` |
 | **API Style** | `openai` (OpenAI-compatible) |
 
-> Get the M3 API key from the server: `ssh sj88@157.85.107.40 'grep MINIMAX_API_KEY /opt/autosu-studio/.env'`
+> Get the M3 API key from the server: `ssh sj88@<vps-host> 'grep MINIMAX_API_KEY /opt/autosu-studio/.env'`
 
 #### 🐙 GitHub
 
@@ -222,10 +222,10 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 
 ```bash
 # Password (current)
-ssh sj88@157.85.107.40
+ssh sj88@<vps-host>
 
 # Add your SSH key (recommended)
-ssh-copy-id -i ~/.ssh/id_ed25519.pub sj88@157.85.107.40
+ssh-copy-id -i ~/.ssh/id_ed25519.pub sj88@<vps-host>
 ```
 
 **To get the password**, see `SERVER.md` (ask owner if you don't have access).
@@ -343,7 +343,7 @@ cp env.prod.example .env
               ▼
 ┌─────────────────────┐    ┌──────────────┐
 │ MySQL 8             │    │ GPU RTX 3050 │
-│ 62.84.178.0:3306    │    │ Pathumma     │
+│ <mysql-host>:3306    │    │ Pathumma     │
 │ db=autosu           │    │ 2.3 GB       │
 └─────────────────────┘    └──────────────┘
 ```

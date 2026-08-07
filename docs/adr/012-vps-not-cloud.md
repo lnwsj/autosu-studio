@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 Need to pick a deploy target. Options:
-- **Single VPS** (current — 157.85.107.40)
+- **Single VPS** (current — <vps-host>)
 - **AWS** (EC2, ECS, Lambda, RDS)
 - **GCP** (Compute Engine, Cloud Run, Cloud SQL)
 - **PaaS** (Render, Railway, Fly.io)
@@ -18,10 +18,10 @@ Need to pick a deploy target. Options:
 - Single developer
 - Tight budget
 - Need GPU (for ASR)
-- Need to share MySQL with other tools (62.84.178.0)
+- Need to share MySQL with other tools (<mysql-host>)
 
 ## Decision
-**Single VPS** (`157.85.107.40`, RTX 3050 6GB, 32 cores, 15GB RAM) with nginx + systemd + certbot.
+**Single VPS** (`<vps-host>`, RTX 3050 6GB, 32 cores, 15GB RAM) with nginx + systemd + certbot.
 
 ## Consequences
 ### Positive
@@ -67,7 +67,7 @@ Need to pick a deploy target. Options:
 - Why rejected: not needed at current scale
 
 ## Notes
-- VPS: 157.85.107.40, user `sj88`, 32 cores, 15 GB RAM, RTX 3050 6GB
+- VPS: <vps-host>, user `sj88`, 32 cores, 15 GB RAM, RTX 3050 6GB
 - Service: `autosu-studio.service` (systemd, auto-restart)
 - nginx: SSL termination, /manual/, /proposal/ static
 - Backup: cron 3 AM, MySQL dump to local + remote

@@ -261,11 +261,11 @@ Even if we're in Thailand, GDPR applies if:
 | **HuggingFace** | Model download | US | ✅ (HF ToS) |
 | **Let's Encrypt** | SSL cert | US | ✅ (ISRG ToS) |
 | **Cloudflare** | DNS | US | ✅ (CF ToS) |
-| **MySQL host (62.84.178.0)** | DB | Thailand | ❌ (need own DPA) |
+| **MySQL host (<mysql-host>)** | DB | Thailand | ❌ (need own DPA) |
 
 ### International transfers
 
-- Data is stored in Thailand (62.84.178.0)
+- Data is stored in Thailand (<mysql-host>)
 - M3 API is in US (transfer via HTTPS)
 - HuggingFace is in US (model download, not user data)
 

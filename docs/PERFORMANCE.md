@@ -317,7 +317,7 @@ DB rows per 1000 jobs:    ~10,000 (jobs + events)
 
 ## Hardware Sizing
 
-### Current: RTX 3050 6GB (157.85.107.40)
+### Current: RTX 3050 6GB (<vps-host>)
 
 | Use case | Fits? |
 |---|---|

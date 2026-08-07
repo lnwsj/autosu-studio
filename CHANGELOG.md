@@ -235,7 +235,7 @@
 ### Infrastructure
 - **Production**: `https://freesub.cutdee.com` (nginx + Let's Encrypt)
 - **Dev**: `https://tt2026online-v3-dev.sj88ai.com`
-- **MySQL**: `62.84.178.0:3306` (shared, db=`autosu`)
+- **MySQL**: `<mysql-host>:3306` (shared, db=`autosu`)
 - **GPU**: RTX 3050 6GB (shared with dubbing)
 - **Service**: `autosu-studio.service` (systemd, auto-restart)
 

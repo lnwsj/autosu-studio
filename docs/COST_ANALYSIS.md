@@ -24,8 +24,8 @@
 
 | Item | Cost (USD/month) | Notes |
 |---|---|---|
-| **VPS 157.85.107.40** | $50 | RTX 3050 6GB, 32 cores, 15GB RAM |
-| **MySQL host 62.84.178.0** | $0 (shared) | Shared with subcut |
+| **VPS <vps-host>** | $50 | RTX 3050 6GB, 32 cores, 15GB RAM |
+| **MySQL host <mysql-host>** | $0 (shared) | Shared with subcut |
 | **Domain `freesub.cutdee.com`** | $1 | Annual $12, amortized |
 | **Let's Encrypt SSL** | $0 | Free |
 | **M3 API (LLM)** | $5 | ~1000 spellfix calls/month |
