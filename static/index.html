@@ -316,6 +316,16 @@
                     </div>
                     <div class="panel-body">
                         <div class="advanced-grid">
+                            <label style="grid-column: 1 / -1; background: rgba(255, 184, 77, 0.08); padding: 12px; border-radius: 8px; border: 1px solid rgba(255, 184, 77, 0.3);">
+                                <span style="font-weight:600;color:var(--accent,#ffb84d)">⚡ โหมด (Mode)</span>
+                                <select id="opt-mode" style="font-weight:600;">
+                                    <option value="normal" selected>🅰️ โหมดปกติ (Normal) — 3-4 คำต่อบรรทัด, ตำแหน่งเดิม</option>
+                                    <option value="easy">🅱️ โหมดง่าย (Easy) — 1 คำต่อซับ, กลางจอ 180px, เทมเพลตคาราโอเกะ</option>
+                                </select>
+                                <small class="form-hint" style="display:block;margin-top:6px;font-size:11px;opacity:0.8;">
+                                    โหมดง่าย: แต่ละคำเป็นซับ 1 คำ, ตำแหน่ง 180px จากขอบบน, ใช้เทมเพลตคาราโอเกะ (มี highlight ตามคำที่กำลังพูด)
+                                </small>
+                            </label>
                             <label>
                                 <span>Language</span>
                                 <select id="opt-language">
@@ -327,7 +337,7 @@
                                 </select>
                             </label>
                             <label>
-                                <span>Position</span>
+                                <span>Position (Normal mode)</span>
                                 <select id="opt-position">
                                     <option value="top">Top</option>
                                     <option value="middle" selected>Middle</option>
@@ -335,7 +345,7 @@
                                 </select>
                             </label>
                             <label>
-                                <span data-i18n="setting.max_words_label">Max words/line</span>
+                                <span data-i18n="setting.max_words_label">Max words/line (Normal mode)</span>
                                 <input id="opt-words" type="number" min="1" max="10" value="4" />
                                 <small class="form-hint" data-i18n="setting.max_words_hint" style="display:block;margin-top:2px;font-size:11px;opacity:0.7;">Thai: 3-4 read fastest</small>
                             </label>

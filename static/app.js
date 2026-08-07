@@ -669,12 +669,14 @@ const NewJobPage = {
     }
   },
   collectSettings() {
+    const mode = $('#opt-mode') ? $('#opt-mode').value : 'normal';
     return {
-      subtitle_template_id: Store.selectedTemplate,
+      mode: mode,
+      subtitle_template_id: mode === 'easy' ? 'karaoke_highlight' : Store.selectedTemplate,
       model_name: $('#opt-model').value,
       language: $('#opt-language').value,
       position: $('#opt-position').value,
-      max_words_per_line: parseInt($('#opt-words').value, 10) || 4,
+      max_words_per_line: mode === 'easy' ? 1 : (parseInt($('#opt-words').value, 10) || 4),
       font_color: $('#opt-font-color').value,
       ai_spellfix_before_burn: $('#opt-spellfix').checked,
     };

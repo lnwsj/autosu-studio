@@ -1765,6 +1765,9 @@ def _write_ass(
     max_y = min(height - 26, int(round(height * 0.95)))
     y = max(min_y, min(max_y, y))
     x = int(round(width / 2))
+    # Easy mode: hard-set Y to 180px from top (clamped to safe range)
+    if str(getattr(settings, "mode", "normal") or "normal").strip().lower() == "easy":
+        y = max(min_y, min(max_y, 180))
 
     primary = _to_ass_color(settings.font_color, 0)
     secondary = primary

@@ -146,6 +146,7 @@ class AutoSuSettings:
     max_syllables_per_line: int = 1
     speech_check_before_burn: bool = True
     ai_spellfix_before_burn: bool = True
+    mode: str = "normal"  # "normal" | "easy" (easy = 1-word sub, karaoke, 180px center)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
@@ -168,10 +169,25 @@ class AutoSuSettings:
             position = "bottom"
         else:
             position = "center"
+        # Mode
+        mode = str(data.get("mode") or "normal").strip().lower()
+        if mode not in {"normal", "easy"}:
+            mode = "normal"
+        # Easy mode forces defaults regardless of user input
+        if mode == "easy":
+            max_words = 1
+            template_id = "karaoke_highlight"
+            # 180px from top (will be converted to % when video height is known at burn time)
+            # Store as a flag in position_percent; engine will use 180px Y when mode=easy
+            position = "top"
+            position_percent = 0  # placeholder; engine will use EASY_MODE_Y_PX = 180
+        else:
+            max_words = max(1, min(20, int(data.get("max_words_per_line", 3) or 3)))
+            template_id = _normalize_subtitle_template_id(data.get("subtitle_template_id"))
         return cls(
             enabled=bool(data.get("enabled", True)),
             model_name=model_name,
-            subtitle_template_id=_normalize_subtitle_template_id(data.get("subtitle_template_id")),
+            subtitle_template_id=template_id,
             language=language,
             position=position,
             position_percent=position_percent,
@@ -181,10 +197,11 @@ class AutoSuSettings:
             background_color=_normalize_hex_color(data.get("background_color"), "#000000"),
             background_opacity=max(0, min(100, int(data.get("background_opacity", 20) or 20))),
             font_path=_normalize_font_path(data.get("font_path")),
-            max_words_per_line=max(1, min(20, int(data.get("max_words_per_line", 3) or 3))),
+            max_words_per_line=max_words,
             max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
             speech_check_before_burn=True,
             ai_spellfix_before_burn=True,
+            mode=mode,
         )
 
     def to_dict(self) -> dict[str, Any]:
