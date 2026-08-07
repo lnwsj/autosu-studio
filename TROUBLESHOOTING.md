@@ -137,7 +137,7 @@ The misleading `python: No such file or directory` is systemd's namespace step f
 ### Verify
 
 ```bash
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 # Or on the dev box:
 curl -s http://192.168.1.42:55501/healthz
 curl -s http://192.168.1.42:44441/healthz
@@ -210,7 +210,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:55501/api/preflight |
 ### Symptom
 
 ```
-https://freesub.cutdee.com → 502 Bad Gateway
+https://<prod-domain> → 502 Bad Gateway
 nginx/1.24.0
 ```
 
@@ -223,7 +223,7 @@ curl -s http://127.0.0.1:55501/healthz
 
 # 2. Check nginx upstream
 sudo nginx -t
-sudo tail -30 /var/log/nginx/freesub.cutdee.com.error.log
+sudo tail -30 /var/log/nginx/<prod-domain>.error.log
 ```
 
 ### Fixes
@@ -250,7 +250,7 @@ sudo systemctl restart autosu-studio.service
 ### Verify
 
 ```bash
-curl -sI https://freesub.cutdee.com
+curl -sI https://<prod-domain>
 # Should return: 200 OK
 ```
 
@@ -268,7 +268,7 @@ curl -sI https://freesub.cutdee.com
 
 ```bash
 # 1. Check nginx upload limit (default 1m)
-grep "client_max_body_size" /etc/nginx/sites-enabled/freesub.cutdee.com.*.conf
+grep "client_max_body_size" /etc/nginx/sites-enabled/<prod-domain>.*.conf
 
 # 2. Check disk space
 df -h /opt
@@ -282,7 +282,7 @@ ls -la /opt/autosu-studio/data/uploads/
 **File too large (>1MB by nginx default):**
 ```bash
 # Edit nginx config
-sudo nano /etc/nginx/sites-enabled/freesub.cutdee.com.ssl.conf
+sudo nano /etc/nginx/sites-enabled/<prod-domain>.ssl.conf
 # Add: client_max_body_size 500m;  (in server block)
 
 sudo nginx -t
@@ -589,7 +589,7 @@ AutoTokenizer.from_pretrained('openai/whisper-tiny').save_pretrained('/opt/autos
 
 ```bash
 # Load a test
-curl -X POST https://freesub.cutdee.com/api/jobs \
+curl -X POST https://<prod-domain>/api/jobs \
   -H "Authorization: Bearer <pat>" \
   -F "file=@/tmp/test.mp4" \
   -F "settings={\"model_name\": \"pathumma\"}"
@@ -886,10 +886,10 @@ sudo systemctl restart autosu-studio.service
 
 ```bash
 # 1. Test WS endpoint
-wscat -c wss://freesub.cutdee.com/ws/jobs/YOUR_JOB_ID
+wscat -c wss://<prod-domain>/ws/jobs/YOUR_JOB_ID
 
 # 2. Check nginx WS upgrade
-grep -A 5 "location /ws" /etc/nginx/sites-enabled/freesub.cutdee.com.*.conf
+grep -A 5 "location /ws" /etc/nginx/sites-enabled/<prod-domain>.*.conf
 # Should have:
 #   proxy_http_version 1.1;
 #   proxy_set_header Upgrade $http_upgrade;
@@ -904,7 +904,7 @@ sudo journalctl -u autosu-studio --since "10 minutes ago" | grep -i websocket
 **nginx missing WS upgrade headers:**
 ```bash
 # Edit config
-sudo nano /etc/nginx/sites-enabled/freesub.cutdee.com.ssl.conf
+sudo nano /etc/nginx/sites-enabled/<prod-domain>.ssl.conf
 
 # Add inside location /ws/ block:
 proxy_http_version 1.1;
@@ -1011,7 +1011,7 @@ grep DB_BACKEND /opt/autosu-studio/.env
 ### Verify
 
 ```bash
-curl -s https://freesub.cutdee.com/api/dashboard/stats
+curl -s https://<prod-domain>/api/dashboard/stats
 # Should return valid JSON, not 500 error
 ```
 
@@ -1030,14 +1030,14 @@ curl -s https://freesub.cutdee.com/api/dashboard/stats
 
 ```bash
 # 1. Check static files are served
-curl -sI https://freesub.cutdee.com/static/app.js
+curl -sI https://<prod-domain>/static/app.js
 # Should: 200 OK
 
 # 2. Check browser cache
 # DevTools → Network → "Disable cache" checkbox
 
 # 3. Check nginx config
-grep "static" /etc/nginx/sites-enabled/freesub.cutdee.com.*.conf
+grep "static" /etc/nginx/sites-enabled/<prod-domain>.*.conf
 ```
 
 ### Fixes
@@ -1163,7 +1163,7 @@ echo "<token>" | cut -d. -f2 | base64 -d 2>/dev/null | jq
 date
 
 # 3. Test /me endpoint
-curl https://freesub.cutdee.com/api/auth/me -H "Authorization: Bearer <token>"
+curl https://<prod-domain>/api/auth/me -H "Authorization: Bearer <token>"
 ```
 
 ### Fixes
@@ -1189,7 +1189,7 @@ curl https://freesub.cutdee.com/api/auth/me -H "Authorization: Bearer <token>"
 
 ```bash
 # Login again
-curl -X POST https://freesub.cutdee.com/api/auth/login \
+curl -X POST https://<prod-domain>/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "you@example.com", "password": "yourpass"}'
 # Should return: {"access_token": "...", "refresh_token": "..."}

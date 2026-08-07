@@ -642,13 +642,13 @@ async def lifespan(app):
 └── autosu-studio-dev.service           # Dev
 
 /etc/nginx/sites-enabled/
-├── freesub.cutdee.com.conf             # HTTP (redirect to HTTPS)
-├── freesub.cutdee.com.ssl.conf         # HTTPS + /manual/ + /proposal/
-└── tt2026online-v3-dev.sj88ai.com.conf # Dev
+├── <prod-domain>.conf             # HTTP (redirect to HTTPS)
+├── <prod-domain>.ssl.conf         # HTTPS + /manual/ + /proposal/
+└── <dev-domain>.conf # Dev
 
 /etc/letsencrypt/live/
-├── freesub.cutdee.com/                 # SSL cert for prod
-└── tt2026online-v3-dev.sj88ai.com/    # SSL cert for dev
+├── <prod-domain>/                 # SSL cert for prod
+└── <dev-domain>/    # SSL cert for dev
 ```
 
 ### In-Memory

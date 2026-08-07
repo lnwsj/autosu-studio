@@ -95,12 +95,12 @@ Measure how many API requests per second the system can handle.
 
 ```bash
 # Get a token first
-TOKEN=$(curl -s -X POST https://freesub.cutdee.com/api/auth/login \
+TOKEN=$(curl -s -X POST https://<prod-domain>/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "loadtest@example.com", "password": "loadtest"}' | jq -r '.access_token')
 
 # If no user, register:
-curl -X POST https://freesub.cutdee.com/api/auth/register \
+curl -X POST https://<prod-domain>/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email": "loadtest@example.com", "password": "loadtest"}'
 ```
@@ -111,7 +111,7 @@ curl -X POST https://freesub.cutdee.com/api/auth/register \
 # 1,000 requests, 100 concurrent
 ab -n 1000 -c 100 \
   -H "Authorization: Bearer $TOKEN" \
-  https://freesub.cutdee.com/api/dashboard/stats
+  https://<prod-domain>/api/dashboard/stats
 ```
 
 ### Expected output
@@ -160,7 +160,7 @@ Measure how many concurrent WebSocket connections can stay open.
 
 ```bash
 # Get a job ID first
-JOB_ID=$(curl -s https://freesub.cutdee.com/api/jobs \
+JOB_ID=$(curl -s https://<prod-domain>/api/jobs \
   -H "Authorization: Bearer $TOKEN" | jq -r '.[0].id')
 ```
 
@@ -168,11 +168,11 @@ JOB_ID=$(curl -s https://freesub.cutdee.com/api/jobs \
 
 ```bash
 # Single connection
-websocat wss://freesub.cutdee.com/ws/jobs/$JOB_ID
+websocat wss://<prod-domain>/ws/jobs/$JOB_ID
 
 # In another terminal, simulate 10 connections
 for i in {1..10}; do
-  websocat wss://freesub.cutdee.com/ws/jobs/$JOB_ID &
+  websocat wss://<prod-domain>/ws/jobs/$JOB_ID &
 done
 
 # Watch connections
@@ -189,7 +189,7 @@ import websockets
 import time
 
 async def connect_and_listen(idx, duration_sec=60):
-    uri = f"wss://freesub.cutdee.com/ws/jobs/test-{idx}"
+    uri = f"wss://<prod-domain>/ws/jobs/test-{idx}"
     try:
         async with websockets.connect(uri) as ws:
             # Send ping
@@ -250,7 +250,7 @@ dd if=/dev/urandom of=/tmp/upload-test/100mb.bin bs=1M count=100
 
 ```bash
 # Time the upload
-time curl -X POST https://freesub.cutdee.com/api/uploads/complete \
+time curl -X POST https://<prod-domain>/api/uploads/complete \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@/tmp/upload-test/50mb.bin"
 ```
@@ -269,7 +269,7 @@ time curl -X POST https://freesub.cutdee.com/api/uploads/complete \
 ```bash
 # 5 concurrent uploads of 50 MB
 for i in {1..5}; do
-  curl -X POST https://freesub.cutdee.com/api/uploads/complete \
+  curl -X POST https://<prod-domain>/api/uploads/complete \
     -H "Authorization: Bearer $TOKEN" \
     -F "file=@/tmp/upload-test/50mb.bin" &
 done
@@ -311,7 +311,7 @@ TOKEN=...
 import requests
 import time
 
-API = "https://freesub.cutdee.com"
+API = "https://<prod-domain>"
 TOKEN = "..."
 
 headers = {"Authorization": f"Bearer {TOKEN}"}
@@ -401,7 +401,7 @@ import websockets
 import time
 import random
 
-API = "https://freesub.cutdee.com"
+API = "https://<prod-domain>"
 TOKEN = "..."
 
 async def api_user(session, user_id):
@@ -425,7 +425,7 @@ async def api_user(session, user_id):
 
 async def ws_user(user_id):
     """Simulate a user watching job progress."""
-    uri = f"wss://freesub.cutdee.com/ws/jobs/test-{user_id}"
+    uri = f"wss://<prod-domain>/ws/jobs/test-{user_id}"
     try:
         async with websockets.connect(uri) as ws:
             while True:
@@ -477,11 +477,11 @@ Find when the system falls over.
 
 ```bash
 # Start with 50 concurrent, increase
-wrk -t 4 -c 50 -d 30s https://freesub.cutdee.com/api/dashboard/stats
-wrk -t 4 -c 100 -d 30s https://freesub.cutdee.com/api/dashboard/stats
-wrk -t 4 -c 200 -d 30s https://freesub.cutdee.com/api/dashboard/stats
-wrk -t 4 -c 500 -d 30s https://freesub.cutdee.com/api/dashboard/stats
-wrk -t 4 -c 1000 -d 30s https://freesub.cutdee.com/api/dashboard/stats
+wrk -t 4 -c 50 -d 30s https://<prod-domain>/api/dashboard/stats
+wrk -t 4 -c 100 -d 30s https://<prod-domain>/api/dashboard/stats
+wrk -t 4 -c 200 -d 30s https://<prod-domain>/api/dashboard/stats
+wrk -t 4 -c 500 -d 30s https://<prod-domain>/api/dashboard/stats
+wrk -t 4 -c 1000 -d 30s https://<prod-domain>/api/dashboard/stats
 ```
 
 ### Watch for:
@@ -585,7 +585,7 @@ wrk -t 4 -c 1000 -d 30s https://freesub.cutdee.com/api/dashboard/stats
 # /opt/autosu-studio/scripts/loadtest.sh
 set -e
 
-TOKEN=$(curl -s -X POST https://freesub.cutdee.com/api/auth/login \
+TOKEN=$(curl -s -X POST https://<prod-domain>/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "loadtest@example.com", "password": "loadtest"}' \
   | jq -r '.access_token')
@@ -593,7 +593,7 @@ TOKEN=$(curl -s -X POST https://freesub.cutdee.com/api/auth/login \
 # Run 1000 requests, 50 concurrent
 RESULT=$(ab -n 1000 -c 50 -q \
   -H "Authorization: Bearer $TOKEN" \
-  https://freesub.cutdee.com/api/dashboard/stats 2>&1)
+  https://<prod-domain>/api/dashboard/stats 2>&1)
 
 # Extract p95
 P95=$(echo "$RESULT" | grep "95%" | awk '{print $2}')

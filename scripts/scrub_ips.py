@@ -22,9 +22,15 @@ from pathlib import Path
 ROOT = Path('.')
 
 REPLACEMENTS = [
+    # IPs
     ('157.85.107.40',    '<vps-host>'),
     ('62.84.178.0',      '<mysql-host>'),
     ('110.164.146.205',  '<tts-host>'),
+    # Domains pointing to other infrastructure
+    ('freesub.cutdee.com',                '<prod-domain>'),
+    ('tt2026online-v3-dev.sj88ai.com',    '<dev-domain>'),
+    ('sj88ai.com',                        '<domain>'),
+    ('cutdee.com',                        '<registrar-domain>'),
 ]
 
 EXCLUDE_DIRS = {'.git', 'deploy/manual', 'deploy/proposal', '.venv', '__pycache__'}

@@ -16,7 +16,7 @@
 6. [INC-2026-08-05-05: VRAM contention with dubbing service](#inc-2026-08-05-05-vram-contention)
 7. [INC-2026-08-04-01: Pathumma model download fails (typhoon tokenizer bug)](#inc-2026-08-04-01-pathumma-download)
 8. [INC-2026-08-04-02: Service crash on startup (missing transformers/soundfile)](#inc-2026-08-04-02-missing-deps)
-9. [INC-2026-08-04-03: nginx 502 — freesub.cutdee.com HTTP only](#inc-2026-08-04-03-nginx-502)
+9. [INC-2026-08-04-03: nginx 502 — <prod-domain> HTTP only](#inc-2026-08-04-03-nginx-502)
 10. [INC-2026-08-02-01: Worker stuck — job in running for 12+ hours](#inc-2026-08-02-01-worker-stuck)
 
 ---
@@ -166,7 +166,7 @@ Two nginx config issues:
 
 ### Resolution
 ```nginx
-# /etc/nginx/sites-enabled/freesub.cutdee.com.ssl.conf
+# /etc/nginx/sites-enabled/<prod-domain>.ssl.conf
 location /ws/ {
     proxy_pass http://127.0.0.1:55501$request_uri;  # preserve path
     proxy_http_version 1.1;
@@ -406,10 +406,10 @@ pythainlp==5.0.4
 
 ---
 
-## INC-2026-08-04-03: nginx 502 — freesub.cutdee.com HTTP Only
+## INC-2026-08-04-03: nginx 502 — <prod-domain> HTTP Only
 
 ### Summary
-The `freesub.cutdee.com` domain was returning 502 because only the HTTP server block was configured in nginx, but the SSL block was missing.
+The `<prod-domain>` domain was returning 502 because only the HTTP server block was configured in nginx, but the SSL block was missing.
 
 ### Impact
 - **Duration:** Several hours (HTTP worked, HTTPS didn't)
@@ -417,25 +417,25 @@ The `freesub.cutdee.com` domain was returning 502 because only the HTTP server b
 - **Severity:** Medium (workaround: use HTTP, or use IP)
 
 ### Timeline
-- **T+0:** User reports `https://freesub.cutdee.com` returns 502
-- **T+5:** Check nginx: only `freesub.cutdee.com.conf` exists (HTTP, port 80)
-- **T+10:** No SSL block. The cert exists (`/etc/letsencrypt/live/freesub.cutdee.com/`)
-- **T+30:** Create `freesub.cutdee.com.ssl.conf` with SSL config
+- **T+0:** User reports `https://<prod-domain>` returns 502
+- **T+5:** Check nginx: only `<prod-domain>.conf` exists (HTTP, port 80)
+- **T+10:** No SSL block. The cert exists (`/etc/letsencrypt/live/<prod-domain>/`)
+- **T+30:** Create `<prod-domain>.ssl.conf` with SSL config
 - **T+45:** Test: HTTPS works!
 
 ### Root Cause
 Initial nginx setup only configured the HTTP server block. When Let's Encrypt issued the cert, the SSL block wasn't created. Only HTTP→FastAPI worked, HTTPS was 502.
 
 ### Resolution
-Created `/etc/nginx/sites-enabled/freesub.cutdee.com.ssl.conf`:
+Created `/etc/nginx/sites-enabled/<prod-domain>.ssl.conf`:
 
 ```nginx
 server {
     listen 443 ssl;
-    server_name freesub.cutdee.com;
+    server_name <prod-domain>;
     
-    ssl_certificate /etc/letsencrypt/live/freesub.cutdee.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/freesub.cutdee.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/<prod-domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<prod-domain>/privkey.pem;
     
     # ... rest of config (proxy to FastAPI, static files, etc.)
 }

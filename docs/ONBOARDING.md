@@ -325,7 +325,7 @@ deactivate
 echo 'BsNmc0$TSt$e' | sudo -S systemctl restart autosu-studio.service
 
 # 6. Verify
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 
 # 7. Monitor
 sudo journalctl -u autosu-studio -f

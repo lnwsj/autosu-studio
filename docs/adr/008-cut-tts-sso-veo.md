@@ -39,7 +39,7 @@ The original `tt2026online-v3` codebase contained 3 major systems that were tigh
 
 ### Neutral
 - TTS/SSO/VEO may be added back as separate services in the future
-- Cutdee SSO (`https://www.cutdee.com`) already exists for SSO (could integrate later)
+- Cutdee SSO (`https://www.<registrar-domain>`) already exists for SSO (could integrate later)
 - Other tools in user's portfolio handle TTS (dubbing) and VEO
 
 ## Alternatives Considered
@@ -61,6 +61,6 @@ The original `tt2026online-v3` codebase contained 3 major systems that were tigh
 
 ## Notes
 - See [MIGRATION_FROM_V3.md](../MIGRATION_FROM_V3.md) for what was kept vs cut
-- Cutdee SSO: `https://www.cutdee.com` (separate, not integrated yet)
+- Cutdee SSO: `https://www.<registrar-domain>` (separate, not integrated yet)
 - TTS dubbing: separate service on `<tts-host>` (port unknown, 1.9 GB VRAM)
 - Future: API tokens could allow integration with other tools

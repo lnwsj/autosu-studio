@@ -284,7 +284,7 @@ df -h       # bigger disk
 sudo systemctl start autosu-studio.service
 
 # 8. Verify
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 
 # 9. Monitor for 24h
 ```
@@ -302,7 +302,7 @@ curl -s https://freesub.cutdee.com/healthz
 ### Load balancer (nginx upstream)
 
 ```nginx
-# /etc/nginx/sites-enabled/freesub.cutdee.com.ssl.conf
+# /etc/nginx/sites-enabled/<prod-domain>.ssl.conf
 
 upstream autosu_backends {
     ip_hash;  # sticky session for WebSocket
@@ -329,11 +329,11 @@ See [LOAD_TESTING.md](LOAD_TESTING.md) for full procedure.
 
 ```bash
 # 1. 100 concurrent API requests
-ab -n 1000 -c 100 https://freesub.cutdee.com/api/dashboard/stats
+ab -n 1000 -c 100 https://<prod-domain>/api/dashboard/stats
 
 # 2. Sustained load
 while true; do
-  curl -s https://freesub.cutdee.com/api/jobs -H "Authorization: Bearer <token>" > /dev/null
+  curl -s https://<prod-domain>/api/jobs -H "Authorization: Bearer <token>" > /dev/null
   sleep 0.1
 done
 

@@ -152,7 +152,7 @@ See [ADR-001](adr/001-rebuild-from-scratch.md) for the formal decision.
 ### Features (deliberately removed)
 
 - ❌ **TTS (text-to-speech)** — separate service on user's other VPS
-- ❌ **Class SSO** — separate `cutdee.com` SSO (may integrate later)
+- ❌ **Class SSO** — separate `<registrar-domain>` SSO (may integrate later)
 - ❌ **VEO (AI video)** — experimental, never production-ready
 
 ### Tech
@@ -321,7 +321,7 @@ See [ADR-001](adr/001-rebuild-from-scratch.md) for the formal decision.
 | Feature | Status | Path to add |
 |---|---|---|
 | **TTS** | Cut | Separate service, integrate via API |
-| **Class SSO** | Cut (separate) | Use `cutdee.com` SSO, add OAuth client |
+| **Class SSO** | Cut (separate) | Use `<registrar-domain>` SSO, add OAuth client |
 | **VEO** | Cut | Future research, maybe never |
 | **S3 storage** | Cut (local FS) | If disk fills up, add S3 bucket |
 | **MongoDB** | Cut (MySQL) | Sticking with MySQL |

@@ -219,10 +219,10 @@ The app has an endpoint to generate previews on demand:
 
 ```bash
 # Trigger preview generation
-curl -X POST https://freesub.cutdee.com/api/templates/your_template_id/preview
+curl -X POST https://<prod-domain>/api/templates/your_template_id/preview
 
 # Or just hit it via GET (auto-generates on first hit, caches)
-curl -I https://freesub.cutdee.com/api/templates/your_template_id/preview
+curl -I https://<prod-domain>/api/templates/your_template_id/preview
 # Returns: Content-Type: video/mp4
 ```
 

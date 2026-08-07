@@ -2,8 +2,8 @@
 
 > Upload video → Pick a style → Get back a video with burned-in subtitles. Powered by Whisper + Pathumma (Thai-specialized) + ffmpeg + M3 AI spellfix.
 
-**🌐 Live**: [https://freesub.cutdee.com](https://freesub.cutdee.com) · [📚 Manual](https://freesub.cutdee.com/manual/) · [📋 Project Proposal](https://freesub.cutdee.com/proposal/)
-**🛠️ Dev**: [https://tt2026online-v3-dev.sj88ai.com](https://tt2026online-v3-dev.sj88ai.com)
+**🌐 Live**: [https://<prod-domain>](https://<prod-domain>) · [📚 Manual](https://<prod-domain>/manual/) · [📋 Project Proposal](https://<prod-domain>/proposal/)
+**🛠️ Dev**: [https://<dev-domain>](https://<dev-domain>)
 
 > **🔐 SECURITY:** This README contains server credentials for handoff. The repo is **PRIVATE** on GitHub. Never make it public without rotating all credentials first. See [SECURITY.md](./SECURITY.md) for credential handling best practices.
 
@@ -13,7 +13,7 @@
 
 ```bash
 # 1. Open the site
-https://freesub.cutdee.com
+https://<prod-domain>
 
 # 2. Click "🚀 ใช้งานแบบแขก" (no signup needed)
 
@@ -89,10 +89,10 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 
 | URL | Use |
 |---|---|
-| https://freesub.cutdee.com | Production (freesub.cutdee.com, port 55501) |
-| https://freesub.cutdee.com/manual/ | User manual (20 sections, 18 screenshots) |
-| https://freesub.cutdee.com/proposal/ | Project proposal (22 sections) |
-| https://tt2026online-v3-dev.sj88ai.com | Dev (parallel deployment) |
+| https://<prod-domain> | Production (<prod-domain>, port 55501) |
+| https://<prod-domain>/manual/ | User manual (20 sections, 18 screenshots) |
+| https://<prod-domain>/proposal/ | Project proposal (22 sections) |
+| https://<dev-domain> | Dev (parallel deployment) |
 | https://github.com/lnwsj/autosu-studio | GitHub (private) |
 
 ---
@@ -126,7 +126,7 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 
 | Role | Hostname | CPU | RAM | Disk | GPU | OS | Notes |
 |---|---|---|---|---|---|---|---|
-| **Prod** | (freesub.cutdee.com) | 32 cores | 15 GB | 193 GB | RTX 3050 6GB | Ubuntu 24.04.4 | Public, HTTPS via Cloudflare |
+| **Prod** | (<prod-domain>) | 32 cores | 15 GB | 193 GB | RTX 3050 6GB | Ubuntu 24.04.4 | Public, HTTPS via Cloudflare |
 | **Dev** | `sj88ai` (192.168.1.42) | AMD Ryzen 5 7535HS · 12 cores | 6.6 GB | 462 GB | RTX 2050 4GB | Ubuntu 26.04 | LAN-only, multi-instance (prod + dev ports) |
 
 Network: 1 Gbps LAN + public IPv6 on dev box.
@@ -142,12 +142,12 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 
 > **🔐 GitHub repo is PRIVATE.** Only invited collaborators can see this. If you fork or make the repo public, **rotate all credentials immediately**.
 
-#### 🖥️ Production Server (freesub.cutdee.com)
+#### 🖥️ Production Server (<prod-domain>)
 
 | Field | Value |
 |---|---|
 | **Public IP** | `<vps-host>` |
-| **Domain** | `freesub.cutdee.com` |
+| **Domain** | `<prod-domain>` |
 | **OS** | Ubuntu 24.04.4 LTS |
 | **SSH User** | `sj88` |
 | **SSH Password** | `BsNmc0$TSt$e` |
@@ -177,7 +177,7 @@ Network: 1 Gbps LAN + public IPv6 on dev box.
 | **GPU** | NVIDIA GeForce RTX 2050 (4 GB) · driver 580.173.02 |
 | **iGPU** | AMD Radeon 680M (Rembrandt) |
 | **Tailscale** | installed (outbound) |
-| **Domains** | `tt2026online-v3-dev.sj88ai.com` (prod port via Tailscale/proxy) |
+| **Domains** | `<dev-domain>` (prod port via Tailscale/proxy) |
 | **Backend ports** | `55501` (prod instance) + `44441` (dev instance) — both run as systemd services |
 | **Code paths** | `/opt/autosu-studio/` + `/opt/autosu-studio-dev/` |
 | **Services** | `autosu-studio.service` (prod) + `autosu-studio-dev.service` (dev) |
@@ -251,7 +251,7 @@ journalctl -u autosu-studio-dev.service -n 100 --no-pager
 curl http://192.168.1.42:55501/healthz    # prod instance
 curl http://192.168.1.42:44441/healthz    # dev instance
 # Or externally
-curl https://freesub.cutdee.com/healthz
+curl https://<prod-domain>/healthz
 
 # Disk + VRAM
 df -h /opt
@@ -394,8 +394,8 @@ sudo systemctl status autosu-studio.service
 ### Step 5: nginx
 
 ```bash
-sudo cp deploy/nginx/freesub.cutdee.com.conf /etc/nginx/sites-enabled/
-sudo cp deploy/nginx/freesub.cutdee.com.ssl.conf /etc/nginx/sites-enabled/
+sudo cp deploy/nginx/<prod-domain>.conf /etc/nginx/sites-enabled/
+sudo cp deploy/nginx/<prod-domain>.ssl.conf /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
 ```
@@ -404,14 +404,14 @@ sudo systemctl restart nginx
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d freesub.cutdee.com
+sudo certbot --nginx -d <prod-domain>
 # Auto-renews via cron
 ```
 
 ### Step 7: Verify
 
 ```bash
-curl https://freesub.cutdee.com/healthz
+curl https://<prod-domain>/healthz
 # Should return: {"ok":true,"version":"0.1.0","db_ok":true}
 ```
 
@@ -488,7 +488,7 @@ autosu-studio/
 
 ## API Reference
 
-Full reference: see [deploy/manual/index.html](https://freesub.cutdee.com/manual/) (Section 15) or the Developer page in the UI.
+Full reference: see [deploy/manual/index.html](https://<prod-domain>/manual/) (Section 15) or the Developer page in the UI.
 
 ### Quick Reference
 
@@ -537,7 +537,7 @@ Full reference: see [deploy/manual/index.html](https://freesub.cutdee.com/manual
 import requests
 import time
 
-API = "https://freesub.cutdee.com"
+API = "https://<prod-domain>"
 TOKEN = "pat_xxxxx"  # from Developer page
 H = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -629,7 +629,7 @@ systemctl is-active autosu-studio.service
 systemctl status autosu-studio.service --no-pager
 
 # 2. Health endpoint
-curl https://freesub.cutdee.com/healthz | jq
+curl https://<prod-domain>/healthz | jq
 
 # 3. VRAM usage
 nvidia-smi --query-gpu=memory.used,memory.free --format=csv
@@ -773,8 +773,8 @@ Code style:
 
 ## Support
 
-- **Documentation:** https://freesub.cutdee.com/manual/
-- **Project proposal:** https://freesub.cutdee.com/proposal/
+- **Documentation:** https://<prod-domain>/manual/
+- **Project proposal:** https://<prod-domain>/proposal/
 - **GitHub issues:** (private repo — contact owner)
 - **Logs:** `journalctl -u autosu-studio.service`
 

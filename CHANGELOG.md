@@ -53,10 +53,10 @@
 > **Pathumma fully production-ready** with all known bugs fixed, comprehensive docs.
 
 ### Added
-- **User manual** at `https://freesub.cutdee.com/manual/` (20 sections, 18 screenshots)
-- **Project proposal** at `https://freesub.cutdee.com/proposal/` (22 sections, 16 screenshots)
+- **User manual** at `https://<prod-domain>/manual/` (20 sections, 18 screenshots)
+- **Project proposal** at `https://<prod-domain>/proposal/` (22 sections, 16 screenshots)
 - **Full handoff package** with server credentials, systemd units, nginx configs, cron scripts
-- **Nginx SSL config** for `freesub.cutdee.com` (was HTTP-only before)
+- **Nginx SSL config** for `<prod-domain>` (was HTTP-only before)
 
 ### Fixed
 - **Cue grouping** for Pathumma — was producing 1-3 char tokens at 0.25s/cue, now groups by `max_words_per_line` (default 4 = 1.16s/cue)
@@ -233,8 +233,8 @@
 - **M3 AI integration** (spellfix, suggest-templates)
 
 ### Infrastructure
-- **Production**: `https://freesub.cutdee.com` (nginx + Let's Encrypt)
-- **Dev**: `https://tt2026online-v3-dev.sj88ai.com`
+- **Production**: `https://<prod-domain>` (nginx + Let's Encrypt)
+- **Dev**: `https://<dev-domain>`
 - **MySQL**: `<mysql-host>:3306` (shared, db=`autosu`)
 - **GPU**: RTX 3050 6GB (shared with dubbing)
 - **Service**: `autosu-studio.service` (systemd, auto-restart)

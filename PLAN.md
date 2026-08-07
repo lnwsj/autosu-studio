@@ -374,7 +374,7 @@ A separate `location ~ ^/(api/)?ws/` block matched the WS URL but
 returning 404. The fix is to put `proxy_set_header Upgrade $http_upgrade`
 + `proxy_set_header Connection $connection_upgrade` (where
 `$connection_upgrade` comes from a `map` directive) inside the catch-all
-`location /`. See `deploy/nginx/freesub.cutdee.com.ssl.conf` for
+`location /`. See `deploy/nginx/<prod-domain>.ssl.conf` for
 reference.
 
 ### Sprint 2 (next week) ✅ DONE (commits b8242a0, df374f3, f41ba32)
@@ -485,7 +485,7 @@ above template picker. One click to apply. Source badge: '✨ AI-powered
 
 ### Sprint 4.5 — User Manual
 17. ✅ Thai-language user manual (20 sections, 18 screenshots, single-file HTML)
-18. ✅ Deployed to https://freesub.cutdee.com/manual/ (HTTPS, 7-day cache)
+18. ✅ Deployed to https://<prod-domain>/manual/ (HTTPS, 7-day cache)
 19. ✅ Public mirror: https://ido5z5vrug8nc.space.minimax.io
 20. ✅ Nginx config: added /manual static location + SSL server block (managed by Certbot)
 

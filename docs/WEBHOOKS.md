@@ -145,17 +145,17 @@ Every webhook has the same structure:
       {
         "filename": "my_video.autosu.mp4",
         "size_bytes": 8765432,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.mp4"
+        "url": "https://<prod-domain>/api/jobs/550e8400.../download/my_video.autosu.mp4"
       },
       {
         "filename": "my_video.autosu.srt",
         "size_bytes": 1234,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.srt"
+        "url": "https://<prod-domain>/api/jobs/550e8400.../download/my_video.autosu.srt"
       },
       {
         "filename": "my_video.autosu.ass",
         "size_bytes": 2345,
-        "url": "https://freesub.cutdee.com/api/jobs/550e8400.../download/my_video.autosu.ass"
+        "url": "https://<prod-domain>/api/jobs/550e8400.../download/my_video.autosu.ass"
       }
     ]
   }
@@ -375,11 +375,11 @@ If you missed a delivery (e.g., your endpoint was down for hours):
 
 ```bash
 # List failed deliveries
-curl https://freesub.cutdee.com/api/webhooks/deliveries?status=failed \
+curl https://<prod-domain>/api/webhooks/deliveries?status=failed \
   -H "Authorization: Bearer <pat>"
 
 # Replay
-curl -X POST https://freesub.cutdee.com/api/webhooks/deliveries/del_001/replay \
+curl -X POST https://<prod-domain>/api/webhooks/deliveries/del_001/replay \
   -H "Authorization: Bearer <pat>"
 ```
 
@@ -408,7 +408,7 @@ redis.setex(f"webhook:processed:{delivery_id}", 86400, "1")
 ### Create a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/webhooks \
+curl -X POST https://<prod-domain>/api/webhooks \
   -H "Authorization: Bearer <pat>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -435,14 +435,14 @@ curl -X POST https://freesub.cutdee.com/api/webhooks \
 ### List webhooks
 
 ```bash
-curl https://freesub.cutdee.com/api/webhooks \
+curl https://<prod-domain>/api/webhooks \
   -H "Authorization: Bearer <pat>"
 ```
 
 ### Update a webhook
 
 ```bash
-curl -X PATCH https://freesub.cutdee.com/api/webhooks/1 \
+curl -X PATCH https://<prod-domain>/api/webhooks/1 \
   -H "Authorization: Bearer <pat>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -453,14 +453,14 @@ curl -X PATCH https://freesub.cutdee.com/api/webhooks/1 \
 ### Delete a webhook
 
 ```bash
-curl -X DELETE https://freesub.cutdee.com/api/webhooks/1 \
+curl -X DELETE https://<prod-domain>/api/webhooks/1 \
   -H "Authorization: Bearer <pat>"
 ```
 
 ### Test a webhook
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/webhooks/1/test \
+curl -X POST https://<prod-domain>/api/webhooks/1/test \
   -H "Authorization: Bearer <pat>"
 ```
 
@@ -609,7 +609,7 @@ jobs:
       - name: Download output
         run: |
           curl -L -o output.mp4 \
-            "https://freesub.cutdee.com/api/jobs/${{ github.event.client_payload.job_id }}/download/output.mp4" \
+            "https://<prod-domain>/api/jobs/${{ github.event.client_payload.job_id }}/download/output.mp4" \
             -H "Authorization: Bearer ${{ secrets.AUTOSU_PAT }}"
       
       - name: Upload to S3
@@ -638,7 +638,7 @@ def handle():
             body=f"""
             <h1>Hi {user['name']}!</h1>
             <p>Your video is ready:</p>
-            <p><a href="https://freesub.cutdee.com/jobs/{job['job_id']}">View & Download</a></p>
+            <p><a href="https://<prod-domain>/jobs/{job['job_id']}">View & Download</a></p>
             """,
         )
     

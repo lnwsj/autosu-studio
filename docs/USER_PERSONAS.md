@@ -317,7 +317,7 @@ Tech:       Varies
 
 ### How Guest uses AutoSu Studio
 
-1. **Visits** `freesub.cutdee.com`
+1. **Visits** `<prod-domain>`
 2. **Auto-created** as guest (no signup)
 3. **Uploads** 1 video
 4. **Picks** default settings (works for 80% of cases)

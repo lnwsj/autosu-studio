@@ -3,7 +3,7 @@
 > **Audience:** SRE, ops, anyone who needs to keep the system running.
 > **Last updated:** 2026-08-07
 > **Servers:**
->   - **Prod** `<vps-host>` (`freesub.cutdee.com`) — sj88, sudo NOPASSWD
+>   - **Prod** `<vps-host>` (`<prod-domain>`) — sj88, sudo NOPASSWD
 >   - **Dev box** `192.168.1.42` (`sj88ai`) — sj88, sudo NOPASSWD, key-based auth (no password prompt)
 >     runs BOTH `autosu-studio.service` (port 55501) and `autosu-studio-dev.service` (port 44441)
 
@@ -35,7 +35,7 @@
 ssh -i ~/.ssh/id_ed25519_autosu sj88@192.168.1.42
 # After `ssh-add ~/.ssh/id_ed25519_autosu` once: just `ssh sj88@192.168.1.42`
 
-# Prod (freesub.cutdee.com) — password or key
+# Prod (<prod-domain>) — password or key
 ssh sj88@<vps-host>
 
 # Sudo
@@ -55,20 +55,20 @@ sudo -n <command>   # non-interactive (works on both servers, NOPASSWD)
 | `/opt/autosu-studio/models/`, `/opt/autosu-studio-dev/models/` | Model weights (5+ GB) |
 | `/etc/systemd/system/autosu-studio.service` | Service unit (prod) |
 | `/etc/systemd/system/autosu-studio-dev.service` | Service unit (dev instance on dev box) |
-| `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | nginx configs (prod only) |
+| `/etc/nginx/sites-enabled/<prod-domain>.*.conf` | nginx configs (prod only) |
 | `/var/log/journal/` | systemd journal (logs) |
 
 ### Live URLs
 
 | URL | Purpose |
 |---|---|
-| `https://freesub.cutdee.com` | Production app |
-| `https://freesub.cutdee.com/healthz` | Health check (prod) |
+| `https://<prod-domain>` | Production app |
+| `https://<prod-domain>/healthz` | Health check (prod) |
 | `http://192.168.1.42:55501/healthz` | Health check (prod instance on dev box, LAN) |
 | `http://192.168.1.42:44441/healthz` | Health check (dev instance on dev box, LAN) |
-| `https://freesub.cutdee.com/manual/` | User manual |
-| `https://freesub.cutdee.com/proposal/` | Project proposal |
-| `https://tt2026online-v3-dev.sj88ai.com` | Dev instance |
+| `https://<prod-domain>/manual/` | User manual |
+| `https://<prod-domain>/proposal/` | Project proposal |
+| `https://<dev-domain>` | Dev instance |
 
 ---
 
@@ -77,9 +77,9 @@ sudo -n <command>   # non-interactive (works on both servers, NOPASSWD)
 ### Morning (5 min)
 
 ```bash
-# === Prod (freesub.cutdee.com) ===
+# === Prod (<prod-domain>) ===
 sudo systemctl status autosu-studio.service
-curl -s https://freesub.cutdee.com/healthz | jq
+curl -s https://<prod-domain>/healthz | jq
 sudo journalctl -u autosu-studio --since "24 hours ago" --priority err
 
 # === Dev box (sj88ai, 192.168.1.42) — both instances ===
@@ -128,7 +128,7 @@ mysql -h <mysql-host> -u autosu -p -e "
 "
 
 # 4. SSL cert expiry
-echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.com:443 2>/dev/null | openssl x509 -noout -dates
+echo | openssl s_client -servername <prod-domain> -connect <prod-domain>:443 2>/dev/null | openssl x509 -noout -dates
 ```
 
 ### Monthly (1 hour)
@@ -247,16 +247,16 @@ find /opt/autosu-studio/logs/ -name "*.log" -mmin -60 -exec tail -f {} +
 
 ```bash
 # Access log
-sudo tail -f /var/log/nginx/freesub.cutdee.com.access.log
+sudo tail -f /var/log/nginx/<prod-domain>.access.log
 
 # Error log
-sudo tail -f /var/log/nginx/freesub.cutdee.com.error.log
+sudo tail -f /var/log/nginx/<prod-domain>.error.log
 
 # 404s
-sudo grep " 404 " /var/log/nginx/freesub.cutdee.com.access.log | tail -20
+sudo grep " 404 " /var/log/nginx/<prod-domain>.access.log | tail -20
 
 # 502s (upstream errors — usually means FastAPI is down)
-sudo grep " 502 " /var/log/nginx/freesub.cutdee.com.access.log | tail -20
+sudo grep " 502 " /var/log/nginx/<prod-domain>.access.log | tail -20
 ```
 
 ### Filter by job ID
@@ -449,7 +449,7 @@ nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,nohead
 ps -eo pid,rss,cmd | grep python | grep -v grep
 
 # Or in app:
-curl -s https://freesub.cutdee.com/api/autosu/runtime
+curl -s https://<prod-domain>/api/autosu/runtime
 # Returns: {model_loaded: "pathumma", vram_mb: 2337, ...}
 ```
 
@@ -499,7 +499,7 @@ deactivate
 sudo systemctl restart autosu-studio.service
 
 # Verify
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 ```
 
 ### Hot reload (dev only)
@@ -562,7 +562,7 @@ if ! systemctl is-active --quiet autosu-studio.service; then
 fi
 
 # Check health endpoint
-HTTP_CODE=$(curl -sk -o /dev/null -w "%{http_code}" https://freesub.cutdee.com/healthz)
+HTTP_CODE=$(curl -sk -o /dev/null -w "%{http_code}" https://<prod-domain>/healthz)
 if [ "$HTTP_CODE" != "200" ]; then
   echo "[ALERT] /healthz returned $HTTP_CODE (expected 200)"
 fi
@@ -584,10 +584,10 @@ fi
 
 ```bash
 # Built-in:
-curl https://freesub.cutdee.com/api/dashboard/stats
+curl https://<prod-domain>/api/dashboard/stats
 # Returns: job counts, user counts, output bytes, etc.
 
-curl https://freesub.cutdee.com/api/autosu/runtime
+curl https://<prod-domain>/api/autosu/runtime
 # Returns: model loaded, VRAM, queue size
 ```
 
@@ -719,7 +719,7 @@ sudo certbot renew --force-renewal
 sudo systemctl reload nginx
 
 # Verify
-echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.com:443 2>/dev/null | openssl x509 -noout -dates
+echo | openssl s_client -servername <prod-domain> -connect <prod-domain>:443 2>/dev/null | openssl x509 -noout -dates
 ```
 
 ### GPU stuck / CUDA error

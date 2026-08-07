@@ -51,7 +51,7 @@
 | MySQL database | `<mysql-host>:3306/autosu` | ~50 MB now | Daily |
 | .env (secrets) | `/opt/autosu-studio/.env` | <1 KB | After every change (git) |
 | systemd unit | `/etc/systemd/system/autosu-studio.service` | <5 KB | After every change (git) |
-| nginx config | `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | ~10 KB | After every change (git) |
+| nginx config | `/etc/nginx/sites-enabled/<prod-domain>.*.conf` | ~10 KB | After every change (git) |
 
 ### Important (should have)
 
@@ -372,7 +372,7 @@ mysql -h <mysql-host> -u autosu -p autosu -e "SELECT COUNT(*) FROM users;"
 sudo systemctl start autosu-studio.service
 
 # 6. Test
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 ```
 
 ### Scenario 2: VPS total loss (rebuild from scratch)
@@ -403,7 +403,7 @@ rsync -avz backup-server:/backups/autosu/data/ /opt/autosu-studio/data/
 
 # 7. Restore configs
 cp /path/to/backup/autosu-studio.service /etc/systemd/system/
-cp /path/to/backup/freesub.cutdee.com.*.conf /etc/nginx/sites-enabled/
+cp /path/to/backup/<prod-domain>.*.conf /etc/nginx/sites-enabled/
 
 # 8. Re-download models
 /opt/autosu-studio/scripts/restore-models.sh
@@ -414,7 +414,7 @@ sudo systemctl enable --now autosu-studio.service
 sudo systemctl reload nginx
 
 # 10. Verify
-curl -s https://freesub.cutdee.com/healthz
+curl -s https://<prod-domain>/healthz
 ```
 
 ### Scenario 3: Accidental data loss (delete jobs, users, etc.)

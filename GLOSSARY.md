@@ -34,10 +34,10 @@ The project. A web app for adding AI-generated subtitles to videos. Built from s
 Other subtitle tools in the user's portfolio. Not part of AutoSu Studio, but share patterns (see MEMORY).
 
 ### Cutdee SSO
-Central auth hub at `https://www.cutdee.com`. NOT integrated with AutoSu Studio (yet — Sprint 5 candidate).
+Central auth hub at `https://www.<registrar-domain>`. NOT integrated with AutoSu Studio (yet — Sprint 5 candidate).
 
 ### Freesub
-Brand name. Domain `freesub.cutdee.com`. The "Free" refers to free-tier, "sub" = subtitle.
+Brand name. Domain `<prod-domain>`. The "Free" refers to free-tier, "sub" = subtitle.
 
 ### Guest mode
 Auto-create an anonymous user on first visit. No signup, no email verification. User gets `role='guest'`, `email='guest_xxx@anonymous.local'`, random password_hash (no login possible).
@@ -376,7 +376,7 @@ CLI for systemd logs. `journalctl -u <unit>` = logs for a service.
 Web server / reverse proxy. AutoSu Studio: SSL termination, static files, WebSocket upgrade.
 
 ### Let's Encrypt (certbot)
-Free SSL/TLS certs. AutoSu Studio: `freesub.cutdee.com` cert auto-renews.
+Free SSL/TLS certs. AutoSu Studio: `<prod-domain>` cert auto-renews.
 
 ### SSL / TLS
 **S**ecure **S**ockets **L**ayer / **T**ransport **L**ayer **S**ecurity. Encryption for HTTPS. AutoSu Studio: TLS 1.2+.

@@ -117,7 +117,7 @@
                                         ▼
                 ┌──────────────────────────────────────────────┐
                 │   Cloudflare Edge                            │
-                │   - DNS (freesub.cutdee.com → <vps-host>) │
+                │   - DNS (<prod-domain> → <vps-host>) │
                 │   - DDoS protection                          │
                 │   - Caching (optional)                       │
                 │   - Free tier (no proxy, DNS-only)           │
@@ -227,14 +227,14 @@
 
 | Domain | Type | Points to | Purpose |
 |---|---|---|---|
-| `freesub.cutdee.com` | A | <vps-host> | Production app |
-| `tt2026online-v3-dev.sj88ai.com` | A | <vps-host> | Dev instance |
+| `<prod-domain>` | A | <vps-host> | Production app |
+| `<dev-domain>` | A | <vps-host> | Dev instance |
 
 ### DNS records (Cloudflare)
 
 ```
-freesub.cutdee.com.        300 IN A <vps-host>
-tt2026online-v3-dev.sj88ai.com. 300 IN A <vps-host>
+<prod-domain>.        300 IN A <vps-host>
+<dev-domain>. 300 IN A <vps-host>
 ```
 
 ### Cloudflare settings
@@ -249,10 +249,10 @@ tt2026online-v3-dev.sj88ai.com. 300 IN A <vps-host>
 
 ### Wildcard subdomains (not currently used)
 
-If we need `*.freesub.cutdee.com`:
+If we need `*.<prod-domain>`:
 
 ```
-*.freesub.cutdee.com.   300 IN A <vps-host>
+*.<prod-domain>.   300 IN A <vps-host>
 ```
 
 ---
@@ -263,8 +263,8 @@ If we need `*.freesub.cutdee.com`:
 
 | Domain | Cert path | Auto-renew |
 |---|---|---|
-| `freesub.cutdee.com` | `/etc/letsencrypt/live/freesub.cutdee.com/` | cron daily |
-| `tt2026online-v3-dev.sj88ai.com` | `/etc/letsencrypt/live/tt2026online-v3-dev.sj88ai.com/` | cron daily |
+| `<prod-domain>` | `/etc/letsencrypt/live/<prod-domain>/` | cron daily |
+| `<dev-domain>` | `/etc/letsencrypt/live/<dev-domain>/` | cron daily |
 
 ### Cert files
 
@@ -304,7 +304,7 @@ ssl_session_tickets off;
 
 ```bash
 # Check cert expiry
-echo | openssl s_client -servername freesub.cutdee.com -connect freesub.cutdee.com:443 2>/dev/null | openssl x509 -noout -dates
+echo | openssl s_client -servername <prod-domain> -connect <prod-domain>:443 2>/dev/null | openssl x509 -noout -dates
 
 # Should show:
 # notBefore=...
@@ -352,7 +352,7 @@ sudo fail2ban-client set sshd unbanip 1.2.3.4
 
 ```bash
 # External port scan
-nmap -p 22,80,443 freesub.cutdee.com
+nmap -p 22,80,443 <prod-domain>
 
 # Should show:
 # 22/tcp  open  ssh

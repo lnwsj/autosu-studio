@@ -25,15 +25,15 @@
 
 | Environment | URL |
 |---|---|
-| **Production** | `https://freesub.cutdee.com` |
-| **Dev** | `https://tt2026online-v3-dev.sj88ai.com` |
+| **Production** | `https://<prod-domain>` |
+| **Dev** | `https://<dev-domain>` |
 | **Local** | `http://localhost:55501` |
 
 ### Interactive docs
 
-- **Swagger UI:** `https://freesub.cutdee.com/docs`
-- **ReDoc:** `https://freesub.cutdee.com/redoc`
-- **OpenAPI JSON:** `https://freesub.cutdee.com/openapi.json`
+- **Swagger UI:** `https://<prod-domain>/docs`
+- **ReDoc:** `https://<prod-domain>/redoc`
+- **OpenAPI JSON:** `https://<prod-domain>/openapi.json`
 
 ### Versioning
 
@@ -103,7 +103,7 @@ Authorization: Bearer pat_abc123def456ghi789...
 **Example: Login**
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/auth/login \
+curl -X POST https://<prod-domain>/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "user@example.com", "password": "mypassword"}'
 ```
@@ -146,7 +146,7 @@ curl -X POST https://freesub.cutdee.com/api/auth/login \
 **Example: List jobs**
 
 ```bash
-curl https://freesub.cutdee.com/api/jobs?limit=20 \
+curl https://<prod-domain>/api/jobs?limit=20 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -181,19 +181,19 @@ curl https://freesub.cutdee.com/api/jobs?limit=20 \
 
 ```bash
 # 1. Init
-UPLOAD_ID=$(curl -X POST https://freesub.cutdee.com/api/uploads/init \
+UPLOAD_ID=$(curl -X POST https://<prod-domain>/api/uploads/init \
   -H "Authorization: Bearer $TOKEN" | jq -r '.upload_id')
 
 # 2. Upload chunks
 split -b 5M my_video.mp4 chunk_
 for chunk in chunk_*; do
-  curl -X POST "https://freesub.cutdee.com/api/uploads/$UPLOAD_ID/chunk" \
+  curl -X POST "https://<prod-domain>/api/uploads/$UPLOAD_ID/chunk" \
     -H "Authorization: Bearer $TOKEN" \
     -F "chunk=@$chunk"
 done
 
 # 3. Complete
-JOB_ID=$(curl -X POST "https://freesub.cutdee.com/api/uploads/$UPLOAD_ID/complete" \
+JOB_ID=$(curl -X POST "https://<prod-domain>/api/uploads/$UPLOAD_ID/complete" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -219,7 +219,7 @@ JOB_ID=$(curl -X POST "https://freesub.cutdee.com/api/uploads/$UPLOAD_ID/complet
 **Example: Runtime info**
 
 ```bash
-curl https://freesub.cutdee.com/api/autosu/runtime
+curl https://<prod-domain>/api/autosu/runtime
 ```
 
 ```json
@@ -244,7 +244,7 @@ curl https://freesub.cutdee.com/api/autosu/runtime
 **Example: Preflight**
 
 ```bash
-curl https://freesub.cutdee.com/api/preflight
+curl https://<prod-domain>/api/preflight
 ```
 
 ```json
@@ -301,7 +301,7 @@ curl https://freesub.cutdee.com/api/preflight
 **Example: Create PAT**
 
 ```bash
-curl -X POST https://freesub.cutdee.com/api/tokens \
+curl -X POST https://<prod-domain>/api/tokens \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-script"}'
@@ -334,7 +334,7 @@ curl -X POST https://freesub.cutdee.com/api/tokens \
 **Example (JavaScript):**
 
 ```javascript
-const ws = new WebSocket(`wss://freesub.cutdee.com/ws/jobs/${jobId}`);
+const ws = new WebSocket(`wss://<prod-domain>/ws/jobs/${jobId}`);
 
 ws.onmessage = (event) => {
   const data = JSON.parse(event.data);
@@ -342,7 +342,7 @@ ws.onmessage = (event) => {
 };
 
 // Or with auth (recommended):
-const ws = new WebSocket(`wss://freesub.cutdee.com/ws/jobs/${jobId}?token=${token}`);
+const ws = new WebSocket(`wss://<prod-domain>/ws/jobs/${jobId}?token=${token}`);
 ```
 
 **Frame format:**
@@ -435,7 +435,7 @@ Or for Pydantic validation:
 import requests
 import time
 
-API = "https://freesub.cutdee.com"
+API = "https://<prod-domain>"
 
 # 1. Login
 token = requests.post(f"{API}/api/auth/login", json={
@@ -490,7 +490,7 @@ if job["status"] == "done":
 export AUTOSU_TOKEN="pat_abc123def456ghi789..."
 
 # Use
-curl https://freesub.cutdee.com/api/jobs \
+curl https://<prod-domain>/api/jobs \
   -H "Authorization: Bearer $AUTOSU_TOKEN"
 ```
 
@@ -502,7 +502,7 @@ import asyncio
 import json
 
 async def listen():
-    uri = "wss://freesub.cutdee.com/ws/jobs/abc-123"
+    uri = "wss://<prod-domain>/ws/jobs/abc-123"
     headers = {"Authorization": "Bearer <token>"}
     
     async with websockets.connect(uri, extra_headers=headers) as ws:
@@ -532,12 +532,12 @@ None yet. Want to write one? See [CONTRIBUTING.md](../CONTRIBUTING.md).
 ```bash
 # OpenAPI codegen
 npx @openapitools/openapi-generator-cli generate \
-  -i https://freesub.cutdee.com/openapi.json \
+  -i https://<prod-domain>/openapi.json \
   -g python \
   -o ./autosu-python-client
 
 # Or with curl
-curl https://freesub.cutdee.com/openapi.json > openapi.json
+curl https://<prod-domain>/openapi.json > openapi.json
 docker run --rm -v $(pwd):/out openapitools/openapi-generator-cli generate \
   -i /out/openapi.json -g python -o /out/client
 ```

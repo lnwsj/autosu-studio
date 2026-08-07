@@ -408,7 +408,7 @@ Last updated: 2026-08-05
 - Logs: 30 days
 
 ## Contact
-- Email: privacy@sj88ai.com (TODO)
+- Email: privacy@<domain> (TODO)
 
 ## Changes
 We'll notify you via email (if we have one on file) and in-app banner.
