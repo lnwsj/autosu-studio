@@ -2,7 +2,7 @@
 
 > **Audience:** End users, integrators, anyone tracking what's changed.
 > **Format:** [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioned, dated, categorized.
-> **Last updated:** 2026-08-05
+> **Last updated:** 2026-08-07
 
 ---
 
@@ -20,6 +20,21 @@
 ---
 
 ## [Unreleased]
+
+### Added
+- **Dev box `sj88ai` (192.168.1.42)** — multi-instance deploy (prod port 55501 + dev port 44441) on Ubuntu 26.04 LTS, Python 3.14, NVIDIA driver 580. See `SERVER.md` for full inventory.
+- **SSH key-based deploy** (`id_ed25519_autosu`) — pushed to `sj88@192.168.1.42`; no password prompts needed for routine ops.
+- **NOPASSWD sudoers** for `sj88` on dev box — `/etc/sudoers.d/sj88`.
+- **Restored `app/models/` package** (user, auth, autosu, job, api_token, webhook, __init__) — files were missing on `i7-8700k` branch (Sprint 5 commit `3fc5cdb` never landed). Both `/healthz` and `/api/auth/guest` now return 200.
+
+### Changed
+- README "Server Access" section now describes the real `sj88ai` hardware (RTX 2050 4 GB, 6.6 GB RAM, Ubuntu 26.04) instead of stale prod-only values.
+- README "Tech Stack" notes Python 3.14 / FastAPI 0.141 / ffmpeg 8.0 / NVIDIA driver 580 on the dev box.
+
+### Known issues
+- `app/services/ratelimit_service.py:76` uses `%s` placeholder which fails on SQLite (only MySQL placeholder translation is wired in `app/db.py._mysql_translate`). Workaround: stick to MySQL backend, or rewrite that line to `?` placeholders. See `TROUBLESHOOTING.md`.
+- No nginx/certbot on `sj88ai` yet — backend is LAN-only. Use Tailscale serve or Cloudflare Tunnel for external access.
+- No MySQL client on `sj88ai` — both instances use SQLite (`/opt/autosu-studio/data/autosu.db`).
 
 ### Planned
 - Sprint 5 features per `PLAN.md`:

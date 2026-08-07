@@ -100,14 +100,14 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 ## Tech Stack
 
 ### Backend
-- **Python 3.12** + **FastAPI** + **Uvicorn** (ASGI)
-- **Pydantic v2** for data validation
-- **PyMySQL** for MySQL 8 connection (shared host)
-- **openai-whisper** (large/medium/small/base/tiny)
-- **HF transformers 4.x** for Pathumma
-- **ffmpeg 6.1** for burn
-- **pythainlp** for Thai tokenization
-- **httpx** for M3 API client
+- **Python 3.14** (dev box `sj88ai`) / **Python 3.12** (prod) + **FastAPI 0.141** + **Uvicorn 0.52** (ASGI)
+- **Pydantic v2.13** for data validation
+- **PyMySQL** for MySQL 8 connection (prod); **SQLite** default (dev)
+- **openai-whisper** (large/medium/small/base/tiny) — install manually
+- **HF transformers 4.x** for Pathumma — install manually
+- **ffmpeg 8.0** (dev) / 6.1 (prod) for burn
+- **pythainlp** for Thai tokenization — install manually
+- **httpx 0.28** for M3 API client
 
 ### Frontend
 - **Vanilla JS** (no build step)
@@ -116,18 +116,20 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 - **localStorage** for token + prefs
 
 ### Infrastructure
-- **Ubuntu 24.04 LTS**
+- **Ubuntu 24.04 LTS** (prod) · **Ubuntu 26.04 LTS** (dev box `sj88ai`)
 - **systemd** (autosu-studio.service, autosu-studio-dev.service)
-- **nginx 1.24** (reverse proxy + SSL)
+- **nginx 1.24** (reverse proxy + SSL — prod only)
 - **Let's Encrypt** (auto-renew)
 - **Cloudflare** (DNS + DDoS protection)
 
 ### Hardware
-- **CPU:** 32 cores
-- **RAM:** 15 GB
-- **GPU:** NVIDIA RTX 3050 6GB
-- **Disk:** 193 GB
-- **Network:** 1 Gbps
+
+| Role | Hostname | CPU | RAM | Disk | GPU | OS | Notes |
+|---|---|---|---|---|---|---|---|
+| **Prod** | (freesub.cutdee.com) | 32 cores | 15 GB | 193 GB | RTX 3050 6GB | Ubuntu 24.04.4 | Public, HTTPS via Cloudflare |
+| **Dev** | `sj88ai` (192.168.1.42) | AMD Ryzen 5 7535HS · 12 cores | 6.6 GB | 462 GB | RTX 2050 4GB | Ubuntu 26.04 | LAN-only, multi-instance (prod + dev ports) |
+
+Network: 1 Gbps LAN + public IPv6 on dev box.
 
 ---
 
@@ -160,15 +162,30 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 | **Service** | `autosu-studio.service` (systemd) |
 | **Static sites** | `/var/www/manual/` · `/var/www/proposal/` |
 
-#### 🧪 Dev Server (parallel deployment)
+#### 🧪 Dev Box (`sj88ai` — local workstation, multi-instance)
 
 | Field | Value |
 |---|---|
-| **Domain** | `tt2026online-v3-dev.sj88ai.com` |
-| **Backend port** | `44441` |
-| **Code path** | `/opt/autosu-studio-dev/` |
-| **Service** | `autosu-studio-dev.service` |
-| **Use** | Test new features before promoting to prod |
+| **LAN IP** | `192.168.1.42` |
+| **Hostname** | `sj88ai` |
+| **Public IPv6** | `2001:fb1:168:9b90:ce28:aaff:fec9:b16a` (outbound only) |
+| **OS** | Ubuntu 26.04 LTS ("Resolute Raccoon") |
+| **Kernel** | `7.0.0-29-generic` |
+| **CPU** | AMD Ryzen 5 7535HS · 12 cores |
+| **RAM** | 6.6 GB · 4 GB swap |
+| **Disk** | 462 GB (LVM) · 429 GB free |
+| **GPU** | NVIDIA GeForce RTX 2050 (4 GB) · driver 580.173.02 |
+| **iGPU** | AMD Radeon 680M (Rembrandt) |
+| **Tailscale** | installed (outbound) |
+| **Domains** | `tt2026online-v3-dev.sj88ai.com` (prod port via Tailscale/proxy) |
+| **Backend ports** | `55501` (prod instance) + `44441` (dev instance) — both run as systemd services |
+| **Code paths** | `/opt/autosu-studio/` + `/opt/autosu-studio-dev/` |
+| **Services** | `autosu-studio.service` (prod) + `autosu-studio-dev.service` (dev) |
+| **SSH user** | `sj88` · NOPASSWD sudo (`/etc/sudoers.d/sj88`) |
+| **SSH key** | `~/.ssh/id_ed25519_autosu.pub` pushed (no password login needed) |
+| **DB** | SQLite per instance (no MySQL client installed) |
+| **Install date** | 2026-08-07 |
+| **Use** | Test new features on dev port (44441) before promoting to prod port (55501); both share the same `sj88ai` hostname |
 
 #### 🗄️ MySQL Host (shared with other services)
 
@@ -216,23 +233,37 @@ ssh-copy-id -i ~/.ssh/id_ed25519.pub sj88@157.85.107.40
 ### Common Tasks
 
 ```bash
-# Restart service
-sudo systemctl restart autosu-studio.service
+# SSH into dev box (uses key, no password prompt)
+ssh -i ~/.ssh/id_ed25519_autosu sj88@192.168.1.42
 
-# Check status
-systemctl status autosu-studio.service
+# Restart both services
+sudo systemctl restart autosu-studio.service autosu-studio-dev.service
+
+# Check status (both)
+systemctl status autosu-studio.service --no-pager -n 5
+systemctl status autosu-studio-dev.service --no-pager -n 5
 
 # View logs
 journalctl -u autosu-studio.service -n 100 --no-pager
+journalctl -u autosu-studio-dev.service -n 100 --no-pager
 
-# Health check
+# Health check (LAN)
+curl http://192.168.1.42:55501/healthz    # prod instance
+curl http://192.168.1.42:44441/healthz    # dev instance
+# Or externally
 curl https://freesub.cutdee.com/healthz
 
 # Disk + VRAM
 df -h /opt
-nvidia-smi
+nvidia-smi --query-gpu=driver_version,name,memory.total,memory.free --format=csv
 
-# Deploy new code
+# Deploy new code (dev first, then prod)
+cd /opt/autosu-studio-dev
+git pull origin main
+.venv/bin/pip install -r requirements.txt
+sudo systemctl restart autosu-studio-dev.service
+curl http://127.0.0.1:44441/healthz   # smoke test
+# If green:
 cd /opt/autosu-studio
 git pull origin main
 .venv/bin/pip install -r requirements.txt

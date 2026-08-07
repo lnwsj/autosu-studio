@@ -1,7 +1,7 @@
 # 🔧 AutoSu Studio — Troubleshooting Cookbook
 
 > **Audience:** Anyone hitting an error. Each issue: **symptom → diagnosis → fix → verify**.
-> **Last updated:** 2026-08-05
+> **Last updated:** 2026-08-07
 
 ---
 
@@ -42,12 +42,16 @@ If nothing here helps, capture the following before asking for help:
 ```bash
 # 1. Last 200 log lines
 sudo journalctl -u autosu-studio -n 200 --no-pager > /tmp/issue.log
+sudo journalctl -u autosu-studio-dev -n 200 --no-pager >> /tmp/issue.log
 
 # 2. Service status
-sudo systemctl status autosu-studio.service > /tmp/status.txt
+sudo systemctl status autosu-studio.service autosu-studio-dev.service > /tmp/status.txt
 
-# 3. Job row (if applicable)
+# 3. Job row (if applicable, MySQL backend)
 mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT * FROM jobs WHERE id='YOUR_JOB_ID' \G" > /tmp/job.txt
+
+# 3b. Job row (if SQLite backend, e.g. dev box `sj88ai`)
+sqlite3 /opt/autosu-studio/data/autosu.db "SELECT * FROM jobs WHERE id='YOUR_JOB_ID';"
 
 # 4. Recent events
 mysql -h 62.84.178.0 -u autosu -p autosu -e "SELECT * FROM job_events WHERE job_id='YOUR_JOB_ID' ORDER BY id" > /tmp/events.txt
@@ -115,11 +119,88 @@ sudo chmod 600 /opt/autosu-studio/.env
 sudo systemctl restart autosu-studio.service
 ```
 
+**`Failed at step NAMESPACE spawning ... python: No such file or directory` (dev box `sj88ai`):**
+
+The `ProtectSystem=strict` + `ReadWritePaths=/opt/autosu-studio/data /opt/autosu-studio/models`
+directive requires those directories to exist before systemd tries to set up the namespace.
+On a freshly-installed box, `models/` is missing until you create it:
+
+```bash
+sudo mkdir -p /opt/autosu-studio/{data/{uploads,outputs,cache,triton_cache,preview},models/{whisper,pathumma}}
+sudo chown -R sj88:sj88 /opt/autosu-studio/{data,models}
+sudo systemctl restart autosu-studio.service
+```
+
+The misleading `python: No such file or directory` is systemd's namespace step failing
+*before* the process spawn, not a missing venv.
+
 ### Verify
 
 ```bash
 curl -s https://freesub.cutdee.com/healthz
-# Should return: {"status": "ok", ...}
+# Or on the dev box:
+curl -s http://192.168.1.42:55501/healthz
+curl -s http://192.168.1.42:44441/healthz
+# Should return: {"ok":true,"version":"0.1.0","db_ok":true,...}
+```
+
+---
+
+## SQLite Placeholder Bug (`near "%": syntax error`)
+
+### Symptom
+
+Calling authenticated endpoints (e.g. `POST /api/preflight`, `GET /api/autosu/runtime`,
+`GET /api/jobs`) returns:
+
+```json
+{"detail":"internal_server_error","message":"near \"%\": syntax error"}
+```
+
+### Diagnosis
+
+`app/db.py._mysql_translate()` only translates `?` → `%s` for the MySQL backend.
+When the backend is SQLite, queries that use raw `%s` placeholders (e.g.
+`app/services/ratelimit_service.py:76`) fail because SQLite parses `%` as the modulo
+operator.
+
+```bash
+sudo journalctl -u autosu-studio.service -n 50 --no-pager | grep -E "near|OperationalError"
+```
+
+### Fixes
+
+**Workaround A — switch to MySQL** (recommended for prod):
+
+```bash
+sudo apt install mysql-client
+# edit /opt/autosu-studio/.env:
+#   DB_BACKEND=mysql
+#   DB_HOST=62.84.178.0
+#   DB_USER=autosu
+#   DB_PASSWORD=<from password manager>
+#   DB_NAME=autosu
+sudo systemctl restart autosu-studio.service
+```
+
+**Workaround B — patch the offending query** (quick fix for SQLite-only dev):
+
+```python
+# app/services/ratelimit_service.py:76
+# before:
+"SELECT COUNT(*) AS n FROM jobs WHERE user_id = %s AND created_at >= %s"
+# after:
+"SELECT COUNT(*) AS n FROM jobs WHERE user_id = ? AND created_at >= ?"
+```
+
+Always pass params as a tuple/dict, never f-string them.
+
+### Verify
+
+```bash
+TOKEN=$(curl -s -X POST http://127.0.0.1:55501/api/auth/guest | jq -r .access_token)
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:55501/api/preflight | jq
+# Should return 200 OK with preflight config, not a 500 with "near %"
 ```
 
 ---

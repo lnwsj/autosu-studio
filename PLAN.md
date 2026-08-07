@@ -1,8 +1,13 @@
 # AutoSu Studio — Master Plan v1.0
 
-> **Created:** 2026-08-04 · **Updated:** 2026-08-04 · **Status:** Active
+> **Created:** 2026-08-04 · **Updated:** 2026-08-07 · **Status:** Active
 > **Scope:** UI/UX + Backend architecture overhaul to make AutoSu Studio
 > production-grade, faster, smarter, and more delightful than the current v0.4.
+
+### Update 2026-08-07 — Dev box `sj88ai` online
+New multi-instance dev box (`sj88ai` / 192.168.1.42) runs prod (port 55501) + dev (port 44441)
+side-by-side on Ubuntu 26.04 / Python 3.14 / NVIDIA RTX 2050 (driver 580). See `SERVER.md`
+for full inventory and `RUNBOOK.md` for the dual-instance daily-check flow.
 
 ---
 

@@ -1,8 +1,11 @@
 # 📘 AutoSu Studio — Operations Runbook
 
 > **Audience:** SRE, ops, anyone who needs to keep the system running.
-> **Last updated:** 2026-08-05
-> **Server:** 157.85.107.40 (sj88, sudo NOPASSWD)
+> **Last updated:** 2026-08-07
+> **Servers:**
+>   - **Prod** `157.85.107.40` (`freesub.cutdee.com`) — sj88, sudo NOPASSWD
+>   - **Dev box** `192.168.1.42` (`sj88ai`) — sj88, sudo NOPASSWD, key-based auth (no password prompt)
+>     runs BOTH `autosu-studio.service` (port 55501) and `autosu-studio-dev.service` (port 44441)
 
 ---
 
@@ -28,27 +31,31 @@
 ### Server Access
 
 ```bash
-# SSH
+# Dev box (sj88ai, 192.168.1.42) — key-based, no password prompt
+ssh -i ~/.ssh/id_ed25519_autosu sj88@192.168.1.42
+# After `ssh-add ~/.ssh/id_ed25519_autosu` once: just `ssh sj88@192.168.1.42`
+
+# Prod (freesub.cutdee.com) — password or key
 ssh sj88@157.85.107.40
-# Password: BsNmc0$TSt$e (or use ssh-agent with key)
 
 # Sudo
-echo 'BsNmc0$TSt$e' | sudo -S <command>
-# or: sudo -n <command> (non-interactive)
+sudo -n <command>   # non-interactive (works on both servers, NOPASSWD)
 ```
 
 ### Critical Paths
 
 | Path | Purpose |
 |---|---|
-| `/opt/autosu-studio/` | App code |
-| `/opt/autosu-studio/.env` | Secrets (chmod 600) |
-| `/opt/autosu-studio/data/uploads/` | Uploaded videos |
-| `/opt/autosu-studio/data/outputs/` | Burned outputs |
-| `/opt/autosu-studio/data/cache/` | HF model cache |
-| `/opt/autosu-studio/models/` | Model weights (5+ GB) |
+| `/opt/autosu-studio/` | App code (prod instance on dev box OR prod server) |
+| `/opt/autosu-studio-dev/` | App code (dev instance on dev box only) |
+| `/opt/autosu-studio/.env`, `/opt/autosu-studio-dev/.env` | Secrets (chmod 600) |
+| `/opt/autosu-studio/data/uploads/`, `/opt/autosu-studio-dev/data/uploads/` | Uploaded videos |
+| `/opt/autosu-studio/data/outputs/`, `/opt/autosu-studio-dev/data/outputs/` | Burned outputs |
+| `/opt/autosu-studio/data/cache/`, `/opt/autosu-studio-dev/data/cache/` | HF model cache |
+| `/opt/autosu-studio/models/`, `/opt/autosu-studio-dev/models/` | Model weights (5+ GB) |
 | `/etc/systemd/system/autosu-studio.service` | Service unit (prod) |
-| `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | nginx configs |
+| `/etc/systemd/system/autosu-studio-dev.service` | Service unit (dev instance on dev box) |
+| `/etc/nginx/sites-enabled/freesub.cutdee.com.*.conf` | nginx configs (prod only) |
 | `/var/log/journal/` | systemd journal (logs) |
 
 ### Live URLs
@@ -56,7 +63,9 @@ echo 'BsNmc0$TSt$e' | sudo -S <command>
 | URL | Purpose |
 |---|---|
 | `https://freesub.cutdee.com` | Production app |
-| `https://freesub.cutdee.com/healthz` | Health check |
+| `https://freesub.cutdee.com/healthz` | Health check (prod) |
+| `http://192.168.1.42:55501/healthz` | Health check (prod instance on dev box, LAN) |
+| `http://192.168.1.42:44441/healthz` | Health check (dev instance on dev box, LAN) |
 | `https://freesub.cutdee.com/manual/` | User manual |
 | `https://freesub.cutdee.com/proposal/` | Project proposal |
 | `https://tt2026online-v3-dev.sj88ai.com` | Dev instance |
@@ -68,19 +77,19 @@ echo 'BsNmc0$TSt$e' | sudo -S <command>
 ### Morning (5 min)
 
 ```bash
-# 1. Service status
+# === Prod (freesub.cutdee.com) ===
 sudo systemctl status autosu-studio.service
-
-# 2. Health check
 curl -s https://freesub.cutdee.com/healthz | jq
-
-# 3. Recent errors
 sudo journalctl -u autosu-studio --since "24 hours ago" --priority err
 
-# 4. Disk usage
-df -h /opt
+# === Dev box (sj88ai, 192.168.1.42) — both instances ===
+sudo systemctl status autosu-studio.service autosu-studio-dev.service
+curl -s http://192.168.1.42:55501/healthz | jq
+curl -s http://192.168.1.42:44441/healthz | jq
+sudo journalctl -u autosu-studio.service -u autosu-studio-dev.service --since "24 hours ago" --priority err
 
-# 5. GPU/VRAM
+# Disk + GPU (both servers)
+df -h /opt
 nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
 ```
 
