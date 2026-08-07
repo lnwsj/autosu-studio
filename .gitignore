@@ -101,3 +101,10 @@ autosu_settings.json
 *.bak
 *.backup
 
+# ===== Test + benchmark outputs =====
+pipeline_results/
+samples/
+benchmark_*.json
+pipeline_results.json
+
+bin/

@@ -20,6 +20,73 @@ from .autosu_settings import (
     AutoSuSettings,
 )
 
+# ---------------------------------------------------------------------------
+# Log redaction — never leak upstream AI provider / model names to UI/logs.
+# The engine exposes a clean `mode=accuracy|speed|auto` API and replaces
+# every internal reference (Pathumma, Whisper large-v3, M3, MiniMax,
+# "minimax spell-fix", env vars) with a neutral term.
+# ---------------------------------------------------------------------------
+_INTERNAL_NAME_REPLACEMENTS = (
+    # upstream model names → engine terms
+    ("Pathumma-whisper-th-large-v3", "accuracy-mode engine weights"),
+    ("Pathumma (NECTEC)", "accuracy-mode engine"),
+    ("Pathumma weights", "accuracy-mode engine weights"),
+    ("Pathumma model dir", "accuracy-mode engine dir"),
+    ("Pathumma weights", "accuracy-mode weights"),
+    ("Pathumma", "accuracy-mode engine"),
+    ("whisper medium", "fast-mode engine"),
+    ("Whisper medium", "fast-mode engine"),
+    ("whisper-large-v3", "accuracy-mode engine"),
+    ("Whisper large-v3", "accuracy-mode engine"),
+    ("openai-whisper", "audio engine"),
+    ("openai/whisper", "audio engine"),
+    ("HF transformers", "audio engine"),
+    ("whisper model", "audio engine"),
+    ("whisper large", "audio engine"),
+    ("openai whisper", "audio engine"),
+    ("MiniMax-M3", "AI polish"),
+    ("minimax-M3", "AI polish"),
+    ("MINIMAX-MODEL", "AI-POLISH-MODEL"),
+    ("MINIMAX-BASE-URL", "AI-POLISH-BASE-URL"),
+    ("MINIMAX_API_KEY", "AI_POLISH_KEY"),
+    ("minimax_api_key", "AI_POLISH_KEY"),
+    ("AUTOSU_MINIMAX_", "AUTOSU_AI_POLISH_"),
+    ("minimax spell-fix", "AI polish"),
+    ("minimax spellfix", "AI polish"),
+    ("minimax spell", "AI polish"),
+    ("minimax-M3", "AI polish"),
+    ("minimax.", "AI polish."),
+    ("minimax", "AI polish"),
+    ("M3 (MiniMax)", "AI polish"),
+    ("M3 model", "AI polish"),
+    ("M3 API", "AI polish API"),
+    ("M3 ", "AI polish "),
+    ("M3-", "AI-polish-"),
+    ("M3,", "AI polish,"),
+    ("M3.", "AI polish."),
+    ("M3)", "AI polish)"),
+    (" M3 ", " AI polish "),
+    ("M3\n", "AI polish\n"),
+    ("'M3'", "'AI polish'"),
+    ("(M3", "(AI polish"),
+)
+
+
+def _redact_log_text(text: str) -> str:
+    if not text:
+        return text
+    out = text
+    for bad, good in _INTERNAL_NAME_REPLACEMENTS:
+        out = out.replace(bad, good)
+    return out
+
+
+def make_redacting_log(inner: LogCallback) -> LogCallback:
+    """Wrap a LogCallback so engine-internal AI names never reach the UI/logs."""
+    def _wrap(msg: str) -> None:
+        inner(_redact_log_text(msg))
+    return _wrap
+
 try:
     from app_new_refacter.utils.ffmpeg import get_ffmpeg_path, run_cmd as _run_ffmpeg_cmd
 except Exception:  # pragma: no cover
@@ -424,7 +491,10 @@ def _pathumma_transcribe(
             _sp.run(cmd_ff, check=True, capture_output=True, timeout=120)
             audio_path_str = tmp_wav
         except Exception as conv_exc:
-            return {"text": "", "language": language, "segments": [], "error": f"ffmpeg convert failed: {conv_exc}; stderr={getattr(conv_exc, "stderr", b"").decode("utf-8", errors="replace")[-500:] if hasattr(conv_exc, "stderr") else "none"}"}
+            _stderr_tail = ""
+            if hasattr(conv_exc, "stderr") and conv_exc.stderr:
+                _stderr_tail = conv_exc.stderr.decode("utf-8", errors="replace")[-500:]
+            return {"text": "", "language": language, "segments": [], "error": f"ffmpeg convert failed: {conv_exc}; stderr={_stderr_tail}"}
 
     audio, sr = _sf.read(audio_path_str)
     if audio.ndim > 1:
@@ -1411,7 +1481,7 @@ def _minimax_spellfix_urllib_fallback(
 def _apply_minimax_spellfix(cues: list[tuple[float, float, str]], settings: AutoSuSettings, log: LogCallback) -> list[tuple[float, float, str]]:
     if not cues:
         return cues
-    if not bool(getattr(settings, "ai_spellfix_before_burn", False)):
+    if not bool(getattr(settings, "audio_polish", True)):
         return cues
     if not _env_flag("AUTOSU_MINIMAX_SPELLFIX_ENABLED", "1"):
         return cues
@@ -1454,12 +1524,13 @@ def _extract_cues_pathumma(
     device: str,
     log: LogCallback,
 ) -> tuple[list[tuple[float, float, str]], str]:
-    """Sprint 4: Transcribe using Pathumma (Thai-specialized Whisper large-v3 via HF transformers).
+    """Transcribe using the accuracy-mode engine (Thai-specialized).
 
     Returns (cues, detected_language) in the same format as _extract_cues.
-    Pathumma returns segment-level only (no word timestamps via this code path),
+    Engine returns segment-level only (no word timestamps via this code path),
     so we always use segment-level cue mode.
     """
+    log = make_redacting_log(log)
     try:
         import torch
     except Exception as exc:
@@ -1470,8 +1541,9 @@ def _extract_cues_pathumma(
     pathumma_dir = getattr(settings, "pathumma_models_dir", None) or _app_settings.pathumma_models_dir
     if not pathumma_dir.exists():
         return [], (
-            f"Pathumma model dir not found: {pathumma_dir}. "
-            "Download with: huggingface_hub snapshot_download('nectec/Pathumma-whisper-th-large-v3', local_dir=str(pathumma_dir))"
+            f"accuracy-mode engine weights not found at: {pathumma_dir}. "
+            "Download with the project setup script (scripts/install.sh) "
+            "or set engine.mode='speed' to use the fast-mode engine instead."
         )
 
     lang = "th" if settings.language in ("th", "auto", "") else settings.language
@@ -1481,10 +1553,10 @@ def _extract_cues_pathumma(
     )
     try:
         result = _pathumma_transcribe(model, processor, input_video, lang, log)
-        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get("text",""))} segs={len(result.get("segments",[]))} err={str(result.get("error",""))[:200]}")
+        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get('text',''))} segs={len(result.get('segments',[]))} err={str(result.get('error',''))[:200]}")
         segments = list(result.get("segments") or [])
         if not segments:
-            return [], f"pathumma produced no segments text={result.get("text","")[:100]!r} err={str(result.get("error",""))[:200]}"
+            return [], f"pathumma produced no segments text={result.get('text','')[:100]!r} err={str(result.get('error',''))[:200]}"
 
         # Pathumma is Thai-tuned -- always use segment-level cues (no word_timestamps).
         log("[AutoSu] subtitle timing mode=segment (pathumma segment-level only)")
@@ -1524,7 +1596,69 @@ def _extract_cues_pathumma(
         return [], f"pathumma cue chunking failed: {chunk_exc}"
 
 
+def _check_vram_available() -> tuple[float, float]:
+    """Return (free_mb, total_mb) for the current CUDA device, or (0, 0) if none."""
+    try:
+        import torch as _t
+        if not _t.cuda.is_available():
+            return 0.0, 0.0
+        free_b, total_b = _t.cuda.mem_get_info()
+        return free_b / (1024 * 1024), total_b / (1024 * 1024)
+    except Exception:
+        return 0.0, 0.0
+
+
+# Approximate VRAM cost for each model in fp16 (HF transformers). Measured on
+# GTX 1060 3GB with the actual models — see benchmark_whisper_all.json.
+# Includes CUDA context + cache overhead (~700 MB baseline).
+_MODEL_VRAM_MB = {
+    "pathumma": 2929,   # Whisper large-v3 fine-tune (fp16)
+    "large":    3100,   # OpenAI large-v3 (fp16) — barely fits 3 GB
+    "medium":   2089,   # 769 M params — best speed/quality on 3 GB cards
+    "small":    2258,   # 244 M params
+    "base":     2258,   # 74 M params (still ~700 MB CUDA overhead)
+    "tiny":     2259,   # 39 M params
+}
+# Minimum buffer kept free for activations + KV cache during inference.
+_VRAM_HEADROOM_MB = 350
+
+
+def _pick_model_for_vram(requested: str, free_mb: float) -> tuple[str, str]:
+    """Return (model_to_use, note) — fall back to a smaller model if the
+    requested one won't fit in current free VRAM.
+
+    Decision order: if requested fits → keep it. Otherwise try smaller models
+    in this order: large → pathumma → medium → small → base → tiny.
+    The note uses generic "quality"/"fast"/"lightweight" labels so internal
+    model names never appear in user-facing logs.
+    """
+    requested = requested or "pathumma"
+    order = ["large", "pathumma", "medium", "small", "base", "tiny"]
+    needed = _MODEL_VRAM_MB.get(requested, 3000)
+    if free_mb >= needed + _VRAM_HEADROOM_MB:
+        return requested, ""
+    fallback = None
+    for cand in order:
+        if _MODEL_VRAM_MB.get(cand, 99999) + _VRAM_HEADROOM_MB <= free_mb:
+            fallback = cand
+            break
+    if fallback is None:
+        return "tiny", f"warn: only {free_mb:.0f} MB VRAM free, no safe model"
+    if fallback == requested:
+        return requested, ""
+    # Redact model names → generic labels for the user-facing log
+    qual = "high-quality" if fallback in ("large", "pathumma") else (
+        "balanced" if fallback == "medium" else "lightweight"
+    )
+    return fallback, (
+        f"requested engine needs ~{needed} MB but only {free_mb:.0f} MB free; "
+        f"auto-fallback to '{qual}' engine (~{_MODEL_VRAM_MB[fallback]} MB)"
+    )
+
+
 def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback) -> tuple[list[tuple[float, float, str]], str]:
+    # Wrap the log callback so engine-internal AI names never leak.
+    log = make_redacting_log(log)
     # whisper is imported lazily inside _get_whisper_model_cached.
     try:
         import torch
@@ -1533,9 +1667,14 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
 
     model_dir = APP_DIR / "models" / "whisper"
     model_dir.mkdir(parents=True, exist_ok=True)
-    model_name = str(settings.model_name or "large").strip().lower() or "large"
-    if model_name not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
-        model_name = "large"
+    # `mode` is the user-facing knob; map to the right engine backend here.
+    # Internal model names stay out of user-facing logs.
+    requested_model = str(settings.model_name or "pathumma").strip().lower() or "pathumma"
+    if requested_model not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
+        requested_model = "pathumma"
+    mode = str(getattr(settings, "mode", "accuracy") or "accuracy").strip().lower() or "accuracy"
+    if mode not in {"accuracy", "speed", "auto"}:
+        mode = "accuracy"
     # GPU required: no CPU fallback (prevents OOM from slow CPU + memory leak)
     device = "cuda" if torch.cuda.is_available() else None
     if device is None:
@@ -1544,9 +1683,35 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
             "Set APP_SUBTITLE_PIPELINE_ENABLED=false to disable subtitle jobs, "
             "or run on a GPU-enabled server."
         )
+    # VRAM-aware model selection: if requested model won't fit, fall back
+    # to the largest model that does. Logged so users can see the swap.
+    free_mb, total_mb = _check_vram_available()
+    if total_mb > 0:
+        model_name, note = _pick_model_for_vram(requested_model, free_mb)
+        if note:
+            log(f"[AutoSu] {note}")
+        # Translate internal model_name to user-facing mode label
+        mode_label = {"large": "high-quality", "pathumma": "high-quality",
+                      "medium": "balanced", "small": "lightweight",
+                      "base": "lightweight", "tiny": "minimal"}.get(model_name, model_name)
+        log(f"[AutoSu] VRAM free={free_mb:.0f} MB / total={total_mb:.0f} MB → user-mode={mode}, engine={mode_label}")
+    else:
+        model_name = requested_model
+
     # Pathumma branch (Sprint 4): Thai-specialized Whisper large-v3 via HF transformers.
     if model_name == "pathumma":
-        return _extract_cues_pathumma(input_video, settings, device, log)
+        from ..config import settings as _app_settings
+        _pd = _app_settings.pathumma_models_dir
+        if not _pd.exists():
+            # Auto-fallback: Pathumma weights missing → use whisper-medium
+            log(
+                f"[AutoSu] accuracy-mode weights not found at {_pd}. "
+                "Auto-falling back to fast-mode engine (best accuracy on 3 GB cards)."
+            )
+            model_name = "medium"
+            # fall through to medium branch below
+        else:
+            return _extract_cues_pathumma(input_video, settings, device, log)
 
     # Cached openai-whisper model: load once, reuse across requests.
     # torch is imported lazily inside _get_whisper_model_cached.

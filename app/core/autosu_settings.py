@@ -128,10 +128,30 @@ def autosu_runtime_info() -> dict[str, str]:
     }
 
 
+# Mode → internal model mapping. The user picks a mode (accuracy/speed/auto);
+# the engine resolves the appropriate model + AI spell-fix transparently.
+# Never expose the underlying model names in UI or logs.
+_VALID_MODES = ("accuracy", "speed", "auto")
+_MODE_TO_MODEL = {
+    "accuracy": "pathumma",   # Thai-specialized large-v3 — best quality
+    "speed":    "medium",     # Whisper medium — fast on 3GB cards
+    "auto":     "pathumma",   # default to best
+}
+
+
+def _normalize_mode(value: Any) -> str:
+    raw = str(value or "accuracy").strip().lower()
+    return raw if raw in _VALID_MODES else "accuracy"
+
+
 @dataclass(slots=True)
 class AutoSuSettings:
     enabled: bool = True
-    model_name: str = "large"
+    # Internal: chosen by mode. NEVER expose in API/UI.
+    model_name: str = "pathumma"
+    # User-facing engine mode. "accuracy" = best Thai quality (slower).
+    # "speed" = faster on lower-VRAM cards. "auto" = engine decides.
+    mode: str = "accuracy"
     subtitle_template_id: str = "default"
     language: str = "th"
     position: str = "bottom"
@@ -145,13 +165,21 @@ class AutoSuSettings:
     max_words_per_line: int = 3
     max_syllables_per_line: int = 1
     speech_check_before_burn: bool = True
-    ai_spellfix_before_burn: bool = True
+    # Always-on (transparently applied for both modes). No user toggle.
+    audio_polish: bool = True
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
         if not isinstance(data, dict):
             return cls()
-        model_name = "large"
+        # Resolve mode → model_name internally
+        mode = _normalize_mode(data.get("mode"))
+        model_name = _MODE_TO_MODEL[mode]
+        # Allow power users / dev to override model_name directly when mode="auto"
+        if mode == "auto" and data.get("model_name"):
+            override = str(data.get("model_name")).strip().lower()
+            if override in {"tiny", "base", "small", "medium", "large", "pathumma"}:
+                model_name = override
         language = str(data.get("language") or "th").strip().lower()
         if language not in {"th", "en", "auto"}:
             language = "th"
@@ -171,6 +199,7 @@ class AutoSuSettings:
         return cls(
             enabled=bool(data.get("enabled", True)),
             model_name=model_name,
+            mode=mode,
             subtitle_template_id=_normalize_subtitle_template_id(data.get("subtitle_template_id")),
             language=language,
             position=position,
@@ -184,11 +213,15 @@ class AutoSuSettings:
             max_words_per_line=max(1, min(20, int(data.get("max_words_per_line", 3) or 3))),
             max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
             speech_check_before_burn=True,
-            ai_spellfix_before_burn=True,
+            audio_polish=True,
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        # slots dataclasses don't expose __dict__; build dict explicitly.
+        out = {}
+        for f in self.__dataclass_fields__:
+            out[f] = getattr(self, f)
+        return out
 
 
 def load_autosu_settings() -> AutoSuSettings:

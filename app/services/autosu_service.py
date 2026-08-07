@@ -32,7 +32,8 @@ from ..models.autosu import (
 def _to_model(d: AutoSuSettings) -> AutoSuSettingsModel:
     return AutoSuSettingsModel(
         enabled=bool(d.enabled),
-        model_name=str(getattr(d, "model_name", "large")),
+        mode=str(getattr(d, "mode", "accuracy")),
+        model_name=str(getattr(d, "model_name", "pathumma")),  # hidden via exclude=True
         subtitle_template_id=str(d.subtitle_template_id),
         language=str(d.language),
         position=str(d.position),
@@ -46,7 +47,7 @@ def _to_model(d: AutoSuSettings) -> AutoSuSettingsModel:
         max_words_per_line=int(d.max_words_per_line),
         max_syllables_per_line=int(d.max_syllables_per_line),
         speech_check_before_burn=bool(d.speech_check_before_burn),
-        ai_spellfix_before_burn=bool(d.ai_spellfix_before_burn),
+        audio_polish=bool(getattr(d, "audio_polish", True)),
     )
 
 
@@ -57,7 +58,8 @@ def _to_dataclass(m: AutoSuSettingsModel | AutoSuSettingsUpdate, base: AutoSuSet
     # update: include only set fields
     data = m.model_dump(exclude_unset=True)
     if base is not None:
-        merged = base.__dict__.copy()
+        # slots dataclasses don't expose __dict__; use to_dict() instead.
+        merged = base.to_dict()
         merged.update(data)
         return merged
     return data
@@ -146,11 +148,13 @@ def get_runtime() -> AutoSuRuntime:
     from .. import __version__
 
     ffmpeg_path, ffmpeg_ok = _probe_ffmpeg()
+    # Surface the user-facing engine mode, not the internal model name.
+    current = load_autosu_settings()
     return AutoSuRuntime(
         ffmpeg_path=ffmpeg_path,
         ffmpeg_ok=ffmpeg_ok,
         cuda_available=_probe_cuda(),
-        model_loaded=settings.whisper_model,
+        engine_mode=str(getattr(current, "mode", "accuracy")),
         engine_version=__version__,
     )
 

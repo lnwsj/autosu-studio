@@ -8,7 +8,7 @@ Lifecycle:
   - Stops cleanly on app shutdown (drains current job, then exits)
 
 Why thread (not asyncio task)?
-  - The autosu engine is CPU/IO bound (Whisper, ffmpeg) and synchronous.
+  - The autosu engine is CPU/IO bound (audio engine + ffmpeg) and synchronous.
   - Single thread keeps SQLite writes serialised (no lock contention).
   - We can raise worker_max_concurrency later if needed (worker pool).
 """
@@ -117,7 +117,7 @@ class JobWorker(threading.Thread):
                 mem = get_memory_stats()
                 job_service.append_event(
                     self._current_job_id,
-                    f"[mem] post-job cleanup whisper={summary.get('whisper_released', 0)} "
+                    f"[mem] post-job cleanup engine_unloaded={summary.get('whisper_released', 0)} "
                     f"cached={summary.get('remaining_cached', 0)} {_format_mem(mem)}",
                     level="info",
                 )

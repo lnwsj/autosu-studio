@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .config import DATA_DIR, settings
+from .config import DATA_DIR, get_bundle_dir, settings
 from .db import init_schema
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
@@ -158,7 +158,8 @@ app.include_router(preflight_router.router)
 # ---------------------------------------------------------------------------
 # Static frontend
 # ---------------------------------------------------------------------------
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+# When running frozen (PyInstaller onefile), static/ is inside the bundle.
+STATIC_DIR = get_bundle_dir() / "static"
 
 
 @app.get("/", include_in_schema=False)

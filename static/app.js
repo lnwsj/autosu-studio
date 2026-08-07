@@ -413,7 +413,7 @@ const NewJobPage = {
       e.target.value = '';
     });
     // Settings overrides
-    ['opt-model', 'opt-language', 'opt-position', 'opt-words', 'opt-font-color', 'opt-spellfix'].forEach((id) => {
+    ['opt-mode', 'opt-language', 'opt-position', 'opt-words', 'opt-font-color'].forEach((id) => {
       $(`#${id}`).addEventListener('change', () => {
         NewJobPage.refreshSubmit();
         NewJobPage.checkPreflight();
@@ -547,7 +547,7 @@ const NewJobPage = {
   collectSettings() {
     return {
       subtitle_template_id: Store.selectedTemplate,
-      model_name: $('#opt-model').value,
+      mode: $('#opt-mode').value,
       language: $('#opt-language').value,
       position: $('#opt-position').value,
       max_words_per_line: parseInt($('#opt-words').value, 10) || 3,
@@ -643,10 +643,10 @@ const NewJobPage = {
     }
     const settings = NewJobPage.collectSettings();
     const payload = {
-      model_name: settings.model_name,
+      mode: settings.mode,
       file_size_bytes: target.file.size,
       duration_sec: 0, // we don't know duration until probe — use 0 (will assume avg)
-      ai_spellfix: settings.ai_spellfix_before_burn,
+      ai_spellfix: true, // always on
     };
     try {
       const r = await api('POST', '/api/preflight/warn', payload);
@@ -1309,10 +1309,10 @@ const SettingsPage = {
             `<option value="${t.id}" ${t.id === s.subtitle_template_id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
           ).join('')}</select>
         </label>
-        <label><span>Default model</span>
-          <select id="set-model">
-            ${['tiny', 'base', 'small', 'medium', 'large'].map((m) =>
-              `<option value="${m}" ${m === s.model_name ? 'selected' : ''}>${m}</option>`).join('')}
+        <label><span>Default mode</span>
+          <select id="set-mode">
+            ${['accuracy', 'speed', 'auto'].map((m) =>
+              `<option value="${m}" ${m === (s.mode || 'accuracy') ? 'selected' : ''}>${m}</option>`).join('')}
           </select>
         </label>
         <label><span>Default language</span>
@@ -1320,9 +1320,6 @@ const SettingsPage = {
         </label>
         <label><span>Default font size</span>
           <input id="set-font-size" type="number" min="20" max="500" value="${s.font_size}" />
-        </label>
-        <label><span>AI spellfix</span>
-          <input id="set-spellfix" type="checkbox" ${s.ai_spellfix_before_burn ? 'checked' : ''} />
         </label>
         <label><span>Speech check</span>
           <input id="set-speech-check" type="checkbox" ${s.speech_check_before_burn ? 'checked' : ''} />
@@ -1343,10 +1340,9 @@ const SettingsPage = {
   async saveAutosu() {
     const payload = {
       subtitle_template_id: $('#set-template').value,
-      model_name: $('#set-model').value,
+      mode: $('#set-mode').value,
       language: $('#set-language').value.trim() || 'auto',
       font_size: parseInt($('#set-font-size').value, 10) || 220,
-      ai_spellfix_before_burn: $('#set-spellfix').checked,
       speech_check_before_burn: $('#set-speech-check').checked,
     };
     try {
@@ -2120,7 +2116,7 @@ const DeveloperPage = {
         `curl -X POST ${base}/api/uploads/<upload_id>/complete \\`,
         `  -H "Authorization: Bearer ${token}" \\`,
         `  -H "Content-Type: application/json" \\`,
-        `  -d '{"filename":"myvideo.mp4","settings":{"subtitle_template_id":"yellow_pop","model_name":"tiny","language":"th","ai_spellfix_before_burn":true}}'`,
+        `  -d '{"filename":"myvideo.mp4","settings":{"subtitle_template_id":"yellow_pop","mode":"accuracy","language":"th"}}'`,
         '',
         '# 4. Poll job status',
         `curl ${base}/api/jobs/<job_id> \\`,
@@ -2151,9 +2147,8 @@ const DeveloperPage = {
         '        "filename": "myvideo.mp4",',
         '        "settings": {',
         '            "subtitle_template_id": "yellow_pop",',
-        '            "model_name": "tiny",',
+        '            "mode": "accuracy",',
         '            "language": "th",',
-        '            "ai_spellfix_before_burn": True,',
         '        },',
         '    })',
         'job_id = r.json()["job_id"]',
@@ -2200,9 +2195,8 @@ const DeveloperPage = {
         '    filename: "myvideo.mp4",',
         '    settings: {',
         '      subtitle_template_id: "yellow_pop",',
-        '      model_name: "tiny",',
+        '      mode: "accuracy",',
         '      language: "th",',
-        '      ai_spellfix_before_burn: true,',
         '    },',
         '  }),',
         '});',
@@ -2427,8 +2421,8 @@ const Wizard = {
     });
     // Bind model radio buttons
     document.addEventListener('change', (e) => {
-      if (e.target.name === 'opt-model-radio') {
-        const sel = $('#opt-model');
+      if (e.target.name === 'opt-mode-radio') {
+        const sel = $('#opt-mode');
         if (sel) sel.value = e.target.value;
         NewJobPage.refreshSubmit();
         NewJobPage.checkPreflight();
@@ -2484,8 +2478,7 @@ const Wizard = {
     const pos = $('#opt-position')?.value || 'middle';
     const words = $('#opt-words')?.value || '3';
     const color = $('#opt-font-color')?.value || '#FFFFFF';
-    const model = $('#opt-model')?.value || 'large';
-    const spellfix = $('#opt-spellfix')?.checked ?? true;
+    const mode = $('#opt-mode')?.value || 'accuracy';
     const tpl = Store.selectedTemplate || 'default';
     const tplObj = Store.templates.find((t) => t.id === tpl);
     const fileName = target?.file?.name || '(no file)';
@@ -2498,8 +2491,8 @@ const Wizard = {
       <div class="summary-row"><span>🌐 Language:</span><strong>${escapeHtml(lang)}</strong></div>
       <div class="summary-row"><span>📍 Position:</span><strong>${escapeHtml(pos)}</strong></div>
       <div class="summary-row"><span>📏 Max words/line:</span><strong>${escapeHtml(words)}</strong></div>
-      <div class="summary-row"><span>🤖 Model:</span><strong>${escapeHtml(model)}</strong></div>
-      <div class="summary-row"><span>✨ AI spellfix:</span><strong>${spellfix ? 'Yes' : 'No'}</strong></div>
+      <div class="summary-row"><span>🎯 Mode:</span><strong>${escapeHtml(mode)}</strong></div>
+      <div class="summary-row"><span>✨ AI polish:</span><strong>on (automatic)</strong></div>
       <div class="summary-row"><span>🖍 Font color:</span><strong style="color:${color}">${escapeHtml(color)}</strong></div>
     `;
   },

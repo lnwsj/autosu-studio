@@ -15,11 +15,30 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-APP_DIR = Path(__file__).resolve().parent.parent  # project root
-DATA_DIR = APP_DIR / "data"
-UPLOAD_DIR = DATA_DIR / "uploads"
-OUTPUT_DIR = DATA_DIR / "outputs"
-DB_PATH = DATA_DIR / "autosu.db"
+# When frozen (PyInstaller onefile), sys._MEIPASS is the bundle's temp dir
+# where static/ and bundled ffmpeg live. The runtime data dir (db, uploads,
+# outputs) should live next to the .exe so it persists across runs.
+import sys as _sys
+
+if getattr(_sys, "frozen", False):
+    _BUNDLE_DIR = Path(_sys._MEIPASS)  # type: ignore[attr-defined]
+    APP_DIR = Path(_sys.executable).resolve().parent
+    DATA_DIR = APP_DIR / "data"
+    UPLOAD_DIR = DATA_DIR / "uploads"
+    OUTPUT_DIR = DATA_DIR / "outputs"
+    DB_PATH = DATA_DIR / "autosu.db"
+else:
+    _BUNDLE_DIR = Path(__file__).resolve().parent.parent
+    APP_DIR = _BUNDLE_DIR
+    DATA_DIR = APP_DIR / "data"
+    UPLOAD_DIR = DATA_DIR / "uploads"
+    OUTPUT_DIR = DATA_DIR / "outputs"
+    DB_PATH = DATA_DIR / "autosu.db"
+
+
+def get_bundle_dir() -> Path:
+    """Return the PyInstaller bundle dir (or project root in dev)."""
+    return _BUNDLE_DIR
 
 
 def _ensure_dirs() -> None:
@@ -67,7 +86,10 @@ class Settings(BaseSettings):
     forced_video_encoder: str = Field(default="")  # e.g. "h264_nvenc"
 
     # ---- Whisper / autosu_engine ----
-    whisper_model: str = Field(default="large")  # tiny|base|small|medium|large|pathumma
+    # Default model is "pathumma" (Thai-specialized Whisper large-v3 from NECTEC)
+    # which gives the best Thai accuracy. The engine has a VRAM-aware fallback
+    # that auto-switches to medium/small if the GPU doesn't have enough VRAM.
+    whisper_model: str = Field(default="pathumma")  # pathumma|tiny|base|small|medium|large
     whisper_models_dir: Path = Field(default=APP_DIR / "models" / "whisper")
     whisper_unload_after_run: bool = Field(default=True)
     whisper_cache_max_models: int = Field(default=2)

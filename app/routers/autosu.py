@@ -129,9 +129,9 @@ def suggest_templates(
         f"Make each reason 8-15 words. Only return the JSON array, no other text."
     )
 
-    # Try to call M3; fall back to heuristic if it fails
+    # Try to call AI polish API; fall back to heuristic if it fails
     if not api_key:
-        logger.info("No MINIMAX_API_KEY — using heuristic for suggest-templates")
+        logger.info("No AI polish key — using heuristic for suggest-templates")
     else:
         try:
             body = _json.dumps({

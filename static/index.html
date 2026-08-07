@@ -101,7 +101,7 @@
                     <div class="landing-feature">
                         <div class="landing-feature-icon">🤖</div>
                         <h3 data-i18n="landing.feature2.title">Accurate AI Transcription</h3>
-                        <p data-i18n="landing.feature2.desc">Whisper + M3 spell-fix in multiple languages.</p>
+                        <p data-i18n="landing.feature2.desc">High-quality Thai transcription with AI polish in multiple languages.</p>
                     </div>
                     <div class="landing-feature">
                         <div class="landing-feature-icon">🔓</div>
@@ -350,83 +350,55 @@
                     </div>
                 </div>
 
-                <!-- Step 5: Model -->
+                <!-- Step 5: Engine Mode -->
                 <div class="panel" data-wizard-panel="5" style="display:none;">
                     <div class="panel-header">
-                        <div class="panel-title"><span class="wizard-badge">5</span> Whisper Model</div>
+                        <div class="panel-title"><span class="wizard-badge">5</span> <span data-i18n="wizard.step5_title">Engine Mode</span></div>
                     </div>
                     <div class="panel-body">
-                        <p class="form-hint" style="margin-top:0;">Larger = more accurate, but slower + needs more VRAM. Preflight will warn you.</p>
-                        <div class="model-grid">
-                            <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="tiny" />
-                                <div class="model-card-body">
-                                    <div class="model-name">⚡ tiny</div>
-                                    <div class="model-meta">~400MB VRAM · 32x realtime</div>
-                                    <div class="model-desc">Quick drafts, test only</div>
+                        <p class="form-hint" style="margin-top:0;" data-i18n="wizard.step5_hint">Choose quality vs. speed. The engine picks the best backend automatically.</p>
+                        <div class="mode-grid">
+                            <label class="mode-card mode-card-accuracy">
+                                <input type="radio" name="opt-mode-radio" value="accuracy" checked />
+                                <div class="mode-card-body">
+                                    <div class="mode-icon">🎯</div>
+                                    <div class="mode-name"><span data-i18n="mode.accuracy_name">แม่นยำ</span></div>
+                                    <div class="mode-name-en">Accuracy</div>
+                                    <div class="mode-meta" data-i18n="mode.accuracy_meta">~2.3 GB VRAM · best Thai accuracy · AI polish on</div>
+                                    <div class="mode-desc" data-i18n="mode.accuracy_desc">Best quality. Recommended for important videos.</div>
                                 </div>
                             </label>
-                            <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="base" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🔵 base</div>
-                                    <div class="model-meta">~800MB VRAM · 16x realtime</div>
-                                    <div class="model-desc">Casual content</div>
+                            <label class="mode-card mode-card-speed">
+                                <input type="radio" name="opt-mode-radio" value="speed" />
+                                <div class="mode-card-body">
+                                    <div class="mode-icon">⚡</div>
+                                    <div class="mode-name"><span data-i18n="mode.speed_name">เร็ว</span></div>
+                                    <div class="mode-name-en">Fast</div>
+                                    <div class="mode-meta" data-i18n="mode.speed_meta">~2.1 GB VRAM · ~4× faster · AI polish on</div>
+                                    <div class="mode-desc" data-i18n="mode.speed_desc">Quick turnaround. Good for drafts + long videos.</div>
                                 </div>
                             </label>
-                            <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="small" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🟢 small</div>
-                                    <div class="model-meta">~1.5GB VRAM · 6x realtime</div>
-                                    <div class="model-desc">Recommended for most</div>
-                                </div>
-                            </label>
-                            <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="medium" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🟡 medium</div>
-                                    <div class="model-meta">~3GB VRAM · 2x realtime</div>
-                                    <div class="model-desc">Better accuracy</div>
-                                </div>
-                            </label>
-                            <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
-                                <input type="radio" name="opt-model-radio" value="pathumma" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">Pathumma (TH)</span></div>
-                                    <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
-                                    <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
-                                </div>
-                            </label>
-                            <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
-                                <input type="radio" name="opt-model-radio" value="pathumma" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">Pathumma (TH)</span></div>
-                                    <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
-                                    <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
-                                </div>
-                            </label>
-                            <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="large" checked />
-                                <div class="model-card-body">
-                                    <div class="model-name">🔴 large</div>
-                                    <div class="model-meta">~4.5GB VRAM · 1x realtime</div>
-                                    <div class="model-desc">Best accuracy</div>
+                            <label class="mode-card mode-card-auto">
+                                <input type="radio" name="opt-mode-radio" value="auto" />
+                                <div class="mode-card-body">
+                                    <div class="mode-icon">🔄</div>
+                                    <div class="mode-name"><span data-i18n="mode.auto_name">อัตโนมัติ</span></div>
+                                    <div class="mode-name-en">Auto</div>
+                                    <div class="mode-meta" data-i18n="mode.auto_meta">VRAM-aware · engine decides</div>
+                                    <div class="mode-desc" data-i18n="mode.auto_desc">Picks the best backend based on your GPU's free memory.</div>
                                 </div>
                             </label>
                         </div>
-                        <!-- Keep original select for backend compat -->
-                        <select id="opt-model" style="display:none;">
-                            <option value="tiny">tiny</option>
-                            <option value="base">base</option>
-                            <option value="small">small</option>
-                            <option value="medium">medium</option>
-                            <option value="large" selected>large</option>
+                        <!-- Hidden select for backend compat -->
+                        <select id="opt-mode" style="display:none;">
+                            <option value="accuracy" selected>accuracy</option>
+                            <option value="speed">speed</option>
+                            <option value="auto">auto</option>
                         </select>
-                        <label class="spellfix-toggle" style="margin-top:1rem;">
-                            <input id="opt-spellfix" type="checkbox" checked />
-                            <span>AI spellfix (M3) — fixes common ASR errors</span>
-                        </label>
+                        <!-- Note: AI polish is always on — no user toggle needed. -->
+                        <p class="form-hint" style="margin-top:1rem;">
+                            <span data-i18n="mode.polish_note">AI polish is always applied automatically before burning.</span>
+                        </p>
                         <div class="wizard-nav">
                             <button class="btn btn-ghost wizard-prev" data-from="5" type="button">← Back</button>
                             <button class="btn btn-primary wizard-next" data-from="5" type="button">Next: Preflight →</button>

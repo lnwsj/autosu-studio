@@ -26,18 +26,16 @@ from ..config import DATA_DIR
 logger = logging.getLogger("autosu.preflight")
 router = APIRouter(prefix="/api/preflight", tags=["preflight"])
 
-# Whisper model approximate VRAM requirements (in MB) — actual usage may vary
-WHISPER_VRAM_MB = {
-    "tiny": 400,
-    "base": 800,
-    "small": 1500,
-    "medium": 3000,
-    "large": 4500,
-    "large-v2": 4500,
-    "large-v3": 4500,
-    # Sprint 4: Pathumma (Thai-specialized Whisper large-v3, HF transformers fp16)
-    # 1.55B params, ~2.3GB VRAM, same speed (RTF 0.27x)
-    "pathumma": 2300,
+# Engine mode → approximate VRAM requirements (in MB) — actual usage may vary.
+# Internal model names are NEVER exposed in API responses.
+ENGINE_VRAM_MB = {
+    "accuracy": 2300,  # accuracy-mode engine (Thai-specialized large-v3 fp16)
+    "speed":    2100,  # fast-mode engine (medium fp16)
+    "tiny":     700,
+    "base":     800,
+    "small":   1500,
+    "medium":  2100,
+    "large":   4500,
 }
 
 
@@ -121,7 +119,7 @@ def preflight(_: Annotated[dict, Depends(get_current_user)]) -> dict[str, Any]:
             "disk_total_gb": disk_total_gb,
             "disk_free_gb": disk_free_gb,
         },
-        "whisper_vram_mb": WHISPER_VRAM_MB,
+        "engine_vram_mb": ENGINE_VRAM_MB,
     }
 
 
@@ -134,13 +132,15 @@ def preflight_warn(
 
     Request body:
       {
-        "model_name": "large",
+        "mode": "accuracy" | "speed" | "auto",
         "file_size_bytes": 50000000,
         "duration_sec": 27,
         "ai_spellfix": true
       }
     """
-    model_name = str(payload.get("model_name") or "large").lower()
+    mode = str(payload.get("mode") or "accuracy").strip().lower()
+    if mode not in {"accuracy", "speed", "auto"}:
+        mode = "accuracy"
     file_size_bytes = int(payload.get("file_size_bytes") or 0)
     duration_sec = float(payload.get("duration_sec") or 0)
     ai_spellfix = bool(payload.get("ai_spellfix", True))
@@ -153,57 +153,44 @@ def preflight_warn(
     du = shutil.disk_usage(DATA_DIR)
     disk_free_gb = du.free // (1024 ** 3)
     # Estimates
-    model_vram = WHISPER_VRAM_MB.get(model_name, 4500)
-    est_transcribe_sec = duration_sec * 2.5  # ~2.5x real-time for whisper
+    engine_vram = ENGINE_VRAM_MB.get(mode, 4500)
+    # accuracy ≈ 2.5x realtime, speed ≈ 0.5x realtime
+    if mode == "accuracy":
+        est_transcribe_sec = duration_sec * 2.5
+    elif mode == "speed":
+        est_transcribe_sec = duration_sec * 0.5
+    else:
+        est_transcribe_sec = duration_sec * 1.5
     est_spellfix_sec = duration_sec * 1.5 if ai_spellfix else 0
     est_burn_sec = _estimate_burn_seconds(file_size_bytes, duration_sec)
     est_total_sec = est_transcribe_sec + est_spellfix_sec + est_burn_sec
     warnings: list[dict[str, str]] = []
-    if vram_free_mb > 0 and model_vram > vram_free_mb:
+    if vram_free_mb > 0 and engine_vram > vram_free_mb:
         warnings.append({
             "level": "error",
             "code": "vram_insufficient",
-            "message": f"Whisper '{model_name}' needs ~{model_vram}MB VRAM but only {vram_free_mb}MB free. "
-                       f"Use a smaller model (e.g. 'small' or 'medium') or wait for other jobs to finish.",
+            "message": f"mode='{mode}' needs ~{engine_vram}MB VRAM but only {vram_free_mb}MB free. "
+                       f"Switch to 'speed' mode or wait for other jobs to finish.",
         })
-    elif vram_free_mb > 0 and model_vram * 1.3 > vram_free_mb:
+    elif vram_free_mb > 0 and engine_vram * 1.3 > vram_free_mb:
         warnings.append({
             "level": "warn",
             "code": "vram_tight",
-            "message": f"Whisper '{model_name}' will use ~{model_vram}MB VRAM with only {vram_free_mb}MB free. "
-                       f"Consider 'small' or 'medium' for safety.",
+            "message": f"mode='{mode}' will use ~{engine_vram}MB VRAM with only {vram_free_mb}MB free. "
+                       f"Consider 'speed' mode for safety.",
         })
-    if file_size_bytes > 500_000_000 and model_name in ("large", "large-v2", "large-v3"):
+    if file_size_bytes > 500_000_000 and mode == "accuracy":
         warnings.append({
             "level": "warn",
             "code": "slow_large_file",
-            "message": f"Large file ({file_size_bytes // 1024 // 1024}MB) with '{model_name}' model will take ~{int(est_total_sec // 60)} min. "
-                       f"Use 'small' or 'medium' for 2-3× speedup.",
+            "message": f"Large file ({file_size_bytes // 1024 // 1024}MB) with 'accuracy' mode will take ~{int(est_total_sec // 60)} min. "
+                       f"Switch to 'speed' mode for 2-3× speedup.",
         })
     if duration_sec > 1800 and ai_spellfix:
         warnings.append({
             "level": "info",
             "code": "long_with_spellfix",
-            "message": f"Long video ({int(duration_sec // 60)} min) with AI spellfix may take {int(est_total_sec // 60)}-{int(est_total_sec // 60) + 5} min. "
-                       f"Disable spellfix in settings to skip ~{int(est_spellfix_sec // 60)} min.",
-        })
-    if disk_free_gb < 5:
-        warnings.append({
-            "level": "error",
-            "code": "disk_low",
-            "message": f"Only {disk_free_gb}GB disk free. Need at least 5GB for output.",
-        })
-    elif disk_free_gb < 10:
-        warnings.append({
-            "level": "warn",
-            "code": "disk_tight",
-            "message": f"Only {disk_free_gb}GB disk free. Large videos may fill it up.",
-        })
-    if avail_ram_mb < 2000 and not gpu:
-        warnings.append({
-            "level": "warn",
-            "code": "low_ram_no_gpu",
-            "message": f"Only {avail_ram_mb}MB RAM and no GPU. Whisper will be slow. Use 'tiny' or 'base' model.",
+            "message": f"Long video ({int(duration_sec // 60)} min) with AI polish may take {int(est_total_sec // 60)}-{int(est_total_sec // 60) + 5} min.",
         })
     return {
         "warnings": warnings,
@@ -213,9 +200,9 @@ def preflight_warn(
             "burn_sec": int(est_burn_sec),
             "total_sec": int(est_total_sec),
         },
-        "model": {
-            "name": model_name,
-            "vram_mb": model_vram,
+        "engine": {
+            "mode": mode,
+            "vram_mb": engine_vram,
         },
         "vram_free_mb": vram_free_mb,
     }

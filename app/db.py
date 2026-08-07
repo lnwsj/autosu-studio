@@ -256,19 +256,103 @@ def get_connection():
     conn = getattr(_local, "conn", None)
     if conn is not None:
         return conn
-    conn = sqlite3.connect(
+    raw_conn = sqlite3.connect(
         str(DB_PATH),
         detect_types=sqlite3.PARSE_DECLTYPES,
         check_same_thread=False,
         timeout=30.0,
     )
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute("PRAGMA synchronous=NORMAL")
-    conn.execute("PRAGMA busy_timeout=30000")
+    raw_conn.row_factory = sqlite3.Row
+    raw_conn.execute("PRAGMA journal_mode=WAL")
+    raw_conn.execute("PRAGMA foreign_keys=ON")
+    raw_conn.execute("PRAGMA synchronous=NORMAL")
+    raw_conn.execute("PRAGMA busy_timeout=30000")
+    # Wrap with a tiny proxy that translates %s -> ? on the fly.
+    # Some code paths in the app (e.g. api_tokens router) were written
+    # for MySQL syntax with %s placeholders. SQLite expects ?.
+    conn = _SQLiteProxy(raw_conn)
     _local.conn = conn
     return conn
+
+
+class _SQLiteProxy:
+    """Thin proxy around sqlite3.Connection that translates %s -> ? for execute().
+
+    sqlite3.Connection's execute/executemany are read-only builtins, so we
+    intercept them at the proxy layer.
+    """
+
+    __slots__ = ("_raw",)
+
+    def __init__(self, raw: sqlite3.Connection) -> None:
+        self._raw = raw
+
+    def execute(self, sql, params=()):
+        return self._raw.execute(_sqlite_qmark(sql), params)
+
+    def executemany(self, sql, params_seq):
+        return self._raw.executemany(_sqlite_qmark(sql), params_seq)
+
+    def executescript(self, sql):
+        return self._raw.executescript(sql)
+
+    def commit(self):
+        return self._raw.commit()
+
+    def rollback(self):
+        return self._raw.rollback()
+
+    def close(self):
+        return self._raw.close()
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+
+def _sqlite_qmark(sql):
+    """Convert MySQL-style %s placeholders to SQLite ? for SQLite backend.
+    Ignores %s that appear inside string literals (single or double quoted).
+    """
+    if not sql or "%s" not in sql:
+        return sql
+    out = []
+    in_s = False
+    in_d = False
+    for ch in sql:
+        if ch == "'" and not in_d:
+            in_s = not in_s
+            out.append(ch)
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+            out.append(ch)
+        elif ch == "%" and not in_s and not in_d:
+            # check next char is 's'
+            nxt_idx = len(out) + 1
+            # look ahead by peeking at next in original sql — we'll re-scan instead
+            out.append("?")
+        else:
+            out.append(ch)
+    # Now we need a smarter version that only replaces %s (not modulo)
+    # Reset with a real two-pass approach:
+    out2 = []
+    i = 0
+    in_s = False
+    in_d = False
+    while i < len(sql):
+        ch = sql[i]
+        if ch == "'" and not in_d:
+            in_s = not in_s
+            out2.append(ch)
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+            out2.append(ch)
+        elif ch == "%" and not in_s and not in_d and i + 1 < len(sql) and sql[i + 1] == "s":
+            out2.append("?")
+            i += 1  # skip the 's'
+        else:
+            out2.append(ch)
+        i += 1
+    return "".join(out2)
 
 
 @contextmanager

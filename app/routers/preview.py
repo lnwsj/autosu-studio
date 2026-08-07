@@ -93,7 +93,7 @@ def _make_settings(template_id: str, font_path: str | None, font_color: str | No
         max_words_per_line=4,
         max_syllables_per_line=6,
         speech_check_before_burn=False,
-        ai_spellfix_before_burn=False,
+        audio_polish=False,
     )
     return settings
 
