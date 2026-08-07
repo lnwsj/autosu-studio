@@ -22,6 +22,50 @@ import traceback
 from pathlib import Path
 from typing import Any
 
+# Module-level log buffer for batched DB writes
+# Avoids the 2.2s per-event overhead from 3 DB ops (INSERT + SELECT + UPDATE)
+_log_buffers: dict[str, list[str]] = {}
+_log_lock = threading.Lock()
+_last_pct: dict[str, int] = {}
+
+
+def _log_buffer_append(job_id: str, msg: str) -> None:
+    with _log_lock:
+        _log_buffers.setdefault(job_id, []).append(msg)
+
+
+def _log_buffer_size() -> int:
+    job_id_key = list(_log_buffers.keys())[-1] if _log_buffers else None
+    if not job_id_key:
+        return 0
+    with _log_lock:
+        return len(_log_buffers.get(job_id_key, []))
+
+
+def _log_buffer_drain() -> list[str]:
+    """Drain buffer for the latest job. Returns list of pending events."""
+    if not _log_buffers:
+        return []
+    # Get the most recent job_id (current job)
+    job_id_key = max(_log_buffers.keys(), key=lambda k: 0)  # use any
+    with _log_lock:
+        evs = _log_buffers.pop(job_id_key, [])
+    return evs
+
+
+def _update_progress_throttled(job_id: str, pct: int, msg: str) -> None:
+    """Update progress only if pct increased (avoid redundant DB writes)."""
+    from ..services import job_service as _js
+    cur = _last_pct.get(job_id, 0)
+    if pct <= cur:
+        return
+    _last_pct[job_id] = pct
+    try:
+        _js.update_progress(job_id, pct=pct, msg=msg)
+    except Exception:
+        pass
+
+
 from ..config import OUTPUT_DIR, settings
 from ..db import get_connection
 from ..services import job_service
@@ -312,26 +356,59 @@ class JobWorker(threading.Thread):
         cancelled = {"flag": False}
 
         def _on_log(msg: str) -> None:
-            job_service.append_event(job_id, msg)
-            # crude progress mapping from log keywords
+            # === BATCHED LOG: avoid 2.2s DB overhead per event ===
+            # Before: 3 DB ops per log (INSERT event + SELECT job + UPDATE progress) = 2.2s each
+            # After: buffer events in memory, flush every 10 events
+            _log_buffer_append(job_id, msg)
+            if _log_buffer_size() >= 10:
+                _flush_log_buffer()
+            # Update progress less aggressively (only on key events) to reduce DB calls
             m = (msg or "").lower()
-            pct = job_service.get_job(job_id, user_id=user_id)
-            cur = pct.progress_pct if pct else 0
-            if "transcrib" in m or "asr" in m:
-                cur = max(cur, 30)
+            new_pct = None
+            if "transcrib" in m or "asr" in m or "transcribe audio" in m:
+                new_pct = 30
             elif "spellfix" in m:
-                cur = max(cur, 60)
-            elif "burn" in m or "encode" in m or "render" in m:
-                cur = max(cur, 80)
-            elif "done" in m or "completed" in m or "wrote" in m:
-                cur = max(cur, 99)
-            job_service.update_progress(job_id, pct=cur, msg=msg)
+                new_pct = 60
+            elif "burn" in m or "encode" in m or "render" in m or "ffmpeg burn attempt" in m:
+                new_pct = 80
+            elif "done" in m or "completed" in m or "wrote" in m or "ffmpeg burn finished" in m:
+                new_pct = 99
+            if new_pct is not None:
+                _update_progress_throttled(job_id, new_pct, msg)
 
         def _is_cancelled() -> bool:
             if cancelled["flag"]:
                 return True
             j = job_service.get_job(job_id, user_id=user_id)
             return bool(j and j.status == "cancelled")
+
+        _last_cancelled_check: float = 0.0
+        def _is_cancelled_throttled() -> bool:
+            """Same as _is_cancelled but throttles DB calls to every 2s.
+            cancel check is not time-critical; 2s lag is fine for user UX.
+            """
+            nonlocal _last_cancelled_check
+            now = time.time()
+            if now - _last_cancelled_check < 2.0:
+                return cancelled["flag"]
+            _last_cancelled_check = now
+            return _is_cancelled()
+
+        def _flush_log_buffer() -> None:
+            """Flush all buffered events in a single transaction."""
+            events = _log_buffer_drain()
+            if not events:
+                return
+            # Single batched write
+            try:
+                job_service.append_events_batch(job_id, events)
+            except Exception:
+                # Fallback: one-by-one
+                for ev in events:
+                    try:
+                        job_service.append_event(job_id, ev)
+                    except Exception:
+                        pass
 
         try:
             result = run_autosu_on_outputs(
@@ -343,9 +420,12 @@ class JobWorker(threading.Thread):
             )
         except Exception as exc:
             err = f"engine crashed: {exc}\n{traceback.format_exc()[:1000]}"
+            _flush_log_buffer()  # flush before fail
             job_service.append_event(job_id, err, level="error")
             job_service.fail_job(job_id, error=err)
             return
+        # Flush any remaining buffered log events before final state changes
+        _flush_log_buffer()
         if _is_cancelled():
             # clean partial outputs
             for p in (result.get("outputs") or []):

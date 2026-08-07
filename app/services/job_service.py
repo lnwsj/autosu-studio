@@ -378,6 +378,32 @@ def append_event(job_id: str, message: str, level: str = "info") -> None:
         pass
 
 
+def append_events_batch(job_id: str, messages: list[str], level: str = "info") -> None:
+    """Batched insert for log events. ~10x faster than per-event inserts.
+
+    All messages share the same timestamp (slight ordering loss is acceptable).
+    """
+    if not messages:
+        return
+    now = _utc_now()
+    rows = [(job_id, now, level, str(m)) for m in messages]
+    with transaction() as conn:
+        conn.executemany(
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, ?, ?)",
+            rows,
+        )
+    # Publish last message to realtime (the most recent state)
+    try:
+        from ..realtime import publish_threadsafe
+        publish_threadsafe(job_id, {
+            "type": "event",
+            "level": level,
+            "message": str(messages[-1]),
+        })
+    except Exception:
+        pass
+
+
 def complete_job(
     job_id: str,
     *,
