@@ -75,8 +75,12 @@ async def get_batch(
         status_filter="*",
         search="",
     )
-    # Filter to just this batch
-    jobs = [j for j in jobs if j.get("batch_id") == batch_id]
+    # Filter to just this batch (jobs are JobOut models, convert to dict)
+    jobs = [
+        j.model_dump() if hasattr(j, "model_dump") else dict(j)
+        for j in jobs
+        if j.batch_id == batch_id
+    ]
 
     return {
         "batch": batch,
@@ -114,7 +118,12 @@ async def download_batch(
     all_jobs, _ = job_service.list_jobs(
         user_id=int(user["id"]), limit=200, offset=0, status_filter="*", search=""
     )
-    jobs = [j for j in all_jobs if j.get("batch_id") == batch_id]
+    # Convert JobOut to dict for consistent dict-like access
+    jobs = [
+        j.model_dump() if hasattr(j, "model_dump") else dict(j)
+        for j in all_jobs
+        if j.batch_id == batch_id
+    ]
 
     if not jobs:
         raise HTTPException(status_code=404, detail="no jobs in batch")

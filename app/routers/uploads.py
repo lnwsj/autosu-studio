@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 
 from ..config import UPLOAD_DIR
 from ..deps import get_current_user
-from ..services import job_service
+from ..services import job_service, ratelimit_service
 
 
 router = APIRouter(prefix="/api/uploads", tags=["uploads"])
@@ -41,6 +41,33 @@ def _safe_filename(name: str) -> str:
     # Keep alnum, dot, dash, underscore, space
     safe = "".join(c if (c.isalnum() or c in "-_. ") else "_" for c in raw).strip(" .")
     return safe or f"upload_{int(time.time())}.mp4"
+
+
+@router.post("/init")
+def init_upload(
+    payload: dict,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> dict:
+    """Allocate an upload_id and return chunk_size + max_size."""
+    filename = _safe_filename(str(payload.get("filename", "")))
+    size = int(payload.get("size", 0) or 0)
+    if size <= 0:
+        raise HTTPException(status_code=400, detail="size must be > 0")
+    if size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"file too large: {size} > {MAX_FILE_SIZE}",
+        )
+    ext = Path(filename).suffix.lower()
+    if ext and ext not in ALLOWED_EXTS:
+        raise HTTPException(status_code=400, detail=f"extension {ext} not allowed")
+    upload_id = str(uuid.uuid4())
+    return {
+        "upload_id": upload_id,
+        "chunk_size": CHUNK_SIZE_DEFAULT,
+        "max_size": MAX_FILE_SIZE,
+        "filename_hint": filename,
+    }
 
 
 @router.post("/init")
@@ -99,10 +126,15 @@ async def upload_chunk(
 async def complete_upload(
     upload_id: str,
     payload: dict,
+    request: Request,
     user: Annotated[dict, Depends(get_current_user)],
 ) -> dict:
     """Assemble all chunks into the final file and create a new autosu job."""
     user_id = int(user["id"])
+
+    # ---- Rate limit: guest = 5/day, free user = 50/day, pro/admin = unlimited
+    rate_state = ratelimit_service.enforce_rate_limit(user)
+
     base_dir = UPLOAD_DIR / str(user_id) / upload_id
     if not base_dir.exists():
         raise HTTPException(status_code=404, detail="upload not found")
@@ -134,14 +166,29 @@ async def complete_upload(
     # Optional batch_id (created by client for grouping)
     batch_id = str(payload.get("batch_id") or "").strip()
 
-    # Create job
+    # Capture client IP (best-effort — works behind Cloudflare/nginx)
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or request.headers.get("x-real-ip", "").strip()
+        or (request.client.host if request.client else "")
+    )[:64]
+
+    # Create job (includes rate-limit metadata in settings_json)
+    settings_with_meta = dict(settings)
+    settings_with_meta["_rate_limit"] = {
+        "tier": rate_state["tier"],
+        "limit": rate_state["limit"],
+        "used_after": rate_state["used"] + 1,
+        "remaining_after": max(rate_state["remaining"] - 1, 0),
+    }
     job = job_service.create_autosu_job(
         user_id=user_id,
         input_path=str(final_path),
         input_filename=filename,
         input_size=total,
-        settings=settings,
+        settings=settings_with_meta,
         batch_id=batch_id,
+        client_ip=client_ip,
     )
 
     # If part of a batch, update batch stats
@@ -158,6 +205,13 @@ async def complete_upload(
         "size": total,
         "sha256": sha.hexdigest(),
         "job": job.model_dump(),
+        "rate_limit": {
+            "tier": rate_state["tier"],
+            "limit": rate_state["limit"],
+            "used": rate_state["used"] + 1,
+            "remaining": max(rate_state["remaining"] - 1, 0),
+            "resets_at": rate_state["resets_at"],
+        },
     }
 
 

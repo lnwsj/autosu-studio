@@ -20,6 +20,8 @@ const Store = {
   // Active upload tracking
   activeUpload: null,  // { upload_id, filename, size, file, xhr }
   selectedTemplate: 'yellow_pop',
+  // Rate limit state — refreshed after every upload, polled on app boot
+  rateLimit: { tier: 'guest', limit: 5, used: 0, remaining: 5, allowed: true, resets_at: '' },
 };
 
 // ---------------------------------------------------------------------------
@@ -50,6 +52,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------------------------------------------------------------------------
 // 3. API CLIENT (with auto-refresh)
 // ---------------------------------------------------------------------------
+// Expose to window for E2E tests
+window.__autosu_api = null;  // set at end of script
 async function api(method, path, body = null, options = {}) {
   const url = path.startsWith('http') ? path : `${API}${path}`;
   const init = { method, headers: { ...(options.headers || {}) } };
@@ -77,11 +81,31 @@ async function api(method, path, body = null, options = {}) {
   }
   if (!resp.ok) {
     let detail = `${resp.status}`;
+    let detailObj = null;
     try {
       const data = await resp.json();
+      detailObj = data;
       detail = data.detail ?? data.message ?? JSON.stringify(data);
     } catch {}
-    throw new ApiError(resp.status, detail);
+    const err = new ApiError(resp.status, detail);
+    err.detail = detailObj;
+    // Special: 429 daily-limit — surface a friendly toast + update Store
+    if (resp.status === 429 && detailObj && (detailObj.error === 'daily_limit_reached' || (typeof detailObj === 'object' && detailObj.detail && detailObj.detail.error === 'daily_limit_reached'))) {
+      // FastAPI wraps our detail inside {detail: {...}} when raised as HTTPException
+      const inner = detailObj.detail || detailObj;
+      if (inner.limit !== undefined) {
+        Store.rateLimit = {
+          tier: inner.tier || 'guest',
+          limit: inner.limit,
+          used: inner.used,
+          remaining: inner.remaining,
+          allowed: false,
+          resets_at: inner.resets_at || '',
+        };
+      }
+      UIRateLimit.showLimitHit(inner);
+    }
+    throw err;
   }
   const ct = resp.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
@@ -386,7 +410,109 @@ async function afterLogin() {
   }
   showApp();
   NewJobPage.renderTemplates();
+  // Refresh rate-limit state in background
+  UIRateLimit.refresh().catch(() => {});
 }
+
+// ---------------------------------------------------------------------------
+// 7b. RATE LIMIT UI
+// ---------------------------------------------------------------------------
+const UIRateLimit = {
+  async refresh() {
+    try {
+      const data = await api('GET', '/api/rate_limit', null, { noAuth: false });
+      Store.rateLimit = {
+        tier: data.tier,
+        tier_label: data.tier_label,
+        limit: data.limit,
+        used: data.used,
+        remaining: data.remaining,
+        allowed: data.allowed,
+        resets_at: data.resets_at,
+      };
+      this.render();
+    } catch (e) {
+      // Non-fatal — UI just won't show the badge
+    }
+  },
+
+  render() {
+    const rl = Store.rateLimit;
+    if (!rl || rl.limit < 0) {
+      // Unlimited tier — show small "Pro/Admin" badge
+      this.hide();
+      return;
+    }
+    const host = $('#upload-queue')?.parentElement || document.body;
+    let badge = $('#rate-limit-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'rate-limit-badge';
+      badge.className = 'rate-limit-badge';
+      // Insert above the upload area
+      const target = $('#upload-section') || $('main') || document.body;
+      target.prepend(badge);
+    }
+    const pct = (rl.used / rl.limit) * 100;
+    const danger = rl.remaining <= 0;
+    const warn = rl.remaining <= 1 && !danger;
+    badge.className = `rate-limit-badge ${danger ? 'is-danger' : warn ? 'is-warn' : ''}`;
+    badge.innerHTML = `
+      <div class="rlb-icon">${danger ? '🚫' : rl.tier === 'guest' ? '👤' : '🆓'}</div>
+      <div class="rlb-text">
+        <div class="rlb-line1">
+          ${danger
+            ? `ครบ ${rl.limit} คลิป/วันแล้ว — <a href="#" id="rlb-signup">สมัครสมาชิก</a> เพื่อใช้ไม่จำกัด`
+            : `ใช้ไป <b>${rl.used}/${rl.limit}</b> คลิปวันนี้ (${rl.tier_label})`}
+        </div>
+        <div class="rlb-bar"><div class="rlb-bar-fill" style="width:${Math.min(pct, 100)}%;"></div></div>
+      </div>
+      <button class="rlb-close" title="ปิด">×</button>
+    `;
+    badge.style.display = 'flex';
+    badge.querySelector('.rlb-close')?.addEventListener('click', () => this.hide());
+    badge.querySelector('#rlb-signup')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      // Switch to auth view
+      document.querySelector('[data-view="auth"]')?.click();
+    });
+  },
+
+  hide() {
+    const badge = $('#rate-limit-badge');
+    if (badge) badge.style.display = 'none';
+  },
+
+  showLimitHit(detail) {
+    // Big modal toast — guest hit 5/day
+    const isGuest = (detail.tier || 'guest') === 'guest';
+    const html = `
+      <div class="rl-modal-backdrop"></div>
+      <div class="rl-modal">
+        <div class="rl-modal-icon">🚫</div>
+        <h2>ครบ ${detail.limit} คลิป/วันแล้ว</h2>
+        <p>คุณใช้งานในฐานะ <b>Guest</b> ได้สูงสุด ${detail.limit} คลิปต่อวัน<br>
+           <small>${detail.used}/${detail.limit} used today (resets ${detail.resets_at ? new Date(detail.resets_at).toLocaleString() : 'tomorrow'})</small></p>
+        <div class="rl-modal-actions">
+          <a href="#" id="rl-modal-signup" class="btn btn-primary">✨ สมัครสมาชิก — ใช้ไม่จำกัด</a>
+          <button id="rl-modal-close" class="btn">ปิด</button>
+        </div>
+      </div>
+    `;
+    const wrap = document.createElement('div');
+    wrap.id = 'rl-modal-host';
+    wrap.innerHTML = html;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.querySelector('#rl-modal-close').addEventListener('click', close);
+    wrap.querySelector('.rl-modal-backdrop').addEventListener('click', close);
+    wrap.querySelector('#rl-modal-signup').addEventListener('click', (e) => {
+      e.preventDefault();
+      close();
+      document.querySelector('[data-view="auth"]')?.click();
+    });
+  },
+};
 
 // ---------------------------------------------------------------------------
 // 8. NEW JOB PAGE
@@ -655,6 +781,18 @@ const NewJobPage = {
       item.jobId = complete.job_id;
       item.status = 'done';
       NewJobPage.renderQueue();
+      // Update rate-limit from response (server-authoritative)
+      if (complete.rate_limit) {
+        Store.rateLimit = {
+          tier: complete.rate_limit.tier,
+          limit: complete.rate_limit.limit,
+          used: complete.rate_limit.used,
+          remaining: complete.rate_limit.remaining,
+          allowed: complete.rate_limit.remaining > 0,
+          resets_at: complete.rate_limit.resets_at,
+        };
+        UIRateLimit.render();
+      }
       // Navigate to first job detail
       if (idx === 0 || !NewJobPage._navigated) {
         NewJobPage._navigated = true;
@@ -665,6 +803,8 @@ const NewJobPage = {
       item.status = 'error';
       item.error = err.message;
       NewJobPage.renderQueue();
+      // Re-render rate limit (e.g. 429 already updated Store + showed modal)
+      UIRateLimit.render();
       toast(`Upload failed: ${err.message}`, 'error');
     }
   },
@@ -2741,3 +2881,8 @@ function closeTemplatePreview() {
   const v = _previewModalEl.querySelector('video');
   if (v) v.pause();
 }
+
+// Expose for E2E tests
+window.__autosu_api = api;
+window.__autosu_store = Store;
+window.__autosu_ratelimit_ui = UIRateLimit;

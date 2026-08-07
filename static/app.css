@@ -1799,3 +1799,107 @@ input[type="date"].hidden { display: none; }
   .wizard-stepper { flex-wrap: wrap; }
   .wizard-step { flex: 1; min-width: 40px; justify-content: center; }
 }
+
+/* =============================================================
+   Rate Limit Badge + Modal (guest = 5/day, free = 50/day)
+   ============================================================= */
+.rate-limit-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem 0;
+  background: linear-gradient(135deg, rgba(255, 184, 77, 0.10), rgba(255, 184, 77, 0.05));
+  border: 1px solid rgba(255, 184, 77, 0.30);
+  border-radius: 10px;
+  color: #e0e0e0;
+  font-size: 0.9rem;
+  position: relative;
+  transition: all 0.2s ease;
+}
+.rate-limit-badge.is-warn {
+  background: linear-gradient(135deg, rgba(255, 152, 0, 0.15), rgba(255, 152, 0, 0.05));
+  border-color: rgba(255, 152, 0, 0.5);
+}
+.rate-limit-badge.is-danger {
+  background: linear-gradient(135deg, rgba(244, 67, 54, 0.15), rgba(244, 67, 54, 0.05));
+  border-color: rgba(244, 67, 54, 0.6);
+  animation: pulse-danger 2s ease-in-out infinite;
+}
+@keyframes pulse-danger {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(244, 67, 54, 0.15); }
+}
+.rate-limit-badge .rlb-icon { font-size: 1.5rem; }
+.rate-limit-badge .rlb-text { flex: 1; }
+.rate-limit-badge .rlb-line1 { margin-bottom: 0.4rem; }
+.rate-limit-badge .rlb-line1 a {
+  color: var(--accent, #ffb84d);
+  text-decoration: underline;
+  font-weight: 600;
+}
+.rate-limit-badge .rlb-bar {
+  height: 4px;
+  background: rgba(255,255,255,0.10);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.rate-limit-badge .rlb-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffb84d, #ff9800);
+  transition: width 0.4s ease;
+}
+.rate-limit-badge.is-danger .rlb-bar-fill {
+  background: linear-gradient(90deg, #f44336, #d32f2f);
+}
+.rate-limit-badge .rlb-close {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.5rem;
+}
+.rate-limit-badge .rlb-close:hover { color: #fff; }
+
+/* Modal — guest hit daily limit */
+#rl-modal-host {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rl-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+}
+.rl-modal {
+  position: relative;
+  background: linear-gradient(135deg, #1a1a1a, #0f0f0f);
+  border: 1px solid #333;
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.rl-modal-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+.rl-modal h2 { color: #ffb84d; margin: 0 0 0.75rem 0; font-size: 1.4rem; }
+.rl-modal p { color: #ccc; margin: 0 0 1.5rem 0; line-height: 1.5; }
+.rl-modal p small { color: #888; font-size: 0.8rem; }
+.rl-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rl-modal-actions .btn { padding: 0.7rem 1.2rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+.rl-modal-actions .btn-primary { background: linear-gradient(135deg, #ffb84d, #ff9800); color: #000; }
+.rl-modal-actions .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255, 184, 77, 0.4); }
+.rl-modal-actions .btn { background: rgba(255,255,255,0.08); color: #ccc; }
+.rl-modal-actions .btn:hover { background: rgba(255,255,255,0.15); }

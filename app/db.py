@@ -379,6 +379,7 @@ CREATE INDEX IF NOT EXISTS idx_batches_user ON batches(user_id, created_at);
 
 ALTER TABLE jobs ADD COLUMN batch_id TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_jobs_batch ON jobs(batch_id);
+CREATE INDEX IF NOT EXISTS idx_jobs_user_created ON jobs(user_id, created_at);
 """
 
 
@@ -477,9 +478,11 @@ CREATE TABLE IF NOT EXISTS batches (
 # Idempotent column migrations — table, column, type (backend-specific syntax)
 _MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = (
     ("jobs", "batch_id", "TEXT NOT NULL DEFAULT ''"),
+    ("jobs", "client_ip", "TEXT NOT NULL DEFAULT ''"),
 )
 _MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = (
     ("jobs", "batch_id", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    ("jobs", "client_ip", "VARCHAR(64) NOT NULL DEFAULT ''"),
 )
 
 

@@ -51,6 +51,7 @@ def _row_to_job(row: Any) -> JobOut:
         created_at=str(_g("created_at", "")),
         started_at=str(_g("started_at", "")),
         finished_at=str(_g("finished_at", "")),
+        batch_id=str(_g("batch_id", "")),
     )
 
 
@@ -65,6 +66,7 @@ def create_autosu_job(
     input_size: int,
     settings: dict,
     batch_id: str = "",
+    client_ip: str = "",
 ) -> JobOut:
     """Create a new autosu_only job (status=pending, will be picked up by worker)."""
     job_id = str(uuid.uuid4())
@@ -72,9 +74,9 @@ def create_autosu_job(
     with transaction() as conn:
         conn.execute(
             "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
-            "input_size, settings_json, batch_id, created_at) "
-            "VALUES (?, ?, 'autosu_only', 'pending', ?, ?, ?, ?, ?, ?)",
-            (job_id, user_id, input_path, input_filename, input_size, jdump(settings), batch_id, now),
+            "input_size, settings_json, batch_id, client_ip, created_at) "
+            "VALUES (?, ?, 'autosu_only', 'pending', ?, ?, ?, ?, ?, ?, ?)",
+            (job_id, user_id, input_path, input_filename, input_size, jdump(settings), batch_id, client_ip, now),
         )
         conn.execute(
             "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
