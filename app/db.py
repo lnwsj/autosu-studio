@@ -234,12 +234,21 @@ def get_connection():
 
     - SQLite: cached ``sqlite3.Connection`` (WAL, row_factory=Row).
     - MySQL: borrowed ``_MySQLConnection`` from the pool (DictCursor).
+
+    For MySQL, we commit any pending transaction before returning to ensure
+    readers see the latest committed data (avoids stale REPEATABLE READ
+    snapshots from the per-thread connection cache).
     """
     if DB_BACKEND == "mysql":
         cached = getattr(_local, "mysql_conn", None)
         if cached is not None:
             try:
                 cached._raw.ping(reconnect=True)
+                # Force fresh read snapshot
+                try:
+                    cached.commit()
+                except Exception:
+                    pass
                 return cached
             except Exception:
                 try:
@@ -250,6 +259,11 @@ def get_connection():
         pool = _get_mysql_pool()
         raw = pool.connection()
         cached = _MySQLConnection(raw, dict_cursor=True)
+        # Force fresh read snapshot on new connections too
+        try:
+            cached.commit()
+        except Exception:
+            pass
         _local.mysql_conn = cached
         return cached
     # ---- SQLite ----

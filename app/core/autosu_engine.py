@@ -2022,6 +2022,25 @@ def run_autosu_on_outputs(
                 continue
             cues = _apply_minimax_spellfix(cues, settings, log)
             _write_srt(cues, srt_path)
+            # Free ASR/Pathumma VRAM before burn step (6GB card gets OOM otherwise)
+            try:
+                # Release Pathumma model from cache (~3 GB on RTX 3050)
+                try:
+                    _pathumma_release_cached_models(
+                        list(_PATHUMMA_MODEL_CACHE.keys()),
+                        log=log, reason="pre-burn-vram-free"
+                    )
+                except Exception as _prm_exc:
+                    log(f"[AutoSu][WARN] pathumma cache release failed: {_prm_exc}")
+                import gc as _gc_burn
+                _gc_burn.collect()
+                import torch as _torch_burn
+                if _torch_burn.cuda.is_available():
+                    _torch_burn.cuda.empty_cache()
+                free_mb, total_mb = _torch_burn.cuda.mem_get_info() if hasattr(_torch_burn.cuda, 'mem_get_info') else (0, 0)
+                log(f"[AutoSu] freed ASR VRAM before burn (free={free_mb/1024/1024:.0f}MB / total={total_mb/1024/1024:.0f}MB)")
+            except Exception as _exc_burn:
+                log(f"[AutoSu][WARN] pre-burn VRAM free failed: {_exc_burn}")
             log(f"[AutoSu] burning subtitle: {src.name}")
             ok, burn_err, used_encoder, encoder_fallback, template_info = _run_ffmpeg_burn(
                 src,
