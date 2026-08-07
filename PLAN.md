@@ -1,6 +1,6 @@
 # AutoSu Studio — Master Plan v1.0
 
-> **Created:** 2026-08-04 · **Updated:** 2026-08-04 · **Status:** Active
+> **Created:** 2026-08-04 · **Updated:** 2026-08-08 · **Status:** Active
 > **Scope:** UI/UX + Backend architecture overhaul to make AutoSu Studio
 > production-grade, faster, smarter, and more delightful than the current v0.4.
 
@@ -474,6 +474,46 @@ above template picker. One click to apply. Source badge: '✨ AI-powered
 - ❌ AI prompt marketplace (off-topic)
 - ❌ White-label / multi-tenant (off-topic)
 - ❌ Blockchain anything (lol)
+
+---
+
+---
+
+## 9. RTX 3050 Ti Deployment (2026-08-08) — ✅ VERIFIED
+
+End-to-end deployment and test successfully completed on a real RTX 3050 Ti laptop (4 GB).
+
+### What was delivered
+- [docs/RTX_3050_TI.md](docs/RTX_3050_TI.md) — Dedicated deployment guide
+- [docs/TEST_RESULTS_3050TI.md](docs/TEST_RESULTS_3050TI.md) — Verified test results
+- [scripts/setup_3050ti.bat](scripts/setup_3050ti.bat) — Windows 10-step setup script
+- [.env.3050ti.example](.env.3050ti.example) — Tuned env preset
+- [app/models/](app/models/) — Fixed missing module (6 Pydantic files)
+
+### Verified metrics (from real run)
+| Metric | Value |
+|--------|-------|
+| Setup time | ~5 min (CUDA already installed) |
+| VRAM detected | 4096 MiB total, 3832 MiB free |
+| Whisper medium download | 1.5 GB (~30s) |
+| Pipeline latency (23.5s Thai audio) | ~17s |
+| Encoder used | h264_nvenc (NVENC works!) |
+| Output | 1.24 MB MP4 + ASS + SRT |
+| Endpoints tested | 15 (all 200 OK) |
+
+### Branch state
+- Working branch: `64gb` (commit `da75fc9`)
+- 18 commits behind `main` — most critical: `a592389` (free Pathumma VRAM before burn)
+- Recommendation: merge `origin/main` or cherry-pick critical fixes before production deploy
+
+### Sprint status
+| Sprint | Status |
+|--------|--------|
+| Sprint 1 (WebSocket + drag-drop) | ✅ done |
+| Sprint 2 (Template preview + smart preflight + compare) | ✅ done |
+| Sprint 3 (Wizard + AI picker) | ✅ done |
+| Sprint 4 (Pathumma ASR) | ✅ done |
+| **Sprint 4.1 (RTX 3050 Ti local deploy)** | ✅ done |
 
 ---
 

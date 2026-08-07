@@ -4,13 +4,16 @@
 
 **Live**: [157.85.107.40:55501](http://157.85.107.40:55501) (deployed on VPS)
 
+**Verified on**: RTX 3050 Ti (4 GB) — see [docs/TEST_RESULTS_3050TI.md](docs/TEST_RESULTS_3050TI.md) for end-to-end test results.
+
 ## Features
 
 - 🎬 **21 subtitle templates** — default, outline, yellow_pop, neon, blue_glow, box, sticker, green_pop, karaoke, luxury_gold, comic_burst, red_alert, purple_punch, cyan_ice, orange_sale, white_shadow, black_label, retro_pixel, soft_pastel, lime_pop, random_mix
-- 🤖 **5 Whisper models** — tiny, base, small, medium, large-v3
+- 🤖 **5 backend engines** — tiny, base, small, medium, large-v3 (selected via 3 user-facing modes: accuracy/speed/auto)
+- 🇹🇭 **Thai-specialized ASR** — Pathumma (HF Transformers, large-v3 fine-tune) for `accuracy` mode
 - 🇹🇭 **Thai syllable chunking** — pythainlp syllable_tokenize (with newmm + char-split fallbacks)
-- 🧠 **M3 AI spellfix** — MiniMax-M3 via OpenAI-compat endpoint (auto-think-strip + unclosed-think handling)
-- 🔧 **Encoder chain fallback** — libx264 → h264_nvenc → other
+- 🧠 **AI polish** — applied transparently before burn (skipped if no API key)
+- 🔧 **Encoder chain fallback** — h264_nvenc → libx264 (NVENC works on RTX 3050 Ti)
 - 💾 **Dual DB backend** — SQLite (dev) + MySQL (prod) via pymysql + dbutils.PooledDB
 - 🔌 **REST API + Personal Access Tokens** — `Authorization: Bearer asu_xxx` for scripts/CI
 - 🌓 **Dark/Light theme**
@@ -21,10 +24,15 @@
 
 - **Backend**: FastAPI + uvicorn
 - **DB**: MySQL 8 (production) or SQLite (dev)
-- **ASR**: faster-whisper (CTranslate2) + Whisper (CUDA)
-- **AI**: MiniMax M3 (OpenAI-compat)
+- **ASR**: openai-whisper (CUDA) + HF transformers Pathumma (Thai-specialized Whisper large-v3)
+- **AI**: MiniMax M3 (OpenAI-compat) — for AI polish
 - **Burn**: ffmpeg (libx264 + h264_nvenc chain)
 - **Frontend**: vanilla HTML/CSS/JS (no build step)
+
+> 🎯 **VRAM-aware engine**: 3 user modes (accuracy / speed / auto) hide the
+> internal model. The engine auto-falls-back to a smaller model when free
+> VRAM is insufficient. See [MODES.md](MODES.md) and
+> [docs/RTX_3050_TI.md](docs/RTX_3050_TI.md) for GPU-specific tuning.
 
 ## Quick start
 
@@ -35,6 +43,27 @@ cp .env.example .env  # then edit
 .venv/bin/python main.py
 # → http://localhost:55501
 ```
+
+### Onefile EXE (no Python needed)
+
+```powershell
+# Build a standalone .exe — no install, no download
+pip install pyinstaller
+python build_onefile.py
+# → dist\AutoSuStudio.exe  (just double-click to run)
+```
+
+The onefile exe bundles Python + FastAPI + UI + bundled model loader. Whisper
+medium weights (1.5 GB) are kept *next to* the exe and loaded from disk
+(no internet needed at runtime).
+
+### Local GPU variants
+
+| GPU | VRAM | Recommended setup | Verified |
+|-----|------|-------------------|----------|
+| RTX 3050 Ti (laptop) | 4 GB | `scripts\setup_3050ti.bat` + `.env.3050ti.example` | ✅ [docs/TEST_RESULTS_3050TI.md](docs/TEST_RESULTS_3050TI.md) |
+| RTX 3060 / 4060 | 8-12 GB | `pip install` + `.env.example` | — |
+| RTX 3080+ / A4000+ | 12+ GB | `.env.example` + `APP_WHISPER_MODEL=pathumma` | — |
 
 ## Production deploy
 

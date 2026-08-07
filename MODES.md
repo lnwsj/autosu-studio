@@ -40,6 +40,31 @@ _MODE_TO_MODEL = {
 | `speed`     | fast-mode engine (medium)       | 2.1 GB | ~12 s             | ⭐⭐⭐⭐  |
 | `auto`      | accuracy-mode + VRAM fallback   | varies | varies             | ⭐⭐⭐⭐⭐ |
 
+### VRAM budget by GPU
+
+| GPU | Total VRAM | Recommended mode | Notes |
+|-----|-----------|------------------|-------|
+| RTX 3050 Ti (laptop) | 4 GB | **`speed`** (default) | `accuracy` works but tight — see [docs/RTX_3050_TI.md](docs/RTX_3050_TI.md) |
+| RTX 3060 / 4060 | 8-12 GB | `accuracy` | Pathumma fits with comfortable headroom |
+| RTX 3080+ / A4000+ | 12+ GB | `accuracy` | Empty headroom; consider `large` instead of pathumma |
+
+### Verified test (RTX 3050 Ti, 2026-08-08)
+
+Real-world run on RTX 3050 Ti (driver 595.97, CUDA 12.1, torch 2.5.1+cu121):
+
+| Stage | Time | VRAM |
+|-------|------|------|
+| Idle pre-job | — | 125 MiB |
+| Load medium model | ~3s (cached) | ~2929 MiB peak |
+| Transcribe 23.5s Thai audio | ~10s | ~2929 MiB |
+| ffmpeg burn (h264_nvenc) | ~5s | ~? |
+| Post-job cleanup | — | 131 MiB |
+| **Total pipeline** | **~17s** | — |
+
+**NVENC support:** ✅ confirmed on RTX 3050 Ti with driver 595.97 — uses h264_nvenc by default and falls back to libx264 if NVENC fails.
+
+For full event log and methodology, see [docs/TEST_RESULTS_3050TI.md](docs/TEST_RESULTS_3050TI.md).
+
 The engine also runs an **AI polish** step before burning subtitles. It is
 **always on** — there is no user-facing toggle. (See §5 for the engine's
 internal AI polish path.)
