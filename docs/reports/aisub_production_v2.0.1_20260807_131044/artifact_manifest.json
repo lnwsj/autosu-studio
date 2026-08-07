@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "run_id": "20260807T131044677Z_1575e7",
+  "algorithm": "sha256",
+  "evidence_runner_sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621",
+  "coverage_count": 42,
+  "files": [
+    {
+      "file": "report.md",
+      "size": 6562,
+      "sha256": "60039258134570b8e3b8fb02423545c70cd6d17fd74dd7175bff38383df04e0f"
+    },
+    {
+      "file": "report.html",
+      "size": 13112,
+      "sha256": "c94044345638a90894457913831f2589739a24e0e2fdcf1065825e8d15276c82"
+    },
+    {
+      "file": "summary.json",
+      "size": 17459,
+      "sha256": "455a7ef3df83bc059467100599845d76c9838c88f071848ee6446335d663c130"
+    },
+    {
+      "file": "test_matrix.json",
+      "size": 35394,
+      "sha256": "d140d3703c8b2fb655dc6d7acc2043ce605284e54daf27d27949e6c6d146104c"
+    },
+    {
+      "file": "logs/browser.log",
+      "size": 406,
+      "sha256": "a6c74f230a1ca637eebdbb7739c30fe914c9f6804fb8ed1c09b251234041eee2"
+    },
+    {
+      "file": "harness/run-paired-evidence.mjs",
+      "size": 66753,
+      "sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc01_auth_register__01_open_page.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc01_auth_register__02_input_ready.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc01_auth_register__03_click_generate.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc01_auth_register__04_result_state.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc01_auth_register__05_audio_ready_or_error.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc02_subtitle__01_open_page.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc02_subtitle__02_input_ready.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc02_subtitle__03_click_generate.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc02_subtitle__04_result_state.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc02_subtitle__05_audio_ready_or_error.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc03_normalize__01_open_page.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc03_normalize__02_input_ready.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc03_normalize__03_click_generate.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc03_normalize__04_result_state.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc03_normalize__05_audio_ready_or_error.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc04_mobile_security__01_open_page.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc04_mobile_security__02_input_ready.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc04_mobile_security__03_click_generate.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc04_mobile_security__04_result_state.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "screenshots/20260807T131044677Z_1575e7__tc04_mobile_security__05_audio_ready_or_error.png",
+      "size": 4314,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc01_auth_register__request.json",
+      "size": 335,
+      "sha256": "caa7025508ce211d191c194dc4f952642618f9a83bad1913c9e325e51f47a2b2"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc01_auth_register__response.json",
+      "size": 336,
+      "sha256": "8ba692b742cd080c15d3a8feb1c864a8e51605055a298af1776b033b385c8fce"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc01_auth_register__timing.json",
+      "size": 334,
+      "sha256": "5c50ebc975ff5b83191345c394317345c1cab8448e8b3d5d68d2d669fdd8e9b1"
+    },
+    {
+      "file": "pairs/20260807T131044677Z_1575e7__tc01_auth_register__binding.json",
+      "size": 12211,
+      "sha256": "86f60dbd3fc166a9749b90c46f5b5f9f174d1db143bfd82945156870974d9980"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc02_subtitle__request.json",
+      "size": 325,
+      "sha256": "bf78d0db046491fd4ce777e1d98b690848c4cdf767667dd846fc90c9458c3fc9"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc02_subtitle__response.json",
+      "size": 326,
+      "sha256": "5fbb4748c2b7d61b36b5bc6a4ba57387604da1227434cd6e2557d47801d750e8"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc02_subtitle__timing.json",
+      "size": 324,
+      "sha256": "bf12270a992b705c973bc08be87590a4fd4149df6e72c7dd8195e5509b6eb674"
+    },
+    {
+      "file": "pairs/20260807T131044677Z_1575e7__tc02_subtitle__binding.json",
+      "size": 12046,
+      "sha256": "603a3f51d17e3295b49772a3b00410752c525c9515a77186e2bc4bbd097ac744"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc03_normalize__request.json",
+      "size": 327,
+      "sha256": "1683aa102b68775132d51bd407b60f49e1ef65a15ce37f9455970b208017dc73"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc03_normalize__response.json",
+      "size": 328,
+      "sha256": "69040c591bebe2c4e864e673e2a43cdb7e497d9a21accc6737928ca4509b8c1d"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc03_normalize__timing.json",
+      "size": 326,
+      "sha256": "1908141ee971177c1083d3898e1be88ea63ea47eb1041d3b55afba63c766cb0e"
+    },
+    {
+      "file": "pairs/20260807T131044677Z_1575e7__tc03_normalize__binding.json",
+      "size": 12079,
+      "sha256": "a44385b85734c03acc01379abadfb07182f68962495cad52f483da55d537bcf0"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc04_mobile_security__request.json",
+      "size": 339,
+      "sha256": "a28ae6bd00b33a9c0e2183ea3999fb5ede399998d6e07feb3965385e1b951fcb"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc04_mobile_security__response.json",
+      "size": 340,
+      "sha256": "654749bce63d81042dbe1ab7a30b2bcacba00ad44f6f7eeb0464a1919225fd90"
+    },
+    {
+      "file": "api/20260807T131044677Z_1575e7__tc04_mobile_security__timing.json",
+      "size": 338,
+      "sha256": "91e99fa3c05be0362bbe3c46d1822757a8adea8f5e28c5ebc2c4821f465f1c59"
+    },
+    {
+      "file": "pairs/20260807T131044677Z_1575e7__tc04_mobile_security__binding.json",
+      "size": 12277,
+      "sha256": "1f0a299282373d9f6f16ed8b6d9cef315ad4f91734972dbe5eefd50b2b09244c"
+    }
+  ]
+}

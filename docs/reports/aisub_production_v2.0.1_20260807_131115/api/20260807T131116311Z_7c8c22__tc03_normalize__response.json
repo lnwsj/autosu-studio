@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260807T131116311Z_7c8c22__tc03_normalize",
+  "canonical_mode": "normalize",
+  "canonical_text_sha256": "d4c5eadac78ef113f23e845ca45347ab26a9e7e81fc43520f4170862c7199103",
+  "evidence_runner_sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621",
+  "responses": []
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260807T131116311Z_7c8c22__tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a",
+  "evidence_runner_sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621",
+  "responses": []
+}

@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "pair_id": "20260807T131116311Z_7c8c22__tc01_auth_register",
+  "testcase": "tc01_auth_register",
+  "canonical_mode": "auth_register",
+  "canonical_text_sha256": "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a",
+  "evidence_runner_sha256": "c73912c2d94ce72090b3596c9df65ef84134049414dcdb6f1f6e64a352e16621",
+  "test_media": {
+    "filename": "aisub-e2e-en.mp4",
+    "size": 119520,
+    "sha256": "895f049db777a6557183b19e20e772b78f8039ea578a04825bf0436a0d421156"
+  },
+  "screenshots": [
+    {
+      "stage": "01_open_page",
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__01_open_page.png",
+      "source": "synthetic_failure_placeholder",
+      "semantic": false,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "stage": "02_input_ready",
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__02_input_ready.png",
+      "source": "synthetic_failure_placeholder",
+      "semantic": false,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "stage": "03_click_generate",
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__03_click_generate.png",
+      "source": "synthetic_failure_placeholder",
+      "semantic": false,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "stage": "04_result_state",
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__04_result_state.png",
+      "source": "synthetic_failure_placeholder",
+      "semantic": false,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "stage": "05_audio_ready_or_error",
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__05_audio_ready_or_error.png",
+      "source": "synthetic_failure_placeholder",
+      "semantic": false,
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    }
+  ],
+  "api": {
+    "request": {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__request.json",
+      "sha256": "b5b4fb94523384ef0461a8c1d3ed7326cbb4551559bca7305797c6fa65a9e479",
+      "size": 335
+    },
+    "response": {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__response.json",
+      "sha256": "73e4175ec2603bdc24b613480806a9edb89c9a5b2e7bd99c6b9408ba488a7952",
+      "size": 336
+    },
+    "timing": {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__timing.json",
+      "sha256": "a904ad61abe7281124a05bdbdd426f508542edc4122f8f2b671c5c2af8dff5c8",
+      "size": 334
+    }
+  },
+  "file_sha256": [
+    {
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__01_open_page.png",
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__02_input_ready.png",
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__03_click_generate.png",
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__04_result_state.png",
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "file": "screenshots/20260807T131116311Z_7c8c22__tc01_auth_register__05_audio_ready_or_error.png",
+      "sha256": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+      "size": 4314
+    },
+    {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__request.json",
+      "sha256": "b5b4fb94523384ef0461a8c1d3ed7326cbb4551559bca7305797c6fa65a9e479",
+      "size": 335
+    },
+    {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__response.json",
+      "sha256": "73e4175ec2603bdc24b613480806a9edb89c9a5b2e7bd99c6b9408ba488a7952",
+      "size": 336
+    },
+    {
+      "file": "api/20260807T131116311Z_7c8c22__tc01_auth_register__timing.json",
+      "sha256": "a904ad61abe7281124a05bdbdd426f508542edc4122f8f2b671c5c2af8dff5c8",
+      "size": 334
+    }
+  ],
+  "request_id_checks": [],
+  "consistency": {
+    "screenshot_count": true,
+    "request_id_match": false,
+    "mode_match": true,
+    "text_hash_match": true,
+    "secret_scan_pass": true,
+    "internal_path_scan_pass": true
+  },
+  "checks_passed": 8,
+  "checks_total": 12,
+  "critical_errors": 6,
+  "checks": [
+    {
+      "name": "screenshot_count_exactly_five",
+      "passed": true,
+      "critical": true,
+      "expected": 5,
+      "actual": 5
+    },
+    {
+      "name": "screenshot_names_complete",
+      "passed": true,
+      "critical": true,
+      "expected": [
+        "20260807T131116311Z_7c8c22__tc01_auth_register__01_open_page.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__02_input_ready.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__03_click_generate.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__04_result_state.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__05_audio_ready_or_error.png"
+      ],
+      "actual": [
+        "20260807T131116311Z_7c8c22__tc01_auth_register__01_open_page.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__02_input_ready.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__03_click_generate.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__04_result_state.png",
+        "20260807T131116311Z_7c8c22__tc01_auth_register__05_audio_ready_or_error.png"
+      ]
+    },
+    {
+      "name": "screenshots_are_semantic_browser_viewports",
+      "passed": false,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        {
+          "stage": "01_open_page",
+          "source": "synthetic_failure_placeholder",
+          "semantic": false
+        },
+        {
+          "stage": "02_input_ready",
+          "source": "synthetic_failure_placeholder",
+          "semantic": false
+        },
+        {
+          "stage": "03_click_generate",
+          "source": "synthetic_failure_placeholder",
+          "semantic": false
+        },
+        {
+          "stage": "04_result_state",
+          "source": "synthetic_failure_placeholder",
+          "semantic": false
+        },
+        {
+          "stage": "05_audio_ready_or_error",
+          "source": "synthetic_failure_placeholder",
+          "semantic": false
+        }
+      ]
+    },
+    {
+      "name": "result_and_final_screens_differ",
+      "passed": false,
+      "critical": true,
+      "expected": "different rendered states",
+      "actual": {
+        "result": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af",
+        "final": "0166e4413067532e9e9f90e4b6addf0ff2f7cd2b194ba3e5e97508d574f273af"
+      }
+    },
+    {
+      "name": "api_triplet_exists",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "api_interactions_present",
+      "passed": false,
+      "critical": true,
+      "expected": ">0",
+      "actual": 0
+    },
+    {
+      "name": "request_response_count_match",
+      "passed": true,
+      "critical": true,
+      "expected": 0,
+      "actual": {
+        "responses": 0,
+        "timings": 0
+      }
+    },
+    {
+      "name": "echoed_x_request_id_match",
+      "passed": false,
+      "critical": true,
+      "expected": true,
+      "actual": []
+    },
+    {
+      "name": "canonical_mode_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "auth_register",
+      "actual": [
+        "auth_register",
+        "auth_register",
+        "auth_register"
+      ]
+    },
+    {
+      "name": "canonical_text_hash_consistency",
+      "passed": true,
+      "critical": true,
+      "expected": "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a",
+      "actual": [
+        "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a",
+        "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a",
+        "adcf8aeb4f67bfeb2c9704f5e5b1fb048a98fb48847166d98aadd2f62820ac8a"
+      ]
+    },
+    {
+      "name": "secret_scan_pass",
+      "passed": true,
+      "critical": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "internal_path_scan_pass",
+      "passed": true,
+      "critical": true,
+      "expected": [],
+      "actual": []
+    }
+  ],
+  "observed": {},
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "started_at": "2026-08-07T13:11:16.318Z",
+      "finished_at": "2026-08-07T13:11:16.404Z",
+      "verdict": "FAIL",
+      "errors": [
+        {
+          "classification": "runtime",
+          "root_cause": "Error: Production media acceptance requires TEST_MODEL\n    at file:///C:/temp/autosu-studio/scripts/run-paired-evidence.mjs:1232:34\n    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)",
+          "corrective_plan": "Restore the prerequisite and rerun the complete evidence suite."
+        },
+        {
+          "classification": "runtime",
+          "root_cause": "screenshot 01_open_page failed: page_unavailable",
+          "corrective_plan": "Restore browser runtime and rerun the testcase."
+        },
+        {
+          "classification": "runtime",
+          "root_cause": "screenshot 02_input_ready failed: page_unavailable",
+          "corrective_plan": "Restore browser runtime and rerun the testcase."
+        },
+        {
+          "classification": "runtime",
+          "root_cause": "screenshot 03_click_generate failed: page_unavailable",
+          "corrective_plan": "Restore browser runtime and rerun the testcase."
+        },
+        {
+          "classification": "runtime",
+          "root_cause": "screenshot 04_result_state failed: page_unavailable",
+          "corrective_plan": "Restore browser runtime and rerun the testcase."
+        },
+        {
+          "classification": "runtime",
+          "root_cause": "screenshot 05_audio_ready_or_error failed: page_unavailable",
+          "corrective_plan": "Restore browser runtime and rerun the testcase."
+        }
+      ]
+    }
+  ],
+  "rca": [
+    {
+      "classification": "runtime",
+      "root_cause": "Error: Production media acceptance requires TEST_MODEL\n    at file:///C:/temp/autosu-studio/scripts/run-paired-evidence.mjs:1232:34\n    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)",
+      "corrective_plan": "Restore the prerequisite and rerun the complete evidence suite."
+    },
+    {
+      "classification": "runtime",
+      "root_cause": "screenshot 01_open_page failed: page_unavailable",
+      "corrective_plan": "Restore browser runtime and rerun the testcase."
+    },
+    {
+      "classification": "runtime",
+      "root_cause": "screenshot 02_input_ready failed: page_unavailable",
+      "corrective_plan": "Restore browser runtime and rerun the testcase."
+    },
+    {
+      "classification": "runtime",
+      "root_cause": "screenshot 03_click_generate failed: page_unavailable",
+      "corrective_plan": "Restore browser runtime and rerun the testcase."
+    },
+    {
+      "classification": "runtime",
+      "root_cause": "screenshot 04_result_state failed: page_unavailable",
+      "corrective_plan": "Restore browser runtime and rerun the testcase."
+    },
+    {
+      "classification": "runtime",
+      "root_cause": "screenshot 05_audio_ready_or_error failed: page_unavailable",
+      "corrective_plan": "Restore browser runtime and rerun the testcase."
+    }
+  ],
+  "verdict": "FAIL"
+}
