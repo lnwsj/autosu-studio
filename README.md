@@ -1,11 +1,38 @@
-# AutoSu Studio
+# AutoSu Studio — FREE Tier (Production) 🆓
 
-> Upload video → Pick a style → Get back a video with burned-in subtitles. Powered by Whisper + Pathumma (Thai-specialized) + ffmpeg + M3 AI spellfix.
+> **⚠️ This is the FREE tier.** The VIP tier lives in [`lnwsj/autosu-vip`](https://github.com/lnwsj/autosu-vip).
+> Both are deployed from separate workspaces on different machines. **Don't mix them up!**
 
-**🌐 Live**: [https://freesub.cutdee.com](https://freesub.cutdee.com) · [📚 Manual](https://freesub.cutdee.com/manual/) · [📋 Project Proposal](https://freesub.cutdee.com/proposal/)
-**🛠️ Dev**: [https://tt2026online-v3-dev.sj88ai.com](https://tt2026online-v3-dev.sj88ai.com)
+> Upload video → Pick a style → Get back a video with burned-in subtitles.
+> Powered by Whisper + Pathumma (Thai-specialized) + ffmpeg + M3 AI spellfix.
+
+**🌐 Live (Free)**: [https://freesub.cutdee.com](https://freesub.cutdee.com)
+**🌐 Live (VIP)**: [https://vipsub.cutdee.com](https://vipsub.cutdee.com) — separate repo
 
 > **🔐 SECURITY:** This README contains server credentials for handoff. The repo is **PRIVATE** on GitHub. Never make it public without rotating all credentials first. See [SECURITY.md](./SECURITY.md) for credential handling best practices.
+
+---
+
+## 🖥️ FREE Deployment (this repo)
+
+| | |
+|---|---|
+| **Domain** | `freesub.cutdee.com` |
+| **Server** | `157.85.107.40` (ubuntu24) |
+| **GPU** | RTX 3050 6GB |
+| **Web server** | nginx 1.24 |
+| **API port** | 55501 |
+| **DB** | Remote MySQL (62.84.178.0:3306) |
+| **Service** | `autosu-studio.service` |
+| **Performance** | 27s clip → 22.4s processing (RTF 0.83x) |
+
+### SSH to FREE server
+```bash
+ssh sj88@157.85.107.40
+# password: BsNmc0$TSt$e
+```
+
+See [DEPLOYMENT_DUAL.md](./DEPLOYMENT_DUAL.md) for the full dual-deployment guide.
 
 ---
 
