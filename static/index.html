@@ -428,12 +428,16 @@
                                 </div>
                             </label>
                             <label class="model-card">
-                                <input type="radio" name="opt-model-radio" value="large" checked />
+                                <input type="radio" name="opt-model-radio" value="large" />
                                 <div class="model-card-body">
                                     <div class="model-name">🔴 large</div>
                                     <div class="model-meta">~4.5GB VRAM · 1x realtime</div>
                                     <div class="model-desc">Best accuracy</div>
                                 </div>
+                            </label>
+                            <label class="model-card" style="display:none;">
+                                <input type="radio" name="opt-model-radio" value="pathumma" checked />
+                                <!-- 2026-08-08: changed default to pathumma (NECTEC) — half the VRAM, same Thai quality -->
                             </label>
                         </div>
                         <!-- Keep original select for backend compat -->

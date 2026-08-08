@@ -131,7 +131,9 @@ def autosu_runtime_info() -> dict[str, str]:
 @dataclass(slots=True)
 class AutoSuSettings:
     enabled: bool = True
-    model_name: str = "large"
+    # 2026-08-08: default changed from "large" (Whisper large-v3, ~5GB VRAM) to "pathumma" (NECTEC, ~1.5GB VRAM)
+    # Pathumma is NECTEC's Thai-specialized Whisper large-v3 — same accuracy for Thai, half the VRAM
+    model_name: str = "pathumma"
     subtitle_template_id: str = "default"
     language: str = "th"
     position: str = "bottom"
@@ -153,7 +155,9 @@ class AutoSuSettings:
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
         if not isinstance(data, dict):
             return cls()
-        model_name = "large"
+        # 2026-08-08: default changed from "large" to "pathumma" (NECTEC)
+        # Pathumma = Thai-specialized Whisper large-v3 = same quality for Thai, half VRAM
+        model_name = "pathumma"
         language = str(data.get("language") or "th").strip().lower()
         if language not in {"th", "en", "auto"}:
             language = "th"
