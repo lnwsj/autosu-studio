@@ -1089,6 +1089,7 @@ const JobDetail = {
     JobDetail.currentJobId = jobId;
     $('#jd-id').textContent = jobId.slice(0, 12);
     JobDetail.refresh();
+    JobDetail.wireRetryPhase();
     // Close any existing connection
     if (JobDetail.eventSource) JobDetail.eventSource.close();
     if (JobDetail.ws) { try { JobDetail.ws.close(); } catch {} JobDetail.ws = null; }
@@ -1184,7 +1185,88 @@ const JobDetail = {
       : 'No live updates';
   },
   startSse(jobId) {
-    if (JobDetail.eventSource) JobDetail.eventSource.close();
+    // Close any existing connection
+    if (JobDetail.eventSource) { JobDetail.eventSource.close(); JobDetail.eventSource = null; }
+    if (JobDetail.ws) { try { JobDetail.ws.close(); } catch(e){} JobDetail.ws = null; }
+
+    const token = encodeURIComponent(Store.accessToken || '');
+    const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') +
+                  location.host + `/ws/jobs/${jobId}?token=${token}`;
+
+    // Try WebSocket first (real-time, no polling)
+    let useFallback = false;
+    try {
+      JobDetail.ws = new WebSocket(wsUrl);
+      JobDetail.markConnection('live');
+
+      JobDetail.ws.onopen = () => {
+        JobDetail.markConnection('live');
+        // Send ping every 25s to keep alive
+        JobDetail._wsPingInterval = setInterval(() => {
+          if (JobDetail.ws && JobDetail.ws.readyState === 1) {
+            JobDetail.ws.send('ping');
+          }
+        }, 25000);
+      };
+
+      JobDetail.ws.onmessage = (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          if (d.type === 'progress') {
+            $('#jd-bar').style.width = `${d.pct || 0}%`;
+            $('#jd-msg').textContent = d.msg || '';
+            const phase = d.phase ? ` [${d.phase}]` : '';
+            if (d.phase) {
+              // Update phase label
+              const phaseEl = $('#jd-phase');
+              if (phaseEl) phaseEl.textContent = phase;
+            }
+            // Don't change status badge on progress events (only on done/error)
+          } else if (d.type === 'log') {
+            JobDetail.appendEvent({ level: d.level || 'info', message: d.msg, ts: d.ts });
+          } else if (d.type === 'done') {
+            JobDetail.markConnection('idle');
+            if (JobDetail._wsPingInterval) clearInterval(JobDetail._wsPingInterval);
+            JobDetail.refresh();
+            if (d.status === 'done') toast('✅ Job complete!', 'success');
+            else if (d.status === 'error') toast(`❌ Job failed: ${d.error || 'unknown'}`, 'error');
+            else if (d.status === 'cancelled') toast('⏹ Job cancelled', 'info');
+          } else if (d.type === 'error') {
+            JobDetail.markConnection('idle');
+            toast(`❌ ${d.error || 'Job error'}`, 'error');
+            JobDetail.refresh();
+          } else if (d.type === 'ping' || d.type === 'pong') {
+            // keepalive, ignore
+          }
+        } catch {}
+      };
+
+      JobDetail.ws.onerror = () => {
+        // Fall back to SSE on error
+        if (!useFallback) {
+          useFallback = true;
+          JobDetail.markConnection('polling');
+          JobDetail._startSseFallback(jobId);
+        }
+      };
+
+      JobDetail.ws.onclose = () => {
+        if (JobDetail._wsPingInterval) clearInterval(JobDetail._wsPingInterval);
+        // If user still on page, mark idle
+        if (JobDetail.currentJobId === jobId) {
+          JobDetail.markConnection('idle');
+        }
+      };
+    } catch (e) {
+      // WebSocket not supported, fall back
+      useFallback = true;
+      JobDetail.markConnection('polling');
+      JobDetail._startSseFallback(jobId);
+    }
+  },
+
+  _startSseFallback(jobId) {
+    // Fallback to SSE for browsers without WebSocket
     JobDetail.eventSource = new EventSource(
       `${API}/api/jobs/${jobId}/events/stream?token=${encodeURIComponent(Store.accessToken || '')}`
     );
@@ -1194,12 +1276,7 @@ const JobDetail = {
         const d = JSON.parse(e.data);
         $('#jd-bar').style.width = `${d.pct}%`;
         $('#jd-msg').textContent = d.msg;
-        $('#jd-status').className = `badge badge-${d.status}`;
-        $('#jd-status').textContent = d.status;
       } catch {}
-    });
-    JobDetail.eventSource.addEventListener('event', (e) => {
-      try { JobDetail.appendEvent(JSON.parse(e.data)); } catch {}
     });
     JobDetail.eventSource.addEventListener('finished', (e) => {
       try {
@@ -1210,6 +1287,25 @@ const JobDetail = {
         else if (d.status === 'error') toast(`Job failed: ${d.error}`, 'error');
       } catch {}
     });
+  },
+
+  async retryPhase(phase) {
+    const id = JobDetail.currentJobId;
+    if (!id) return;
+    const phaseLabel = phase === 'all' ? '🔄 Full re-run' :
+                       phase === 'transcribe' ? '🎙 Re-transcribe' :
+                       '🔥 Re-burn';
+    if (!confirm(`${phaseLabel}?
+
+This will create a new job and queue it for processing.`)) return;
+    try {
+      const r = await api('POST', `/api/jobs/${id}/retry-phase`, { phase });
+      toast(`${phaseLabel} queued: ${r.job_id.slice(0, 8)}`, 'success');
+      // Navigate to the new job
+      location.hash = `#/jobs/${r.job_id}`;
+    } catch (e) {
+      toast(`${phaseLabel} failed: ${e.message}`, 'error');
+    }
   },
   async refresh() {
     const id = JobDetail.currentJobId;
@@ -1230,6 +1326,13 @@ const JobDetail = {
       $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
       $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
       $('#jd-delete').classList.toggle('hidden', false);
+      // Per-phase retry buttons (show when error OR when done but user wants to re-burn with same template)
+      const showRetryPhase = ['error', 'done', 'cancelled'].includes(j.status) && j.input_path;
+      $('#jd-retry-phase-row').classList.toggle('hidden', !showRetryPhase);
+      // Disable re-burn if no cues exist
+      const hasCues = j.cues && j.cues.length > 0;
+      const rbBtn = $('#jd-retry-burn');
+      if (rbBtn) rbBtn.disabled = !hasCues;
       // Cues panel + re-burn (only for done subtitle jobs)
       const isDone = j.status === 'done' && (j.mode === 'autosu_only' || j.mode === 'autosu');
       await JobDetail.loadCues(isDone);
@@ -1326,6 +1429,20 @@ const JobDetail = {
     } catch (e) {
       toast('Re-burn failed: ' + e.message, 'error');
     }
+  },
+
+  wireRetryPhase() {
+    // Wire the per-phase retry buttons (idempotent)
+    if (JobDetail._retryPhaseWired) return;
+    JobDetail._retryPhaseWired = true;
+    const wire = (id, phase) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => JobDetail.retryPhase(phase));
+    };
+    wire('#jd-retry-transcribe', 'transcribe');
+    wire('#jd-retry-burn', 'burn');
+    wire('#jd-retry-all', 'all');
   },
   async saveCues() {
     try {

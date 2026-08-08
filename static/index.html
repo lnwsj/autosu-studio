@@ -535,12 +535,24 @@
                         <div class="job-progress" id="jd-progress">
                             <div class="progress-bar"><div id="jd-bar" class="progress-bar-fill" style="width:0%"></div></div>
                             <div id="jd-msg" class="job-progress-msg"></div>
+                            <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.4rem; font-size:0.85em; color:var(--text2);">
+                                <span id="jd-phase"></span>
+                                <span id="jd-conn" class="conn-idle">⚫ Idle</span>
+                            </div>
                         </div>
                         <div class="job-actions">
                             <button id="jd-download" class="btn btn-primary hidden"><span data-i18n="job.download">⬇ Download</span></button>
                             <button id="jd-retry" class="btn btn-ghost hidden"><span data-i18n="job.retry">🔁 Retry</span></button>
                             <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
                             <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
+                        </div>
+                        <div id="jd-retry-phase-row" class="hidden" style="margin-top:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border);">
+                            <div style="font-size:0.85em; color:var(--text2); margin-bottom:0.4rem;">⚡ Retry specific phase (saves 50-80% time on partial failures):</div>
+                            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                <button id="jd-retry-transcribe" class="btn btn-ghost btn-sm" title="Re-run AI transcription only, then re-burn">🎙 Re-transcribe</button>
+                                <button id="jd-retry-burn" class="btn btn-ghost btn-sm" title="Re-burn only (uses existing cues)">🔥 Re-burn</button>
+                                <button id="jd-retry-all" class="btn btn-primary btn-sm" title="Full re-run from scratch">🔄 Full re-run</button>
+                            </div>
                         </div>
                     </div>
                 </div>

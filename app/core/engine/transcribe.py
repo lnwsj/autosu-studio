@@ -44,7 +44,7 @@ def _extract_cues_pathumma(
         import torch
     except Exception as exc:
         return [], f"python-torch not available: {exc}"
-    from ..config import settings as _app_settings
+    from ...config import settings as _app_settings
     pathumma_dir = getattr(settings, "pathumma_models_dir", None) or _app_settings.pathumma_models_dir
     if not pathumma_dir.exists():
         return [], (
@@ -120,7 +120,7 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
         import torch
     except Exception as exc:
         return [], f"python-torch not available: {exc}"
-    from ..config import APP_DIR
+    from ...config import APP_DIR
     model_dir = APP_DIR / "models" / "whisper"
     model_dir.mkdir(parents=True, exist_ok=True)
     model_name = str(settings.model_name or "large").strip().lower() or "large"

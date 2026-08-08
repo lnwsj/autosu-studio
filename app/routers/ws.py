@@ -1,144 +1,168 @@
 """WebSocket router — real-time job progress.
 
-Endpoint: /ws/jobs/{job_id}?token=<jwt>
+GET /ws/jobs/{job_id}?token=...
 
-Server pushes JSON messages:
-  {"type": "progress", "pct": 30, "msg": "transcribing", "status": "running", "ts": 1234567890.0}
-  {"type": "event", "level": "info", "message": "whisper loaded", "ts": 1234567890.0}
-  {"type": "done", "status": "done", "outputs": [...], "ts": 1234567890.0}
-  {"type": "error", "status": "error", "message": "...", "ts": 1234567890.0}
-  {"type": "ping"} keep-alive every 25s
+Replaces the polling /api/jobs/{job_id}/events/stream with proper
+bidirectional WebSocket. Clients receive:
+- progress: {type, pct, msg, ts}
+- event: {type, level, msg, ts}
+- done/error: terminal state
+- ping: keepalive every 20s
 """
 from __future__ import annotations
 
 import asyncio
 import json
+import time
+from typing import Any
 
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+
+from ..db import get_connection
+from ..realtime import encode, subscribe, unsubscribe
+from ..security import decode_access_token
 
 router = APIRouter()
 
 
-async def _authenticate(websocket: WebSocket, token: str | None) -> dict | None:
-    """Validate JWT for WebSocket (token must be in ?token= query)."""
-    if not token:
-        return None
-    try:
-        from ..security import decode_access_token
-        from ..db import get_connection
-
-        payload = decode_access_token(token)
-        if not payload:
-            return None
-        uid = int(payload.get("sub", 0))
-        if not uid:
-            return None
-        conn = get_connection()
-        row = conn.execute(
-            "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-            "FROM users WHERE id = ?", (uid,),
-        ).fetchone()
-        if not row or str(row["status"]).lower() == "suspended":
-            return None
-        return dict(row)
-    except Exception:
-        return None
-
-
 @router.websocket("/ws/jobs/{job_id}")
-async def job_ws(
+async def ws_job_progress(
     websocket: WebSocket,
     job_id: str,
     token: str | None = Query(default=None),
 ):
-    """Real-time job progress WebSocket."""
-    user = await _authenticate(websocket, token)
+    """WebSocket stream for job progress.
+
+    Browser usage:
+    ```js
+    const ws = new WebSocket(`wss://host/ws/jobs/${jobId}?token=${jwt}`);
+    ws.onmessage = (e) => { const ev = JSON.parse(e.data); ... };
+    ```
+
+    Auth: token query param (WebSocket can't set headers in browsers).
+    Falls back to allow on server-level if guest session cookie present.
+    """
+    # Auth check
+    user: dict | None = None
+    if token:
+        payload = decode_access_token(token)
+        if payload:
+            uid = int(payload.get("sub", 0) or 0)
+            if uid:
+                conn = get_connection()
+                row = conn.execute(
+                    "SELECT id, role, plan, status FROM users WHERE id = ?", (uid,),
+                ).fetchone()
+                if row and str(row["status"]).lower() != "suspended":
+                    user = dict(row)
+
+    # Check session cookie if no token (only works for same-origin WS)
     if not user:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-        return
-    # Verify ownership before subscribing
-    from ..services import job_service
-    job = job_service.get_job(job_id, user_id=int(user["id"]))
-    if not job:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-        return
-    await websocket.accept()
-    # Send initial snapshot
-    try:
-        await websocket.send_json({
-            "type": "snapshot",
-            "job": job.model_dump() if hasattr(job, "model_dump") else dict(job),
-        })
-    except Exception:
-        return
-    # Subscribe to pub-sub
-    from ..realtime import subscribe, unsubscribe
-    q = await subscribe(job_id)
-    try:
-        # Also poll DB every 2s for progress_pct (catches state changes
-        # not routed through pub-sub, e.g. direct DB updates)
-        last_pct = int(job.progress_pct or 0)
-        last_status = str(job.status)
-        async def poll_db():
-            nonlocal last_pct, last_status
-            while True:
-                await asyncio.sleep(2.0)
-                try:
-                    j = job_service.get_job(job_id, user_id=int(user["id"]))
-                    if not j:
-                        return
-                    cur_pct = int(j.progress_pct or 0)
-                    cur_status = str(j.status)
-                    if cur_pct != last_pct or cur_status != last_status:
-                        last_pct = cur_pct
-                        last_status = cur_status
-                        await websocket.send_json({
-                            "type": "progress",
-                            "pct": cur_pct,
-                            "msg": j.progress_msg or "",
-                            "status": cur_status,
-                        })
-                    if cur_status in ("done", "error", "cancelled"):
-                        return
-                except Exception:
-                    pass
-        poll_task = asyncio.create_task(poll_db())
-        # Keep-alive + event consumer
-        while True:
+        cookie = websocket.cookies.get("autosu_session")
+        if cookie:
             try:
-                # Wait for either an event from pub-sub OR a keep-alive timeout
-                ev = await asyncio.wait_for(q.get(), timeout=25.0)
-                await websocket.send_json(ev)
-                # If the event says terminal, close
-                if ev.get("type") in ("done", "error", "cancelled"):
-                    break
-            except asyncio.TimeoutError:
-                # Keep-alive ping
-                try:
-                    await websocket.send_json({"type": "ping"})
-                except Exception:
-                    break
+                from itsdangerous import URLSafeTimedSerializer
+                # Same format as the cookie set on login
+                import os
+                s = URLSafeTimedSerializer(os.environ.get("AUTOSU_JWT_SECRET", "dev-secret"))
+                data = s.loads(cookie, max_age=30 * 24 * 3600)
+                if data and "uid" in data:
+                    uid = int(data["uid"])
+                    row = conn.execute(
+                        "SELECT id, role, plan, status FROM users WHERE id = ?", (uid,),
+                    ).fetchone()
+                    if row and str(row["status"]).lower() != "suspended":
+                        user = dict(row)
+            except Exception:
+                pass
+
+    if not user:
+        await websocket.close(code=4401, reason="auth_required")
+        return
+
+    # Verify job ownership
+    conn = get_connection()
+    job = conn.execute(
+        "SELECT id, user_id, status FROM jobs WHERE id = ?", (job_id,),
+    ).fetchone()
+    if not job:
+        await websocket.close(code=4404, reason="job_not_found")
+        return
+    if str(job["user_id"]) != str(user["id"]) and user.get("role") != "admin":
+        await websocket.close(code=4403, reason="forbidden")
+        return
+
+    await websocket.accept()
+
+    # Subscribe to realtime bus
+    q = await subscribe(job_id)
+    last_ping = time.time()
+
+    # Send initial state
+    try:
+        await websocket.send_text(encode({
+            "type": "ready",
+            "job_id": job_id,
+            "status": job["status"],
+            "ts": time.time(),
+        }))
+    except Exception:
+        await unsubscribe(job_id, q)
+        return
+
+    try:
+        while True:
+            # Check for keepalive / data from client
+            try:
+                # Wait for either: incoming message (recv) OR event from queue (q.get)
+                # Use wait_for with short timeout to peek both
+                receiver = asyncio.create_task(websocket.receive_text())
+                producer = asyncio.create_task(q.get())
+                done, pending = await asyncio.wait(
+                    {receiver, producer},
+                    timeout=20.0,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                for task in pending:
+                    task.cancel()
+
+                if receiver in done and not receiver.cancelled():
+                    try:
+                        msg = receiver.result()
+                        if msg == "ping":
+                            await websocket.send_text(encode({"type": "pong", "ts": time.time()}))
+                        elif msg == "close":
+                            break
+                    except WebSocketDisconnect:
+                        break
+                elif producer in done and not producer.cancelled():
+                    try:
+                        event = producer.result()
+                        await websocket.send_text(encode(event))
+                    except Exception:
+                        pass
+                else:
+                    # Timeout — send ping
+                    await websocket.send_text(encode({"type": "ping", "ts": time.time()}))
+                    last_ping = time.time()
             except WebSocketDisconnect:
                 break
-            except Exception:
+            except Exception as e:
+                # Connection error
                 break
-        try:
-            poll_task.cancel()
-        except Exception:
-            pass
     except WebSocketDisconnect:
         pass
-    except Exception:
-        pass
     finally:
-        try:
-            await unsubscribe(job_id, q)
-        except Exception:
-            pass
+        await unsubscribe(job_id, q)
         try:
             await websocket.close()
         except Exception:
             pass
 
 
-__all__ = ["router"]
+@router.websocket("/ws/health")
+async def ws_health(websocket: WebSocket):
+    """Simple health-check WS for monitoring."""
+    await websocket.accept()
+    await websocket.send_text(json.dumps({"status": "ok", "ts": time.time()}))
+    await websocket.close()
