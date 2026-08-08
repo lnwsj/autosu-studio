@@ -21,7 +21,7 @@ const Store = {
   activeUpload: null,  // { upload_id, filename, size, file, xhr }
   selectedTemplate: 'yellow_pop',
   // Rate limit state — refreshed after every upload, polled on app boot
-  rateLimit: { tier: 'guest', limit: 5, used: 0, remaining: 5, allowed: true, resets_at: '' },
+  rateLimit: { tier: 'guest', limit: 20, used: 0, remaining: 20, allowed: true, resets_at: '' },
 };
 
 // ---------------------------------------------------------------------------
@@ -487,7 +487,7 @@ const UIRateLimit = {
   },
 
   showLimitHit(detail) {
-    // Big modal toast — guest hit 5/day
+    // Big modal toast — guest hit daily limit
     const isGuest = (detail.tier || 'guest') === 'guest';
     const html = `
       <div class="rl-modal-backdrop"></div>

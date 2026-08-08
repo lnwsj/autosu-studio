@@ -2,7 +2,7 @@
 Rate limiting service — controls how many jobs a user can create per day.
 
 Tiered limits:
-- guest (auto-created, never signed up): 5 clips/day
+- guest (auto-created, never signed up): 20 clips/day
 - user (signed up free):                  50 clips/day
 - pro (signed up paid):                   unlimited (-1)
 - admin:                                   unlimited (-1)
@@ -19,7 +19,7 @@ from ..db import get_connection
 
 # Tier configuration — (limit_per_day, label)
 TIER_LIMITS: dict[str, tuple[int, str]] = {
-    "guest": (5, "Guest"),
+    "guest": (20, "Guest"),
     "user": (50, "Free"),
     "pro": (-1, "Pro"),
     "admin": (-1, "Admin"),
