@@ -19,7 +19,7 @@ class AutoSuSettings(BaseModel):
     background_opacity: int = 20
     font_path: str = ""
     max_words_per_line: int = 3
-    max_syllables_per_line: int = 1
+    max_syllables_per_line: int = 6
     speech_check_before_burn: bool = True
     ai_spellfix_before_burn: bool = True
 
