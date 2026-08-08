@@ -148,7 +148,12 @@ app.include_router(health_router.router)
 app.include_router(auth_router.router)
 app.include_router(autosu_router.router)
 app.include_router(uploads_router.router)
-app.include_router(jobs_router.router)
+# jobs_router sub-routers: order matters! Static paths (export, download/bulk) must
+# be registered BEFORE the {job_id} catch-all routes, otherwise /api/jobs/{job_id}
+# matches first and the static routes get 404.
+app.include_router(jobs_router.export.router)
+app.include_router(jobs_router.crud.router)
+app.include_router(jobs_router.sse.router)
 app.include_router(api_tokens_router.router)
 app.include_router(normalize_router.router)
 app.include_router(dashboard_router.router)
