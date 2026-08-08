@@ -512,7 +512,7 @@ def _apply_migrations(conn) -> None:
                 cur = conn.cursor()
                 cur.execute(
                     "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
-                    "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s",
+                    "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?",
                     (os.getenv("DB_NAME", "autosu"), table),
                 )
                 existing = {row["COLUMN_NAME"] for row in cur.fetchall()}

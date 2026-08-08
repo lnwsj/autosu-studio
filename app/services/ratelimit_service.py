@@ -73,7 +73,7 @@ def count_jobs_today(user_id: int) -> int:
         except Exception:
             pass
         row = conn.execute(
-            "SELECT COUNT(*) AS n FROM jobs WHERE user_id = %s AND created_at >= %s",
+            "SELECT COUNT(*) AS n FROM jobs WHERE user_id = ? AND created_at >= ?",
             (user_id, today),
         ).fetchone()
         if row is None:

@@ -31,7 +31,7 @@ def list_tokens(user: dict = Depends(get_current_user)) -> list[ApiTokenOut]:
     conn = get_connection()
     rows = conn.execute(
         "SELECT id, name, token_prefix, created_at, last_used_at "
-        "FROM api_tokens WHERE user_id = %s ORDER BY id DESC",
+        "FROM api_tokens WHERE user_id = ? ORDER BY id DESC",
         (int(user["id"]),),
     ).fetchall()
     out: list[ApiTokenOut] = []
@@ -59,7 +59,7 @@ def create_token(
     # Limit tokens per user (prevent abuse)
     conn = get_connection()
     cnt = conn.execute(
-        "SELECT COUNT(*) AS c FROM api_tokens WHERE user_id = %s",
+        "SELECT COUNT(*) AS c FROM api_tokens WHERE user_id = ?",
         (int(user["id"]),),
     ).fetchone()
     if int(cnt["c"]) >= 10:
@@ -72,7 +72,7 @@ def create_token(
     with transaction() as conn:
         cur = conn.execute(
             "INSERT INTO api_tokens (user_id, name, token_hash, token_prefix, created_at) "
-            "VALUES (%s, %s, %s, %s, %s)",
+            "VALUES (?, ?, ?, ?, ?)",
             (int(user["id"]), name, token_hash, token_prefix, now),
         )
         token_id = int(cur.lastrowid)
@@ -89,7 +89,7 @@ def create_token(
 def revoke_token(token_id: int, user: dict = Depends(get_current_user)) -> dict:
     conn = get_connection()
     cur = conn.execute(
-        "DELETE FROM api_tokens WHERE id = %s AND user_id = %s",
+        "DELETE FROM api_tokens WHERE id = ? AND user_id = ?",
         (int(token_id), int(user["id"])),
     )
     if cur.rowcount == 0:
