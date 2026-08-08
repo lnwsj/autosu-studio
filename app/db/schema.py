@@ -248,7 +248,7 @@ def _apply_migrations(conn) -> None:
 
 def init_schema() -> None:
     """Create all tables + indexes. Idempotent — safe to call on every startup."""
-    from .connection import _split_statements
+    from .helpers import _split_statements
     conn = get_connection()
     schema = SCHEMA_SQL_SQLITE if DB_BACKEND == "sqlite" else SCHEMA_SQL_MYSQL
     if hasattr(conn, "executescript"):
