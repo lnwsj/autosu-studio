@@ -97,6 +97,30 @@ except Exception:  # pragma: no cover
 
 
 LogCallback = Callable[[str], None]
+
+# Names of models used internally. Scrubbed from user-facing log messages
+# (UI events page + progress_msg) to avoid leaking AI brand details.
+_MODEL_SCRUB_MAP = {
+    "pathumma": "AI",
+    "Pathumma": "AI",
+    "whisper": "AI",
+    "Whisper": "AI",
+    "m3": "AI",
+    "M3": "AI",
+    "MiniMax-M3": "AI",
+    "genaipro": "AI",
+    "minimax": "AI",
+}
+
+def scrub_model_names(msg: str) -> str:
+    """Replace internal model names with generic 'AI' in user-facing messages."""
+    if not msg:
+        return msg
+    out = msg
+    for needle, repl in _MODEL_SCRUB_MAP.items():
+        out = out.replace(needle, repl)
+    return out
+
 CancelCheck = Callable[[], bool]
 
 
@@ -1988,7 +2012,8 @@ def run_autosu_on_outputs(
     log_cb: LogCallback | None = None,
     cancel_check: CancelCheck | None = None,
 ) -> dict[str, Any]:
-    log = log_cb or _noop
+    _raw_log = log_cb or _noop
+    log = lambda m: _raw_log(scrub_model_names(m)) if m else _raw_log("")
     cancelled = cancel_check or _cancel_false
     ffmpeg_exe = get_ffmpeg_path()
     initial_encoder, encoder_chain = _resolve_autosu_encoder_chain(ffmpeg_exe)

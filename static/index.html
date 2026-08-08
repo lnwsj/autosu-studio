@@ -6,7 +6,7 @@
     <title data-i18n="app.name">AutoSu Studio</title>
     <meta name="description" content="อัปโหลดวิดีโอ → เลือกสไตล์ซับ → ได้วิดีโอพร้อมซับอัตโนมัติ" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="/static/app.css?v=20260803" />
+    <link rel="stylesheet" href="/static/app.css?v=20260808-sh2" />
 </head>
 <body>
     <!-- Loading -->
@@ -102,7 +102,7 @@
                     <div class="landing-feature">
                         <div class="landing-feature-icon">🤖</div>
                         <h3 data-i18n="landing.feature2.title">Accurate AI Transcription</h3>
-                        <p data-i18n="landing.feature2.desc">Whisper + M3 spell-fix in multiple languages.</p>
+                        <p data-i18n="landing.feature2.desc">AI transcription + spell-fix in multiple languages.</p>
                     </div>
                     <div class="landing-feature">
                         <div class="landing-feature-icon">🔓</div>
@@ -284,7 +284,7 @@
                         <div class="panel-title"><span class="wizard-badge">2</span> 🤖 AI Analysis</div>
                     </div>
                     <div class="panel-body">
-                        <p class="form-hint" style="margin-top:0;">M3 analyzes your video metadata to recommend templates that fit your content best.</p>
+                        <p class="form-hint" style="margin-top:0;">AI analyzes your video metadata to recommend templates that fit your content best.</p>
                         <div id="ai-suggest-panel" class="ai-suggest-panel">
                             <div class="ai-suggest-header">
                                 <span class="ai-suggest-title">🤖 AI Suggestions</span>
@@ -413,7 +413,7 @@
                             <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
                                 <input type="radio" name="opt-model-radio" value="pathumma" />
                                 <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">Pathumma (TH)</span></div>
+                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">AI (TH)</span></div>
                                     <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
                                     <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
                                 </div>
@@ -421,7 +421,7 @@
                             <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
                                 <input type="radio" name="opt-model-radio" value="pathumma" />
                                 <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">Pathumma (TH)</span></div>
+                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">AI (TH)</span></div>
                                     <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
                                     <div class="model-desc" data-i18n="model.pathumma_desc">Thai-specialized Whisper (NECTEC)</div>
                                 </div>
@@ -445,7 +445,7 @@
                         </select>
                         <label class="spellfix-toggle" style="margin-top:1rem;">
                             <input id="opt-spellfix" type="checkbox" checked />
-                            <span>AI spellfix (M3) — fixes common ASR errors</span>
+                            <span>AI spellfix — fixes common ASR errors</span>
                         </label>
                         <div class="wizard-nav">
                             <button class="btn btn-ghost wizard-prev" data-from="5" type="button">← Back</button>
@@ -989,7 +989,7 @@
                         <div class="tl-clips-grid" id="tl-clips-grid"></div>
                         <div class="tl-step-actions" id="tl-step-actions" style="display:none">
                             <button class="btn btn-ghost" id="tl-clear-btn">ล้างทั้งหมด</button>
-                            <button class="btn btn-primary" id="tl-process-btn" disabled>🤖 ประมวลผลทั้งหมด (Pathumma + M3)</button>
+                            <button class="btn btn-primary" id="tl-process-btn" disabled>🤖 ประมวลผลทั้งหมด (AI)</button>
                         </div>
                     </div>
                 </div>
@@ -1056,6 +1056,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script type="module" src="/static/app.js?v=20260808-sh1"></script>
+    <script type="module" src="/static/app.js?v=20260808-sh2"></script>
 </body>
 </html>

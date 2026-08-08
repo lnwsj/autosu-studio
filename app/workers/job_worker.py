@@ -161,7 +161,7 @@ class JobWorker(threading.Thread):
                 mem = get_memory_stats()
                 job_service.append_event(
                     self._current_job_id,
-                    f"[mem] post-job cleanup whisper={summary.get('whisper_released', 0)} "
+                    f"[mem] post-job cleanup AI={summary.get('whisper_released', 0)} "
                     f"cached={summary.get('remaining_cached', 0)} {_format_mem(mem)}",
                     level="info",
                 )
@@ -265,7 +265,8 @@ class JobWorker(threading.Thread):
             job_service.update_progress(job_id, pct=10, msg="Probing input")
 
             def _on_log_norm(msg: str) -> None:
-                job_service.append_event(job_id, msg)
+                from ..core.autosu_engine import scrub_model_names
+                job_service.append_event(job_id, scrub_model_names(msg))
                 m = (msg or "").lower()
                 cur = job_service.get_job(job_id, user_id=user_id)
                 pct = cur.progress_pct if cur else 0
@@ -359,6 +360,8 @@ class JobWorker(threading.Thread):
             # === BATCHED LOG: avoid 2.2s DB overhead per event ===
             # Before: 3 DB ops per log (INSERT event + SELECT job + UPDATE progress) = 2.2s each
             # After: buffer events in memory, flush every 10 events
+            from ..core.autosu_engine import scrub_model_names
+            msg = scrub_model_names(msg)
             _log_buffer_append(job_id, msg)
             if _log_buffer_size() >= 10:
                 _flush_log_buffer()

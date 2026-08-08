@@ -873,7 +873,7 @@ const NewJobPage = {
     const grid = $('#ai-suggest-grid');
     const source = $('#ai-suggest-source');
     panel.classList.remove('hidden');
-    source.textContent = r.source === 'ai' ? '✨ AI-powered (M3)' : '🧠 Smart fallback';
+    source.textContent = r.source === 'ai' ? '✨ AI-powered' : '🧠 Smart fallback';
     grid.innerHTML = '';
     for (const s of r.suggestions || []) {
       const card = document.createElement('div');
@@ -3103,7 +3103,7 @@ const TimelinePage = {
       btn.disabled = true;
       btn.textContent = '⏳ กำลังประมวลผล...';
     }
-    this.toast('ประมวลผลเริ่มแล้ว (Pathumma + M3 + Burn) — อาจใช้เวลา 2-5 นาที', 'info');
+    this.toast('ประมวลผลเริ่มแล้ว (AI transcription + Burn) — อาจใช้เวลา 2-5 นาที', 'info');
     try {
       const resp = await fetch(`/api/timeline/jobs/${this.state.jobId}/process`, {
         method: 'POST',
@@ -3120,7 +3120,7 @@ const TimelinePage = {
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '🤖 ประมวลผลทั้งหมด (Pathumma + M3)';
+        btn.textContent = '🤖 ประมวลผลทั้งหมด (AI)';
       }
     }
   },
