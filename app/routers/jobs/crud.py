@@ -5,6 +5,7 @@ SSE events live in ``sse.py``.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -199,18 +200,16 @@ def retry_phase(
     elif phase == "transcribe":
         # Re-transcribe (and re-burn after)
         # Mark job as pending, reset progress, save input path, re-queue
-        input_path = job.get("input_path", "")
+        input_path = getattr(job, "input_path", "") or ""
         if not input_path or not Path(input_path).exists():
             raise HTTPException(400, detail="input file no longer exists, cannot re-transcribe")
         # Save current settings (we don't change them)
         with transaction() as conn:
             conn.execute(
                 "UPDATE jobs SET status='pending', progress_pct=0, progress_msg=?, "
-                "error='' WHERE id=?",
+                "output_paths='', output_zip_path='', total_outputs=0, "
+                "total_output_bytes=0, error='' WHERE id=?",
                 ("Retrying transcribe phase (per-phase retry)", job_id),
-            )
-            conn.execute(
-                "DELETE FROM job_outputs WHERE job_id=?", (job_id,),
             )
         # Re-queue via background task
         from ...workers.process import process_autosu_job
@@ -222,8 +221,8 @@ def retry_phase(
                     "id": job_id,
                     "user_id": int(user["id"]),
                     "input_path": input_path,
-                    "filename": job.get("filename", ""),
-                    "settings": job.get("settings", ""),
+                    "input_filename": getattr(job, "input_filename", ""),
+                    "settings": getattr(job, "settings", {}),
                 })
             finally:
                 release_connection()

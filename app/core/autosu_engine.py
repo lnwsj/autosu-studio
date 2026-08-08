@@ -11,6 +11,7 @@ from .engine._common import (
     LogCallback,
     CancelCheck,
     _MODEL_SCRUB_MAP,
+    _format_mem,
     get_memory_stats,
     scrub_model_names,
 )
@@ -97,7 +98,7 @@ from .engine.whisper import (
 __all__ = [
     "run_autosu_on_outputs", "autosu_release_all",
     "LogCallback", "CancelCheck", "_MODEL_SCRUB_MAP",
-    "get_memory_stats", "scrub_model_names",
+    "get_memory_stats", "_format_mem", "scrub_model_names",
     "scrub_model_names", "_build_subtitles_filter", "_ffprobe_video_size",
     "_run_ffmpeg_burn", "_write_ass", "_write_srt",
     "_build_video_encode_args", "_ffmpeg_supports_encoder",

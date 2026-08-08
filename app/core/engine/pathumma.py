@@ -75,6 +75,28 @@ def _get_pathumma_model_cached(model_dir: str, device: str, log: LogCallback) ->
         proc_dtype = "float16"
     processor = AutoProcessor.from_pretrained(model_dir)
     dt = time.monotonic() - t0
+    # === transformers 5.x compat: set required generation_config fields ===
+    # The model loads with an empty GenerationConfig, so we must populate
+    # the whisper-specific fields (no_timestamps_token_id, task_to_id,
+    # lang_to_id) before calling generate() with return_timestamps=True.
+    try:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(model_dir)
+        no_ts_id = tok.convert_tokens_to_ids("<|notimestamps|>")
+        transcribe_id = tok.convert_tokens_to_ids("<|transcribe|>")
+        translate_id = tok.convert_tokens_to_ids("<|translate|>")
+        th_id = tok.convert_tokens_to_ids("<|th|>")
+        en_id = tok.convert_tokens_to_ids("<|en|>")
+    except Exception as _e:
+        # Fallback to known good values for whisper-large-v3 / Pathumma
+        no_ts_id, transcribe_id, translate_id = 50364, 50360, 50359
+        th_id, en_id = 50289, 50259
+    gc = model.generation_config
+    gc.no_timestamps_token_id = no_ts_id
+    gc.task_to_id = {"transcribe": transcribe_id, "translate": translate_id}
+    # Use full language names (whisper's TO_LANGUAGE_CODE expects these)
+    gc.lang_to_id = {"thai": th_id, "english": en_id, "th": th_id, "en": en_id}
+
     _PATHUMMA_MODEL_CACHE[key] = (model, processor, time.monotonic())
     log(f"[AutoSu] AI loaded Pathumma model={model_dir} dtype={proc_dtype} in {dt:.1f}s")
     return model, processor, True
@@ -85,9 +107,13 @@ def _pathumma_transcribe(
     *,
     model_dir: str = "/opt/autosu-studio/models/pathumma",
     device: str | None = None,
+    language: str = "th",
     log: LogCallback = lambda m: None,
 ) -> list[tuple[float, float, str]]:
-    """Transcribe with Pathumma. Returns list of (start, end, text)."""
+    """Transcribe with Pathumma. Returns list of (start, end, text).
+
+    language: full whisper language name (e.g. "thai", "english") or short code ("th", "en")
+    """
     import torch as _torch
     if device is None:
         device = "cuda" if _torch.cuda.is_available() else "cpu"
@@ -124,11 +150,17 @@ def _pathumma_transcribe(
     )
     input_features = inputs.input_features.to(device, dtype=input_dtype)
     t0 = time.monotonic()
+    # transformers 5.x: pass task and language (full name, not token) to generate()
+    lang = "thai" if language in ("th", "auto", "", "thai") else language
+    if lang == "en":
+        lang = "english"
     with _torch.no_grad():
         gen = model.generate(
             input_features,
             max_new_tokens=440,
             return_timestamps=True,
+            task="transcribe",
+            language=lang,
         )
     text = processor.batch_decode(gen, skip_special_tokens=True)[0]
     dt = time.monotonic() - t0

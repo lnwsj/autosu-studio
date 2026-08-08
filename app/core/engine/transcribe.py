@@ -52,15 +52,22 @@ def _extract_cues_pathumma(
             "Download with: huggingface_hub snapshot_download('nectec/Pathumma-whisper-th-large-v3', local_dir=str(pathumma_dir))"
         )
     lang = "th" if settings.language in ("th", "auto", "") else settings.language
-    (model, processor), was_cached = _get_pathumma_model_cached(
-        str(pathumma_dir), device, log
-    )
+    # Pathumma model cached (kept loaded for VRAM caching across calls)
+    _get_pathumma_model_cached(str(pathumma_dir), device, log)
     try:
-        result = _pathumma_transcribe(model, processor, input_video, lang, log)
-        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get('text',''))} segs={len(result.get('segments',[]))} err={str(result.get('error',''))[:200]}")
-        segments = list(result.get('segments') or [])
-        if not segments:
-            return [], f"pathumma produced no segments text={result.get('text','')[:100]!r} err={str(result.get('error',''))[:200]}"
+        raw_cues = _pathumma_transcribe(
+            input_path=input_video,
+            model_dir=str(pathumma_dir),
+            device=device,
+            language=lang,
+            log=log,
+        )
+        if not isinstance(raw_cues, list):
+            raw_cues = []
+        # raw_cues is a list of (start, end, text) tuples
+        log(f"[AutoSu] pathumma result cues={len(raw_cues)} first_text={(raw_cues[0][2] if raw_cues else '')[:60]!r}")
+        if not raw_cues:
+            return [], "pathumma produced no cues"
         log("[AutoSu] subtitle timing mode=segment (pathumma segment-level only)")
         cues: list[tuple[float, float, str]] = []
         max_words = max(1, int(settings.max_words_per_line or 4))
@@ -73,12 +80,13 @@ def _extract_cues_pathumma(
         block = max(1, int(getattr(settings, "max_words_per_line", 3) or 3))
         min_cue_dur = max(0.3, min(2.0, 0.5))
         log(f"[AutoSu] pathumma grouping: max_words_per_line={block} min_cue_dur={min_cue_dur}s")
-        for seg in segments:
-            text = str(seg.get("text") or "").strip()
+        for cue in raw_cues:
+            start, end, text = cue
+            text = str(text or "").strip()
             if not text:
                 continue
-            start = float(seg.get("start") or 0.0)
-            end = float(seg.get("end") or start + 0.1)
+            start = float(start or 0.0)
+            end = float(end or start + 0.1)
             chunks = _thai_segment_chunks(text, settings, log)
             if not chunks:
                 chunks = [text]
