@@ -470,6 +470,14 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
         device=device,
         download_root=str(APP_DIR / "models" / "whisper"),
     )
+    # 2026-08-08: force FP16 to avoid OOM on 6GB GPU (large model is 3GB FP32 → OOM)
+    # whisper.transcribe() with fp16=True only affects inference, not weights
+    if device == "cuda" and model_name in ("large", "large-v3", "medium"):
+        try:
+            model = model.half()
+            log(f"[AutoSu] whisper model={model_name} → FP16 (saves ~50% VRAM)")
+        except Exception as _e:
+            log(f"[AutoSu] FP16 cast failed (continuing FP32): {_e}")
     _WHISPER_MODEL_CACHE[key] = (model, now)
     _whisper_enforce_cache_limit(keep_key=key, log=log)
     return model, False
@@ -536,8 +544,12 @@ def _get_pathumma_model_cached(model_dir: str, device: str, log: LogCallback) ->
     import torch  # local
     from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq
 
-    # Try INT8 first (bitsandbytes), fall back to FP16 if not available
-    use_int8 = bool(int(os.environ.get("AUTOSU_PATHUMMA_INT8", "1")))
+    # 2026-08-08: FP16 is default now (was INT8).
+    # Reason: bitsandbytes INT8 has severe bfloat16→float16 cast overhead per Linear8bitLt call.
+    # For 27s video, INT8 cast overhead made transcribe 5-10x SLOWER (hanging on first 30s chunk).
+    # FP16 pathumma is 1.5GB VRAM (still saves 70%+ vs 5.28GB Whisper large-v3) and FAST.
+    # To re-enable INT8: AUTOSU_PATHUMMA_INT8=1 (may hang on long videos — use FP16 instead).
+    use_int8 = bool(int(os.environ.get("AUTOSU_PATHUMMA_INT8", "0")))
     bnb_ok = False
     if use_int8 and device == "cuda":
         try:
@@ -632,9 +644,15 @@ def _pathumma_transcribe(
     if len(audio) > chunk_size:
         audio = audio[:chunk_size]
 
+    # 2026-08-08: match model dtype to avoid c10::Half vs c10::BFloat16 mismatch
+    # bitsandbytes INT8 keeps some layers (conv1d encoder) in bfloat16 → input must match
+    # FP16 model → input fp16
+    # INT8 model → input bfloat16
+    model_dtype = next(model.parameters()).dtype
+    target_dtype = torch.float16 if model_dtype == torch.float16 else torch.bfloat16
     input_features = processor.feature_extractor(
         audio, sampling_rate=16000, return_tensors="pt"
-    ).input_features.to("cuda", dtype=torch.float16)
+    ).input_features.to("cuda", dtype=target_dtype)
 
     # Build decoder prompt manually: <|startoftranscript|> <|th|> <|transcribe|> <|notimestamps|>
     # Pathumma's generation_config has forced_decoder_ids in some checkpoints; fall back to manual.

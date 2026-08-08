@@ -412,19 +412,11 @@
                                 </div>
                             </label>
                             <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
-                                <input type="radio" name="opt-model-radio" value="pathumma" />
+                                <input type="radio" name="opt-model-radio" value="pathumma" checked />
                                 <div class="model-card-body">
                                     <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">AI (TH)</span></div>
-                                    <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
-                                    <div class="model-desc" data-i18n="model.pathumma_desc">AI สำหรับภาษาไทย</div>
-                                </div>
-                            </label>
-                            <label class="model-card model-card-thai" data-i18n-title="model.pathumma_tip">
-                                <input type="radio" name="opt-model-radio" value="pathumma" />
-                                <div class="model-card-body">
-                                    <div class="model-name">🇹🇭 <span data-i18n="model.pathumma_name">AI (TH)</span></div>
-                                    <div class="model-meta">~2.3GB VRAM · 4x realtime</div>
-                                    <div class="model-desc" data-i18n="model.pathumma_desc">AI สำหรับภาษาไทย</div>
+                                    <div class="model-meta">~750MB VRAM · 5x realtime</div>
+                                    <div class="model-desc" data-i18n="model.pathumma_desc">AI สำหรับภาษาไทย (INT8)</div>
                                 </div>
                             </label>
                             <label class="model-card">
@@ -432,12 +424,8 @@
                                 <div class="model-card-body">
                                     <div class="model-name">🔴 large</div>
                                     <div class="model-meta">~4.5GB VRAM · 1x realtime</div>
-                                    <div class="model-desc">Best accuracy</div>
+                                    <div class="model-desc">Best accuracy (high VRAM)</div>
                                 </div>
-                            </label>
-                            <label class="model-card" style="display:none;">
-                                <input type="radio" name="opt-model-radio" value="pathumma" checked />
-                                <!-- 2026-08-08: changed default to pathumma (NECTEC) — half the VRAM, same Thai quality -->
                             </label>
                         </div>
                         <!-- Keep original select for backend compat -->
@@ -446,7 +434,8 @@
                             <option value="base">base</option>
                             <option value="small">small</option>
                             <option value="medium">medium</option>
-                            <option value="large" selected>large</option>
+                            <option value="pathumma" selected>pathumma</option>
+                            <option value="large">large</option>
                         </select>
                         <label class="spellfix-toggle" style="margin-top:1rem;">
                             <input id="opt-spellfix" type="checkbox" checked />

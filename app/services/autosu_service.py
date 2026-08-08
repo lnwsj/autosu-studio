@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -57,7 +58,8 @@ def _to_dataclass(m: AutoSuSettingsModel | AutoSuSettingsUpdate, base: AutoSuSet
     # update: include only set fields
     data = m.model_dump(exclude_unset=True)
     if base is not None:
-        merged = base.__dict__.copy()
+        # 2026-08-08: use asdict() instead of __dict__ — AutoSuSettings is slots=True
+        merged = asdict(base)
         merged.update(data)
         return merged
     return data
