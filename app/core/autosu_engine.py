@@ -1507,10 +1507,10 @@ def _extract_cues_pathumma(
     )
     try:
         result = _pathumma_transcribe(model, processor, input_video, lang, log)
-        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get("text",""))} segs={len(result.get("segments",[]))} err={str(result.get("error",""))[:200]}")
-        segments = list(result.get("segments") or [])
+        log(f"[AutoSu] pathumma result keys={list(result.keys())} text_len={len(result.get('text',''))} segs={len(result.get('segments',[]))} err={str(result.get('error',''))[:200]}")
+        segments = list(result.get('segments') or [])
         if not segments:
-            return [], f"pathumma produced no segments text={result.get("text","")[:100]!r} err={str(result.get("error",""))[:200]}"
+            return [], f"pathumma produced no segments text={result.get('text','')[:100]!r} err={str(result.get('error',''))[:200]}"
 
         # Pathumma is Thai-tuned -- always use segment-level cues (no word_timestamps).
         log("[AutoSu] subtitle timing mode=segment (pathumma segment-level only)")
@@ -1614,7 +1614,7 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
         if settings.language != "auto":
             transcribe_kwargs["language"] = settings.language
         result = model.transcribe(str(input_video), **transcribe_kwargs)
-        segments = list(result.get("segments") or [])
+        segments = list(result.get('segments') or [])
         if not segments:
             return [], "whisper produced no segments"
 

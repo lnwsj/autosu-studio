@@ -391,9 +391,7 @@ CREATE TABLE IF NOT EXISTS batches (
 );
 CREATE INDEX IF NOT EXISTS idx_batches_user ON batches(user_id, created_at);
 
-ALTER TABLE jobs ADD COLUMN batch_id TEXT NOT NULL DEFAULT '';
-CREATE INDEX IF NOT EXISTS idx_jobs_batch ON jobs(batch_id);
-CREATE INDEX IF NOT EXISTS idx_jobs_user_created ON jobs(user_id, created_at);
+;
 """
 
 

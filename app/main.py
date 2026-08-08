@@ -33,6 +33,7 @@ from .routers import normalize as normalize_router
 from .routers import preflight as preflight_router
 from .routers import preview as preview_router
 from .routers import ratelimit as ratelimit_router
+from .routers import timeline as timeline_router
 from .routers import uploads as uploads_router
 from .routers import ws as ws_router
 from .workers.job_worker import JobWorker, recover_stale_jobs
@@ -157,6 +158,7 @@ app.include_router(preview_router.router)
 app.include_router(preflight_router.router)
 app.include_router(batches_router.router)
 app.include_router(ratelimit_router.router)
+app.include_router(timeline_router.router)
 
 
 # ---------------------------------------------------------------------------

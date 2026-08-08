@@ -1,0 +1,93 @@
+<section id="view-timeline" class="view hidden">
+    <div class="page-header">
+        <h1 class="page-title">
+            <span data-i18n="timeline.title">⏱️ Timeline Studio</span>
+        </h1>
+        <p class="page-sub" data-i18n="timeline.sub">
+            อัปโหลดได้สูงสุด 5 คลิป · ดู waveform ก่อนตัด · ซับ AI แก้ให้ก่อน · แก้เองได้ · export ทีละไฟล์
+        </p>
+    </div>
+
+    <!-- Step 1: Upload -->
+    <div class="tl-step" id="tl-step-upload">
+        <div class="tl-step-num">1</div>
+        <div class="tl-step-content">
+            <h3 data-i18n="timeline.upload_title">อัปโหลดวิดีโอ (สูงสุด 5 คลิป)</h3>
+            <div class="tl-dropzone" id="tl-dropzone">
+                <div class="tl-dropzone-icon">🎬</div>
+                <div class="tl-dropzone-text" data-i18n="timeline.dz_text">ลากวิดีโอมาวาง หรือคลิกเพื่อเลือกไฟล์</div>
+                <div class="tl-dropzone-hint">MP4, MOV, MKV · สูงสุด 5 ไฟล์ · ขนาดรวมไม่เกิน 500MB</div>
+                <input type="file" id="tl-file-input" accept="video/*" multiple style="display:none" />
+            </div>
+            <div class="tl-clips-grid" id="tl-clips-grid"></div>
+            <div class="tl-step-actions" id="tl-step-actions" style="display:none">
+                <button class="btn btn-ghost" id="tl-clear-btn">
+                    <span data-i18n="timeline.clear">ล้างทั้งหมด</span>
+                </button>
+                <button class="btn btn-primary" id="tl-process-btn" disabled>
+                    <span data-i18n="timeline.process">🤖 ประมวลผลทั้งหมด (Pathumma + M3)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Clips list with status -->
+    <div class="tl-step" id="tl-step-clips" style="display:none">
+        <div class="tl-step-num">2</div>
+        <div class="tl-step-content">
+            <h3 data-i18n="timeline.clips_title">คลิปของคุณ (คลิกเพื่อดู/แก้ไข)</h3>
+            <div class="tl-clips-list" id="tl-clips-list"></div>
+        </div>
+    </div>
+
+    <!-- Step 3: Editor modal -->
+    <div class="tl-modal" id="tl-editor-modal" style="display:none">
+        <div class="tl-modal-backdrop"></div>
+        <div class="tl-modal-body">
+            <div class="tl-modal-header">
+                <h3 id="tl-editor-title">Edit Clip</h3>
+                <button class="tl-modal-close" id="tl-editor-close">×</button>
+            </div>
+            <div class="tl-modal-content">
+                <div class="tl-editor-grid">
+                    <div class="tl-editor-video">
+                        <video id="tl-editor-player" controls></video>
+                        <div class="tl-editor-meta" id="tl-editor-meta"></div>
+                    </div>
+                    <div class="tl-editor-subs">
+                        <div class="tl-editor-subs-header">
+                            <span class="tl-editor-subs-title" data-i18n="timeline.subtitle">ซับไตเติ้ล</span>
+                            <span class="tl-editor-subs-status" id="tl-editor-subs-status"></span>
+                        </div>
+                        <div class="tl-cues-list" id="tl-cues-list"></div>
+                        <button class="btn btn-ghost btn-sm" id="tl-add-cue-btn">+ เพิ่มข้อความ</button>
+                        <div class="tl-editor-actions">
+                            <button class="btn btn-ghost btn-sm" id="tl-ai-fix-btn">🤖 AI Fix Again</button>
+                            <button class="btn btn-primary btn-sm" id="tl-save-cues-btn">💾 บันทึก</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tl-modal-footer">
+                <button class="btn btn-primary" id="tl-reburn-btn">🔥 Reburn Video</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Export -->
+    <div class="tl-step" id="tl-step-export" style="display:none">
+        <div class="tl-step-num">3</div>
+        <div class="tl-step-content">
+            <h3 data-i18n="timeline.export_title">Export</h3>
+            <p class="tl-export-hint">เลือกคลิปที่ต้องการ export (อย่างน้อย 1) แล้วกดปุ่ม</p>
+            <div class="tl-export-actions">
+                <button class="btn btn-primary" id="tl-export-selected-btn">
+                    <span data-i18n="timeline.export_selected">⬇ Export ที่เลือก</span>
+                </button>
+                <button class="btn btn-ghost" id="tl-export-all-btn">
+                    <span data-i18n="timeline.export_all">⬇ Export ทั้งหมด</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
