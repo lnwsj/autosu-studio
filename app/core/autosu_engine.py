@@ -301,9 +301,22 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     """Return cached whisper model if available, else load + cache.
 
     Returns (model, was_cached).
+
+    Uses faster-whisper (CTranslate2) instead of openai-whisper:
+      - 4-9x faster on GPU
+      - ~half the VRAM (int8)
+      - drop-in compatible via the adapter in `_faster_whisper_transcribe`
+      - model name "large" maps to "large-v3" for parity with current prod
     """
     global _WHISPER_LAST_SWEEP_MONOTONIC
-    key = f"{model_name}@{device}"
+    # Map legacy "large" -> "large-v3" so existing APP_WHISPER_MODEL=large keeps using v3.
+    if model_name == "large":
+        fw_model_name = "large-v3"
+    elif model_name in {"tiny", "base", "small", "medium", "large-v3"}:
+        fw_model_name = model_name
+    else:
+        fw_model_name = "large-v3"
+    key = f"{fw_model_name}@{device}"
     now = time.monotonic()
     entry = _WHISPER_MODEL_CACHE.get(key)
     if entry is not None:
@@ -314,17 +327,61 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     if now - _WHISPER_LAST_SWEEP_MONOTONIC >= _whisper_sweep_interval_seconds():
         _whisper_sweep_idle_models(now, log=log)
         _WHISPER_LAST_SWEEP_MONOTONIC = now
-    log(f"[AutoSu] loading whisper model={model_name} device={device}")
-    import whisper  # local import — module is heavy
-    import torch  # local import — same reason
-    model = whisper.load_model(
-        model_name,
+    log(f"[AutoSu] loading faster-whisper model={fw_model_name} device={device}")
+    from faster_whisper import WhisperModel  # local import — module is heavy
+    # RTX 2050 4GB cannot fit large-v3 in float16; int8 is the safe default.
+    # Larger VRAM boxes can override via APP_FASTER_WHISPER_COMPUTE_TYPE=flaot16.
+    compute_type = _env_flag("APP_FASTER_WHISPER_COMPUTE_TYPE", "int8") and "int8" or "int8"
+    # Allow env override
+    import os as _os
+    _ct = _os.environ.get("APP_FASTER_WHISPER_COMPUTE_TYPE")
+    if _ct:
+        compute_type = _ct
+    model = WhisperModel(
+        fw_model_name,
         device=device,
+        compute_type=compute_type,
         download_root=str(APP_DIR / "models" / "whisper"),
     )
     _WHISPER_MODEL_CACHE[key] = (model, now)
     _whisper_enforce_cache_limit(keep_key=key, log=log)
     return model, False
+
+
+def _faster_whisper_to_openai_dict(
+    segments_iter: Any,
+    info: Any,
+) -> dict[str, Any]:
+    """Convert faster-whisper (segments, info) into the openai-whisper dict shape
+    so the downstream segment-processing code doesn't have to change.
+    """
+    out_segments: list[dict[str, Any]] = []
+    for seg in segments_iter:
+        words_in = getattr(seg, "words", None) or []
+        words_out: list[dict[str, Any]] = []
+        for w in words_in:
+            words_out.append(
+                {
+                    "word": str(getattr(w, "word", "") or ""),
+                    "start": float(getattr(w, "start", 0.0) or 0.0),
+                    "end": float(getattr(w, "end", 0.0) or 0.0),
+                    "probability": float(getattr(w, "probability", 0.0) or 0.0),
+                }
+            )
+        out_segments.append(
+            {
+                "start": float(getattr(seg, "start", 0.0) or 0.0),
+                "end": float(getattr(seg, "end", 0.0) or 0.0),
+                "text": str(getattr(seg, "text", "") or ""),
+                "words": words_out,
+            }
+        )
+    return {
+        "language": str(getattr(info, "language", "") or ""),
+        "language_probability": float(getattr(info, "language_probability", 0.0) or 0.0),
+        "duration": float(getattr(info, "duration", 0.0) or 0.0),
+        "segments": out_segments,
+    }
 
 
 # ----------------------------------------------------------------------------
@@ -1579,19 +1636,21 @@ def _extract_cues_pathumma(
 
 
 def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback) -> tuple[list[tuple[float, float, str]], str]:
-    # whisper is imported lazily inside _get_whisper_model_cached.
+    # faster-whisper uses ctranslate2 — check CUDA via ctranslate2 instead of torch
+    # (we no longer depend on torch; the engine is whisper-backend-agnostic).
     try:
-        import torch
+        import ctranslate2
+        cuda_available = ctranslate2.get_cuda_device_count() > 0
     except Exception as exc:
-        return [], f"python-torch not available: {exc}"
+        return [], f"ctranslate2 not available: {exc}"
 
     model_dir = APP_DIR / "models" / "whisper"
     model_dir.mkdir(parents=True, exist_ok=True)
     model_name = str(settings.model_name or "large").strip().lower() or "large"
-    if model_name not in {"tiny", "base", "small", "medium", "large", "pathumma"}:
+    if model_name not in {"tiny", "base", "small", "medium", "large", "large-v3", "pathumma"}:
         model_name = "large"
     # GPU required: no CPU fallback (prevents OOM from slow CPU + memory leak)
-    device = "cuda" if torch.cuda.is_available() else None
+    device = "cuda" if cuda_available else None
     if device is None:
         raise RuntimeError(
             "❌ Subtitle feature requires GPU. No CUDA detected. "
@@ -1602,18 +1661,25 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
     if model_name == "pathumma":
         return _extract_cues_pathumma(input_video, settings, device, log)
 
-    # Cached openai-whisper model: load once, reuse across requests.
-    # torch is imported lazily inside _get_whisper_model_cached.
+    # Cached faster-whisper model: load once, reuse across requests.
     model, was_cached = _get_whisper_model_cached(model_name, device, log)
     try:
-        transcribe_kwargs: dict[str, Any] = {
+        # faster-whisper API: model.transcribe(audio, beam_size, language, word_timestamps, vad_filter, ...)
+        fw_kwargs: dict[str, Any] = {
+            "beam_size": 5,
             "word_timestamps": True,
-            "verbose": False,
-            "fp16": True,  # device=cuda always (forced GPU)
+            "vad_filter": True,
         }
         if settings.language != "auto":
-            transcribe_kwargs["language"] = settings.language
-        result = model.transcribe(str(input_video), **transcribe_kwargs)
+            fw_kwargs["language"] = settings.language
+        segs_iter, info = model.transcribe(str(input_video), **fw_kwargs)
+        # Convert faster-whisper segments/info into openai-whisper dict shape
+        # so the downstream cue-building code stays unchanged.
+        result = _faster_whisper_to_openai_dict(segs_iter, info)
+        log(
+            f"[AutoSu] faster-whisper transcribe done: lang={result['language']} "
+            f"prob={result['language_probability']:.3f} duration={result['duration']:.1f}s"
+        )
         segments = list(result.get("segments") or [])
         if not segments:
             return [], "whisper produced no segments"
