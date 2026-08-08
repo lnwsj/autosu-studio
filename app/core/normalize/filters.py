@@ -69,6 +69,18 @@ def _build_filter_complex(
     if vf:
         vf.append("format=yuv420p")
 
+    # Silence removal (BEFORE loudness so we cut gaps, then normalize remaining audio)
+    if has_audio and s.remove_silence:
+        af.append(
+            f"silenceremove="
+            f"start_periods=0:stop_periods=-1:"
+            f"start_threshold={s.silence_threshold_db}dB:"
+            f"stop_threshold={s.silence_threshold_db}dB:"
+            f"start_silence={s.silence_min_duration_sec}:"
+            f"stop_silence={s.silence_min_duration_sec}:"
+            f"leave_silence=0"
+        )
+
     # Audio loudness
     if has_audio and s.audio_lufs is not None:
         af.append(f"loudnorm=I={s.audio_lufs}:TP=-1.5:LRA=11")
@@ -118,3 +130,83 @@ def _run_loudnorm_pass1(
     except Exception:
         pass
     return {}
+
+
+def detect_silence_ranges(
+    input_path: str | Path,
+    threshold_db: float = -30.0,
+    min_duration_sec: float = 0.3,
+    log: Any = None,
+    ffmpeg_path: str | None = None,
+) -> list[tuple[float, float | None]]:
+    """Run ffmpeg silencedetect, return list of (start_sec, end_sec_or_None) silence ranges.
+
+    End is None for trailing silence (silence goes to end of file).
+    """
+    if log is None:
+        log = lambda m: print(f"[normalize] {m}", flush=True)
+    from .probe import get_ffmpeg_path
+    ffmpeg = ffmpeg_path or get_ffmpeg_path()
+    cmd = [
+        ffmpeg, "-hide_banner", "-i", str(input_path),
+        "-af", f"silencedetect=noise={threshold_db}dB:d={min_duration_sec}",
+        "-f", "null", "-",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    text = proc.stderr
+    starts = [float(m.group(1)) for m in re.finditer(r"silence_start: ([\d.]+)", text)]
+    ends = [float(m.group(1)) for m in re.finditer(r"silence_end: ([\d.]+)", text)]
+    ranges: list[tuple[float, float | None]] = []
+    for i, s in enumerate(starts):
+        if i < len(ends):
+            ranges.append((s, ends[i]))
+        else:
+            ranges.append((s, None))
+    log(f"detected {len(ranges)} silence range(s): {ranges[:5]}{'...' if len(ranges) > 5 else ''}")
+    return ranges
+
+
+def build_silence_remove_filter(
+    silence_ranges: list[tuple[float, float | None]],
+    total_duration: float,
+    padding_sec: float = 0.05,
+) -> str | None:
+    """Build ffmpeg trim+concat filter that removes silence from BOTH video and audio.
+
+    Returns the filter_complex string, or None if no KEEP ranges.
+    Output labels: [outv] and [outa].
+    """
+    # Invert silence ranges to get KEEP ranges
+    keep_ranges: list[tuple[float, float]] = []
+    prev_end = 0.0
+    for s, e in silence_ranges:
+        ks = prev_end + padding_sec
+        ke = (s - padding_sec) if e is not None else total_duration
+        if ke - ks > 0.05:  # Only keep if meaningful length
+            keep_ranges.append((ks, ke))
+        prev_end = e if e is not None else total_duration
+    if prev_end < total_duration - padding_sec:
+        keep_ranges.append((prev_end + padding_sec, total_duration))
+
+    if not keep_ranges:
+        return None
+
+    n = len(keep_ranges)
+    v_filters = [
+        f"[0:v]trim=start={s}:end={e},setpts=PTS-STARTPTS[v{i}]"
+        for i, (s, e) in enumerate(keep_ranges)
+    ]
+    a_filters = [
+        f"[0:a]atrim=start={s}:end={e},asetpts=PTS-STARTPTS[a{i}]"
+        for i, (s, e) in enumerate(keep_ranges)
+    ]
+    if n == 1:
+        v_concat = "[v0]null[outv]"
+        a_concat = "[a0]anull[outa]"
+    else:
+        v_inputs = "".join(f"[v{i}]" for i in range(n))
+        a_inputs = "".join(f"[a{i}]" for i in range(n))
+        v_concat = f"{v_inputs}concat=n={n}:v=1:a=0[outv]"
+        a_concat = f"{a_inputs}concat=n={n}:v=0:a=1[outa]"
+
+    return ";".join(v_filters + a_filters + [v_concat, a_concat])

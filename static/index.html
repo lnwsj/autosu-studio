@@ -772,6 +772,30 @@
                                     </select>
                                 </label>
                             </div>
+
+                            <details style="margin-top:0.8rem;">
+                                <summary><strong>🔇 Remove silence (auto)</strong></summary>
+                                <div style="margin-top:0.6rem;">
+                                    <label style="display:flex; align-items:center; gap:0.5rem;">
+                                        <input id="norm-remove-silence" type="checkbox" />
+                                        <span>Cut silent gaps automatically</span>
+                                    </label>
+                                    <div class="advanced-grid" style="margin-top:0.5rem;">
+                                        <label>
+                                            <span>Threshold (dB, e.g. -30)</span>
+                                            <input id="norm-silence-threshold" type="number" step="1" min="-60" max="0" value="-30" />
+                                        </label>
+                                        <label>
+                                            <span>Min silence (sec, e.g. 0.5)</span>
+                                            <input id="norm-silence-min" type="number" step="0.1" min="0.1" max="10" value="0.5" />
+                                        </label>
+                                    </div>
+                                    <div class="form-hint" style="margin-top:0.4rem; color:#8b949e; font-size:0.85em;">
+                                        ใช้ ffmpeg <code>silenceremove</code> — ตัดช่วงที่เงียบเกิน threshold ออกอัตโนมัติ
+                                        (เหมาะกับ vlog / บรรยาย / สัมภาษณ์)
+                                    </div>
+                                </div>
+                            </details>
                         </details>
 
                         <details>

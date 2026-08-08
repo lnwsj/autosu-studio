@@ -53,6 +53,12 @@ class NormalizeSettings:
     trim_start_sec: float = 0.0
     trim_end_sec: float | None = None        # None = to end
 
+    # ---- Silence removal (optional) ----
+    remove_silence: bool = False             # Auto-remove silent gaps
+    silence_threshold_db: float = -30.0      # Audio below this dB counts as silence
+    silence_min_duration_sec: float = 0.5    # Min silence length to cut (sec)
+    silence_padding_sec: float = 0.05        # Keep tiny padding on each side (avoid abrupt cuts)
+
     def is_noop(self) -> bool:
         """Return True if settings would not change the input."""
         return (
@@ -70,6 +76,7 @@ class NormalizeSettings:
             and self.saturation == 1.0
             and self.trim_start_sec == 0.0
             and self.trim_end_sec is None
+            and not self.remove_silence
         )
 
     def to_dict(self) -> dict[str, Any]:
