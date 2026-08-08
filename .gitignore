@@ -108,3 +108,7 @@ autosu_settings.json
 SERVER.md
 *.key
 *.pem
+
+# Test artifacts (don't track generated video outputs)
+workshop_lv3a_*/
+test_output*/
