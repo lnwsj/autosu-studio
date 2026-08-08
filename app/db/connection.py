@@ -68,6 +68,7 @@ class _MySQLConnection:
 
         pymysql has no executescript, so we split + run one at a time.
         """
+        from .helpers import _split_statements  # lazy: avoid circular import
         translated = _mysql_translate(sql_script)
         cur = self._raw.cursor()  # raw cursor for DDL doesn't need dict
         for stmt in _split_statements(translated):
