@@ -108,3 +108,8 @@ benchmark_*.json
 pipeline_results.json
 
 bin/
+
+# ===== Portable distribution (dist_exe) =====
+# 6.4 GB bundle with venv + Whisper model + ffmpeg — too large for git.
+# Recreate via scripts/build_dist_exe.py
+dist_exe/

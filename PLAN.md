@@ -514,6 +514,7 @@ End-to-end deployment and test successfully completed on a real RTX 3050 Ti lapt
 | Sprint 3 (Wizard + AI picker) | ✅ done |
 | Sprint 4 (Pathumma ASR) | ✅ done |
 | **Sprint 4.1 (RTX 3050 Ti local deploy)** | ✅ done |
+| **Sprint 4.2 (Portable dist_exe)** | ✅ done |
 
 ---
 

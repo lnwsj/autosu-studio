@@ -57,6 +57,18 @@ The onefile exe bundles Python + FastAPI + UI + bundled model loader. Whisper
 medium weights (1.5 GB) are kept *next to* the exe and loaded from disk
 (no internet needed at runtime).
 
+### Portable folder (no install anywhere)
+
+For maximum portability (copy folder → run anywhere, fully offline):
+
+```bash
+python scripts/build_dist_exe.py
+# → dist_exe/  (~6.4 GB, includes venv + Whisper + ffmpeg + samples)
+```
+
+Then copy `dist_exe/` to any drive (USB, D:, E:) and double-click `START.bat`.
+No Python, no internet, no installation needed. See [docs/DIST_EXE.md](docs/DIST_EXE.md).
+
 ### Local GPU variants
 
 | GPU | VRAM | Recommended setup | Verified |
