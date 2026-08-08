@@ -245,6 +245,7 @@ const Theme = {
 const Router = {
   routes: {
     '#/gallery': 'view-gallery',
+    '#/showcase': 'view-showcase',
     '#/dashboard': 'view-dashboard',
     '#/new': 'view-new',
     '#/jobs': 'view-jobs',
@@ -291,7 +292,7 @@ const Router = {
     if (viewId === 'view-history') HistoryPage.refresh();
     if (viewId === 'view-normalize') NormalizePage.refresh();
     if (viewId === 'view-dashboard') DashboardPage.refresh();
-    if (viewId === 'view-gallery') GalleryPage.refresh();
+    if (viewId === 'view-showcase') GalleryPage.refresh();
     // Re-apply i18n on view change (in case dynamic content)
     applyTranslations();
   },
