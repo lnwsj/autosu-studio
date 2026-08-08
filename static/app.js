@@ -2980,6 +2980,10 @@ const TimelinePage = {
       console.log('[Timeline] job created:', data.id);
       this.state.jobId = data.id;
       this.state.clips = [];
+      // Expose for E2E
+      if (window.__autosu_store) {
+        window.__autosu_store.timelineJobId = data.id;
+      }
     } catch (e) {
       console.error('[Timeline] createJob error:', e);
       this.toast('Create job failed: ' + e.message, 'error');

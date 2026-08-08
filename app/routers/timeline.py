@@ -144,7 +144,7 @@ def _row_to_job(row: Any) -> TimelineJobOut:
     clips: list[TimelineClipOut] = []
     with get_connection() as conn:
         clip_rows = conn.execute(
-            "SELECT * FROM timeline_clips WHERE job_id = ? ORDER BY clip_index",
+            "SELECT * FROM timeline_clips WHERE job_id = %s ORDER BY clip_index",
             (row["id"],)
         ).fetchall()
     for cr in clip_rows:
@@ -237,7 +237,7 @@ def list_timeline_jobs(
     _ensure_timeline_schema()
     user_id = int(user["id"])
     rows = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+        "SELECT * FROM timeline_jobs WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
         (user_id, limit),
     ).fetchall()
     return [_row_to_job(r) for r in rows]
@@ -252,7 +252,7 @@ def get_timeline_job(
     _ensure_timeline_schema()
     user_id = int(user["id"])
     row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not row:
         raise HTTPException(404, "Job not found")
@@ -271,7 +271,7 @@ async def upload_clip(
     user_id = int(user["id"])
     # Verify job
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
@@ -339,17 +339,17 @@ def delete_clip(
     with get_connection() as conn:
         # Verify ownership
         job_row = conn.execute(
-            "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+            "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
         ).fetchone()
         if not job_row:
             raise HTTPException(404, "Job not found")
         conn.execute(
-            "DELETE FROM timeline_clips WHERE job_id = ? AND clip_index = ? AND user_id = ?",
+            "DELETE FROM timeline_clips WHERE job_id = %s AND clip_index = %s AND user_id = %s",
             (job_id, clip_index, user_id),
         )
         # Update total
         conn.execute(
-            "UPDATE timeline_jobs SET updated_at = ?, total_clips = (SELECT COUNT(*) FROM timeline_clips WHERE job_id = ?) WHERE id = ?",
+            "UPDATE timeline_jobs SET updated_at = %s, total_clips = (SELECT COUNT(*) FROM timeline_clips WHERE job_id = %s) WHERE id = %s",
             (_utc_now(), job_id, job_id),
         )
     # Remove files
@@ -367,35 +367,36 @@ def process_all_clips(
     """Start processing all clips: Pathumma ASR + M3 spellfix + burn subtitles."""
     _ensure_timeline_schema()
     user_id = int(user["id"])
-    # Get job
-    job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
-    ).fetchone()
-    if not job_row:
-        raise HTTPException(404, "Job not found")
-    if job_row["status"] not in ("created", "done", "error"):
-        raise HTTPException(400, f"Job in status: {job_row['status']}")
-    # Get clips
-    clip_rows = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = ? ORDER BY clip_index",
-        (job_id,),
-    ).fetchall()
-    if not clip_rows:
-        raise HTTPException(400, "No clips to process")
-    # Update job status
-    now = _utc_now()
-    with get_connection() as conn:
+    # Use one connection for the whole operation (MySQL REPEATABLE READ safe)
+    with transaction() as conn:
+        # Get job
+        job_row = conn.execute(
+            "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        ).fetchone()
+        if not job_row:
+            raise HTTPException(404, "Job not found")
+        if job_row["status"] not in ("created", "done", "error"):
+            raise HTTPException(400, f"Job in status: {job_row['status']}")
+        # Get clips
+        clip_rows = conn.execute(
+            "SELECT * FROM timeline_clips WHERE job_id = %s ORDER BY clip_index",
+            (job_id,),
+        ).fetchall()
+        if not clip_rows:
+            raise HTTPException(400, "No clips to process")
+        # Update job status
+        now = _utc_now()
         conn.execute(
-            "UPDATE timeline_jobs SET status = 'processing', started_at = ?, updated_at = ?, processed_clips = 0 WHERE id = ?",
+            "UPDATE timeline_jobs SET status = 'processing', started_at = %s, updated_at = %s, processed_clips = 0 WHERE id = %s",
             (now, now, job_id),
         )
         for c in clip_rows:
             conn.execute(
-                "UPDATE timeline_clips SET status = 'processing', updated_at = ? WHERE id = ?",
+                "UPDATE timeline_clips SET status = 'processing', updated_at = %s WHERE id = %s",
                 (now, c["id"]),
             )
 
-    # Process each clip synchronously (sequential)
+    # Process each clip synchronously (sequential) - commit between clips
     settings = jload(job_row["settings_json"], {}) if "settings_json" in job_row.keys() else {}
     settings_obj = AutoSuSettings.from_dict(settings)
 
@@ -405,9 +406,9 @@ def process_all_clips(
         clip_idx = int(c["clip_index"])
         input_path = Path(c["file_path"])
         if not input_path.exists():
-            with get_connection() as conn:
-                conn.execute(
-                    "UPDATE timeline_clips SET status = 'error', error = 'file missing', updated_at = ? WHERE id = ?",
+            with transaction() as conn2:
+                conn2.execute(
+                    "UPDATE timeline_clips SET status = 'error', error = 'file missing', updated_at = %s WHERE id = %s",
                     (_utc_now(), c["id"]),
                 )
             continue
@@ -426,35 +427,44 @@ def process_all_clips(
             srt_path = str(output_root / f"clip_{clip_idx:02d}" / "input.srt")
             ass_path = str(output_root / f"clip_{clip_idx:02d}" / "input.ass")
             mp4_path = str(output_root / f"clip_{clip_idx:02d}" / "input_burned.mp4")
-            with get_connection() as conn:
+            with transaction() as conn:
                 conn.execute(
-                    """UPDATE timeline_clips SET
-                    status = 'done', cues_json = ?, srt_path = ?, ass_path = ?, output_path = ?,
-                    updated_at = ?
-                    WHERE id = ?""",
+                    "UPDATE timeline_clips SET "
+                    "status = 'done', cues_json = %s, srt_path = %s, ass_path = %s, output_path = %s, "
+                    "updated_at = %s "
+                    "WHERE id = %s",
                     (cues_json, srt_path, ass_path, mp4_path, _utc_now(), c["id"]),
                 )
             processed += 1
         except Exception as e:
-            with get_connection() as conn:
+            with transaction() as conn:
                 conn.execute(
-                    "UPDATE timeline_clips SET status = 'error', error = ?, updated_at = ? WHERE id = ?",
+                    "UPDATE timeline_clips SET status = 'error', error = %s, updated_at = %s WHERE id = %s",
                     (str(e)[:500], _utc_now(), c["id"]),
                 )
 
     # Mark job done
     final_status = "done" if processed > 0 else "error"
     err = "" if processed == len(clip_rows) else f"Only {processed}/{len(clip_rows)} clips processed"
-    with get_connection() as conn:
+    with transaction() as conn:
         conn.execute(
-            "UPDATE timeline_jobs SET status = ?, processed_clips = ?, finished_at = ?, updated_at = ?, error = ? WHERE id = ?",
+            "UPDATE timeline_jobs SET status = %s, processed_clips = %s, finished_at = %s, updated_at = %s, error = %s WHERE id = %s",
             (final_status, processed, _utc_now(), _utc_now(), err, job_id),
         )
-    # Reload
-    row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ?", (job_id,)
-    ).fetchone()
-    return _row_to_job(row)
+    # Return constructed (avoid cross-connection SELECT)
+    return TimelineJobOut(
+        id=job_id,
+        user_id=user_id,
+        status=final_status,
+        total_clips=len(clip_rows),
+        processed_clips=processed,
+        settings=settings,
+        error=err,
+        created_at=str(job_row.get("created_at", "")),
+        updated_at=_utc_now(),
+        started_at=str(job_row.get("started_at", "")),
+        finished_at=_utc_now(),
+    )
 
 
 @router.put("/jobs/{job_id}/clips/{clip_index}/subtitles", response_model=TimelineClipOut)
@@ -469,13 +479,13 @@ def update_clip_subtitles(
     user_id = int(user["id"])
     # Verify ownership
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     # Get clip
     clip_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = ? AND clip_index = ?",
+        "SELECT * FROM timeline_clips WHERE job_id = %s AND clip_index = %s",
         (job_id, clip_index),
     ).fetchone()
     if not clip_row:
@@ -485,13 +495,14 @@ def update_clip_subtitles(
     cues_json = json.dumps(cues, ensure_ascii=False)
     with get_connection() as conn:
         conn.execute(
-            "UPDATE timeline_clips SET cues_json = ?, updated_at = ? WHERE id = ?",
+            "UPDATE timeline_clips SET cues_json = %s, updated_at = %s WHERE id = %s",
             (cues_json, _utc_now(), clip_row["id"]),
         )
     # Re-fetch
-    new_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE id = ?", (clip_row["id"],)
-    ).fetchone()
+    with get_connection() as conn3:
+        new_row = conn3.execute(
+            "SELECT * FROM timeline_clips WHERE id = %s", (clip_row["id"],)
+        ).fetchone()
     return _row_to_clip(new_row)
 
 
@@ -506,13 +517,13 @@ def reburn_clip(
     user_id = int(user["id"])
     # Verify ownership
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     # Get clip
     clip_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = ? AND clip_index = ?",
+        "SELECT * FROM timeline_clips WHERE job_id = %s AND clip_index = %s",
         (job_id, clip_index),
     ).fetchone()
     if not clip_row:
@@ -545,13 +556,13 @@ def reburn_clip(
             output_root=output_root,
         )
         new_mp4 = str(output_root / "input_burned.mp4")
-        with get_connection() as conn:
+        with transaction() as conn:
             conn.execute(
-                "UPDATE timeline_clips SET status = 'done', output_path = ?, updated_at = ? WHERE id = ?",
+                "UPDATE timeline_clips SET status = 'done', output_path = %s, updated_at = %s WHERE id = %s",
                 (new_mp4, _utc_now(), clip_row["id"]),
             )
         new_row = get_connection().execute(
-            "SELECT * FROM timeline_clips WHERE id = ?", (clip_row["id"],)
+            "SELECT * FROM timeline_clips WHERE id = %s", (clip_row["id"],)
         ).fetchone()
         return _row_to_clip(new_row)
     except HTTPException:
@@ -569,13 +580,13 @@ def delete_timeline_job(
     _ensure_timeline_schema()
     user_id = int(user["id"])
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     with get_connection() as conn:
-        conn.execute("DELETE FROM timeline_clips WHERE job_id = ?", (job_id,))
-        conn.execute("DELETE FROM timeline_jobs WHERE id = ?", (job_id,))
+        conn.execute("DELETE FROM timeline_clips WHERE job_id = %s", (job_id,))
+        conn.execute("DELETE FROM timeline_jobs WHERE id = %s", (job_id,))
     # Remove files
     job_dir = _timeline_root(user_id) / job_id
     if job_dir.exists():
@@ -593,13 +604,13 @@ def download_clip(
     _ensure_timeline_schema()
     user_id = int(user["id"])
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     # Try to find file in clip outputs
     for clip_row in get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = ?", (job_id,)
+        "SELECT * FROM timeline_clips WHERE job_id = %s", (job_id,)
     ).fetchall():
         clip_idx = int(clip_row["clip_index"])
         # Look in clip output dir
