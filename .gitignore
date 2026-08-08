@@ -35,6 +35,7 @@ data/
 outputs/
 uploads/
 models/
+!app/models/
 
 # ===== Logs =====
 *.log
