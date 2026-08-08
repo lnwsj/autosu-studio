@@ -237,7 +237,6 @@ def process_normalize_job(job_row: dict) -> None:
         pass
     job_service.complete_job(
         job_id, output_paths=outputs, output_zip_path="",
-        total_outputs=len(outputs),
         total_output_bytes=int(result.get("size_out_bytes", 0) or 0),
     )
     job_service.update_progress(job_id, pct=100, msg="Normalize done")
