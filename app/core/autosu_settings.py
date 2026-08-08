@@ -131,7 +131,7 @@ def autosu_runtime_info() -> dict[str, str]:
 @dataclass(slots=True)
 class AutoSuSettings:
     enabled: bool = True
-    model_name: str = "large"
+    model_name: str = "medium"
     subtitle_template_id: str = "default"
     language: str = "th"
     position: str = "bottom"
@@ -143,7 +143,7 @@ class AutoSuSettings:
     background_opacity: int = 20
     font_path: str = ""
     max_words_per_line: int = 3
-    max_syllables_per_line: int = 1
+    max_syllables_per_line: int = 6
     speech_check_before_burn: bool = True
     ai_spellfix_before_burn: bool = True
     mode: str = "normal"  # "normal" | "easy" (easy = 1-word sub, karaoke, 180px center)
