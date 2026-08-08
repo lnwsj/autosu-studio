@@ -1,8 +1,11 @@
 # 👋 Developer Onboarding Guide
 
+> **⚠️ IMPORTANT (2026-08-08):** AutoSu Studio is deployed on **TWO servers**!
+> Read [`DEPLOYMENT_DUAL.md`](DEPLOYMENT_DUAL.md) first to understand which is which.
+
 > **Audience:** New developers joining the AutoSu Studio team.
 > **Goal:** Get productive in 1 week.
-> **Last updated:** 2026-08-05
+> **Last updated:** 2026-08-08
 
 ---
 
@@ -13,7 +16,7 @@
 3. [Day 2: Codebase Tour](#day-2-codebase-tour)
 4. [Day 3: First Bug Fix](#day-3-first-bug-fix)
 5. [Day 4: First Feature](#day-4-first-feature)
-6. [Day 5: Deploy](#day-5-deploy)
+6. [Day 5: Deploy](#day-5-deploy) ⚠️ **2 servers!**
 7. [Week 2: Deep Dive](#week-2-deep-dive)
 8. [Resources](#resources)
 9. [Common Questions](#common-questions)

@@ -1,7 +1,12 @@
 # 🌐 Deployment Topology
 
+> **⚠️ IMPORTANT (2026-08-08):** AutoSu Studio now runs on **TWO servers**!
+> See [`DEPLOYMENT_DUAL.md`](DEPLOYMENT_DUAL.md) for the complete guide.
+> - `freesub.cutdee.com` → 157.85.107.40 (production, RTX 3050)
+> - `vipsub.cutdee.com` → 110.164.146.205 (VIP, RTX 5060 Ti 16GB)
+
 > **Audience:** Network admins, SRE, anyone deploying or troubleshooting.
-> **Last updated:** 2026-08-05
+> **Last updated:** 2026-08-08
 
 ---
 
