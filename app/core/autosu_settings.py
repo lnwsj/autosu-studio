@@ -198,7 +198,7 @@ class AutoSuSettings:
             background_opacity=max(0, min(100, int(data.get("background_opacity", 20) or 20))),
             font_path=_normalize_font_path(data.get("font_path")),
             max_words_per_line=max_words,
-            max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
+            max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 6) or 6))),
             speech_check_before_burn=True,
             ai_spellfix_before_burn=True,
             mode=mode,
