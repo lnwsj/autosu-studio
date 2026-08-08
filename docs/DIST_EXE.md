@@ -1,6 +1,9 @@
 # Portable Distribution (`dist_exe/`)
 
 > โฟลเดอร์ portable ที่รันได้บนเครื่องใดก็ได้ โดยไม่ต้องติดตั้ง Python, ไม่ต้องโหลดโมเดล, ไม่ต้องมี internet
+>
+> **Verified end-to-end บน RTX 3050 Ti (4 GB) — 2026-08-08**:
+> `AutoSuStudio.exe` (7.2 MB) double-click → server up → upload → Whisper transcribe → ffmpeg burn → MP4 + ASS + SRT output
 
 ---
 
@@ -22,8 +25,9 @@
 
 ```
 dist_exe/
-├── START.bat              ← double-click เพื่อ start server
-├── STOP.bat               ← double-click เพื่อ stop server
+├── AutoSuStudio.exe       ← ★ MAIN ENTRY — double-click เพื่อ start (7.2 MB launcher)
+├── START.bat              ← alt: double-click เพื่อ start
+├── STOP.bat               ← double-click เพื่อ stop
 ├── README_DIST.txt        ← คำแนะนำสำหรับ end-user
 ├── .env                   ← config (RTX 3050 Ti preset)
 ├── main.py                ← FastAPI entry
@@ -57,13 +61,19 @@ dist_exe/
 
 ## วิธีใช้
 
-### Windows (recommended)
+### Windows (recommended — ใช้ exe)
 
 1. Copy folder `dist_exe` ไปที่ไหนก็ได้ (USB, D:, E:, …)
-2. Double-click `START.bat`
-3. Browser เปิดอัตโนมัติที่ http://127.0.0.1:55501
+2. Double-click `AutoSuStudio.exe`
+3. Browser เปิดอัตโนมัติที่ http://127.0.0.1:55501 (หรือ port ที่ว่าง)
 4. Login: `admin@autosu.site` / `admin123` (default)
-5. หยุด: double-click `STOP.bat` หรือ close window
+5. หยุด: double-click `STOP.bat` หรือ close window ของ exe
+
+### Windows (alt — ใช้ bat)
+
+1. Copy folder `dist_exe` ไปที่ไหนก็ได้
+2. Double-click `START.bat`
+3. ... (เหมือนกัน)
 
 ### Any OS (manual)
 

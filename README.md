@@ -44,29 +44,29 @@ cp .env.example .env  # then edit
 # → http://localhost:55501
 ```
 
-### Onefile EXE (no Python needed)
+### Onefile EXE launcher (recommended for distribution)
 
 ```powershell
-# Build a standalone .exe — no install, no download
+# Build the small launcher exe (7.2 MB) — pairs with dist_exe/
 pip install pyinstaller
 python build_onefile.py
-# → dist\AutoSuStudio.exe  (just double-click to run)
+# → dist\AutoSuStudio.exe + dist_exe\AutoSuStudio.exe
+# → double-click AutoSuStudio.exe to start
 ```
 
-The onefile exe bundles Python + FastAPI + UI + bundled model loader. Whisper
-medium weights (1.5 GB) are kept *next to* the exe and loaded from disk
-(no internet needed at runtime).
+The launcher exe is small (~7 MB) and finds the bundled .venv automatically.
+The heavy ML stack (Whisper + torch + transformers) stays in `dist_exe/.venv/`
+next to the exe. End-to-end verified on RTX 3050 Ti (4 GB) — see
+[docs/TEST_RESULTS_3050TI.md](docs/TEST_RESULTS_3050TI.md).
 
 ### Portable folder (no install anywhere)
 
-For maximum portability (copy folder → run anywhere, fully offline):
-
 ```bash
 python scripts/build_dist_exe.py
-# → dist_exe/  (~6.4 GB, includes venv + Whisper + ffmpeg + samples)
+# → dist_exe/  (~6.4 GB, includes venv + Whisper + ffmpeg + AutoSuStudio.exe + samples)
 ```
 
-Then copy `dist_exe/` to any drive (USB, D:, E:) and double-click `START.bat`.
+Then copy `dist_exe/` to any drive (USB, D:, E:) and double-click `AutoSuStudio.exe`.
 No Python, no internet, no installation needed. See [docs/DIST_EXE.md](docs/DIST_EXE.md).
 
 ### Local GPU variants

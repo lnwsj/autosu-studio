@@ -1,4 +1,13 @@
-"""Build script — wraps PyInstaller and keeps the spec + build dirs in repo."""
+"""Build script — wraps PyInstaller and keeps the spec + build dirs in repo.
+
+Default: builds the **launcher** exe (small ~7 MB). The launcher expects a
+bundled dist_exe/ folder next to it that contains the .venv, models, ffmpeg,
+etc. See docs/DIST_EXE.md.
+
+Usage:
+    python build_onefile.py                 # builds launcher (default)
+    python build_onefile.py --full          # builds fat exe (1.5+ GB, all-in-one)
+"""
 from __future__ import annotations
 
 import shutil
@@ -9,7 +18,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SPEC = ROOT / "autosu_studio.spec"
+SPEC = ROOT / "autosu_studio_launcher.spec"
+SPEC_FULL = ROOT / "autosu_studio.spec"
 BIN = ROOT / "bin"
 
 # Where to fetch a portable ffmpeg build when bin/ is empty.
@@ -54,8 +64,10 @@ def ensure_ffmpeg() -> bool:
 
 
 def main() -> int:
-    if not SPEC.exists():
-        print(f"spec not found: {SPEC}", file=sys.stderr)
+    full = "--full" in sys.argv
+    spec = SPEC_FULL if full else SPEC
+    if not spec.exists():
+        print(f"spec not found: {spec}", file=sys.stderr)
         return 2
     if not ensure_ffmpeg():
         return 3
@@ -64,7 +76,8 @@ def main() -> int:
         if d.exists():
             print(f"cleaning {d}")
             shutil.rmtree(d)
-    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", str(SPEC)]
+    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", str(spec)]
+    print(f"mode: {'FULL (1.5+ GB)' if full else 'launcher (~7 MB)'}")
     print("running:", " ".join(cmd))
     rc = subprocess.call(cmd, cwd=str(ROOT))
     if rc == 0:
@@ -72,6 +85,12 @@ def main() -> int:
         if out.exists():
             size_mb = out.stat().st_size / (1024 * 1024)
             print(f"\n[ok] built {out} ({size_mb:.1f} MB)")
+            if not full:
+                dist_exe = ROOT / "dist_exe"
+                if dist_exe.exists():
+                    target = dist_exe / "AutoSuStudio.exe"
+                    shutil.copy2(out, target)
+                    print(f"[ok] copied to {target}")
     return rc
 
 
