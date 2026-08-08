@@ -21,6 +21,8 @@ holds the venv + models.
 from __future__ import annotations
 
 import os
+import re
+import secrets
 import socket
 import subprocess
 import sys
@@ -28,6 +30,59 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
+
+
+# Known insecure shipped-default secrets that the launcher will replace
+# automatically on first run. Matches the blocklist in app/config.py.
+_INSECURE_DIST_SECRETS = frozenset(
+    {
+        "autosu-studio-change-me-in-production",
+        "change-me-in-prod-32chars-min",
+        "change-me-on-first-run",
+        "change-me-on-first-run-please",
+        "change-me-on-first-run-please-this-is-not-secure",
+        "secret",
+        "changeme",
+    }
+)
+
+
+def ensure_dist_secret(env_file: Path) -> bool:
+    """If the dist_exe .env has a shipped-default APP_AUTH_SECRET, replace it
+    with a freshly-generated random secret. Returns True if the file was
+    rewritten.
+
+    This is the line of defence for the portable bundle: every copy of
+    dist_exe/ used to share the same JWT signing key (baked into .env).
+    Replacing it on first launch means each installation has its own.
+    """
+    if not env_file.exists() or not env_file.is_file():
+        return False
+    try:
+        original = env_file.read_text(encoding="utf-8")
+    except Exception:
+        return False
+    # Find APP_AUTH_SECRET=... (case-insensitive, allow trailing spaces).
+    match = re.search(r"(?im)^(\s*APP_AUTH_SECRET\s*=\s*)([^\s#]+)", original)
+    if not match:
+        return False
+    current = match.group(2).strip().strip('"').strip("'")
+    if current.lower() not in _INSECURE_DIST_SECRETS:
+        return False  # user already set their own secret — leave it alone
+    new_secret = secrets.token_urlsafe(48)
+    replaced = re.sub(
+        r"(?im)^(\s*APP_AUTH_SECRET\s*=\s*)([^\s#]+)",
+        lambda m: f"{m.group(1)}{new_secret}",
+        original,
+        count=1,
+    )
+    try:
+        env_file.write_text(replaced, encoding="utf-8")
+        print(f"[ok] generated fresh APP_AUTH_SECRET in {env_file}")
+        return True
+    except Exception as exc:
+        print(f"[warn] could not refresh APP_AUTH_SECRET: {exc}")
+        return False
 
 
 def find_python() -> Path | None:
@@ -143,6 +198,15 @@ def main() -> int:
 
     # Set working directory to where main.py lives
     cwd = main_py.parent
+
+    # SECURITY (2026-08-08): every shipped copy of dist_exe/ used to share
+    # the same APP_AUTH_SECRET (baked into .env). Replace it on first run so
+    # each installation has its own. Skip if the user already set a custom one.
+    if getattr(sys, "frozen", False):
+        try:
+            ensure_dist_secret(cwd / ".env")
+        except Exception as exc:
+            print(f"[warn] ensure_dist_secret failed: {exc}")
 
     # Use bundled ffmpeg if present (next to exe)
     exe_dir = python.parent.parent.parent  # <venv>/.. /..

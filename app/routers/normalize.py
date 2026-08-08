@@ -14,7 +14,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from ..config import OUTPUT_DIR, UPLOAD_DIR
+from ..config import DATA_DIR, OUTPUT_DIR, UPLOAD_DIR
 from ..core.normalize_engine import probe_video, run_normalize
 from ..core.normalize_settings import (
     NormalizeSettings,
@@ -26,6 +26,12 @@ from ..deps import get_current_user
 from ..services import job_service
 
 router = APIRouter(prefix="/api/normalize", tags=["normalize"])
+
+# Preview files are written here so they can be served by the
+# `/preview/{path}` static mount (see app/main.py). Filenames are random
+# UUIDs — no user-supplied input — so the mount is safe to expose.
+PREVIEW_DIR = DATA_DIR / "normalize_preview"
+PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @router.get("/defaults")
@@ -128,9 +134,12 @@ def preview(
             5.0,
         )
 
-    tmp_dir = Path("/tmp") / f"autosu_preview_{user['id']}_{int(time.time())}"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    out = tmp_dir / f"preview_{uuid.uuid4().hex[:8]}.mp4"
+    # SECURITY FIX (2026-08-08): write the preview file under DATA_DIR/normalize_preview
+    # so it can be served via the `/preview/` static mount (browser cannot play
+    # `file://` URLs from a web page). Old `/tmp` path was also broken on Windows.
+    PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+    filename = f"norm_{uuid.uuid4().hex}.mp4"
+    out = PREVIEW_DIR / filename
     result = run_normalize(
         input_path=src,
         output_path=out,
@@ -138,9 +147,15 @@ def preview(
         log=lambda m: print(f"[normalize.preview] {m}", flush=True),
     )
     if not result.get("ok"):
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        try:
+            out.unlink(missing_ok=True)
+        except Exception:
+            pass
         raise HTTPException(500, detail=result.get("error", "preview failed"))
     return {
+        # `preview_url` is what the <video> src must point at (browser-playable).
+        # `preview_path` is kept for backward compat / debugging.
+        "preview_url": f"/preview/normalize_preview/{filename}",
         "preview_path": str(out),
         "size_bytes": int(result.get("size_out_bytes", 0)),
         "duration_sec": float(result.get("duration_sec", 0)),

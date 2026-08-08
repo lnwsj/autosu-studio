@@ -6,10 +6,32 @@ The original code had scattered `os.getenv(...)` calls; this centralises them.
 """
 from __future__ import annotations
 
+import logging
+import secrets
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# ---------------------------------------------------------------------------
+# SECURITY (2026-08-08): The list of well-known default secrets that MUST
+# be replaced before the server will start. These appear in shipped .env
+# files and docs — anyone who copies them inherits the same JWT signing
+# key, which lets them forge tokens for any user.
+# ---------------------------------------------------------------------------
+_KNOWN_INSECURE_SECRETS: frozenset[str] = frozenset(
+    {
+        "autosu-studio-change-me-in-production",
+        "change-me-in-prod-32chars-min",
+        "change-me-on-first-run",
+        "change-me-on-first-run-please",
+        "change-me-on-first-run-please-this-is-not-secure",
+        "secret",
+        "changeme",
+        "",
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +98,11 @@ class Settings(BaseSettings):
     # bcrypt rounds (12 = good default; raise to 14 for prod if CPU allows)
     bcrypt_rounds: int = Field(default=12)
 
+    # SECURITY (2026-08-08): when True, the app will not start with a known
+    # default / shipped .env secret. Set APP_AUTH_ALLOW_INSECURE_DEFAULT=1
+    # to override (for local dev / dist_exe first-run, see scripts/init_dist_exe.py).
+    auth_refuse_insecure_default: bool = Field(default=True)
+
     # ---- CORS ----
     cors_origins: str = Field(default="*")  # comma-separated; "*" = allow all
 
@@ -133,6 +160,16 @@ class Settings(BaseSettings):
             return ["*"]
         return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
+    @property
+    def auth_secret_is_known_insecure(self) -> bool:
+        """True if the active auth_secret is in the shipped-default blocklist."""
+        return str(self.auth_secret or "").strip().lower() in _KNOWN_INSECURE_SECRETS
+
+
+def generate_random_secret(nbytes: int = 48) -> str:
+    """Generate a URL-safe random secret suitable for JWT signing."""
+    return secrets.token_urlsafe(nbytes)
+
 
 # Eagerly create runtime dirs at import time.
 _ensure_dirs()
@@ -156,4 +193,5 @@ __all__ = [
     "DB_PATH",
     "settings",
     "FORCED_VIDEO_ENCODER",
+    "generate_random_secret",
 ]

@@ -57,6 +57,26 @@ async def lifespan(app: FastAPI):
     global worker
     # Startup
     logger.info("AutoSu Studio %s starting on port %d", __version__, settings.app_port)
+
+    # SECURITY (2026-08-08): refuse to start with a known-default auth_secret
+    # unless the operator explicitly opted in via APP_AUTH_ALLOW_INSECURE_DEFAULT=1.
+    # This blocks the "shipped dist_exe" attack where a copied folder shares
+    # its JWT signing key with every other copy.
+    if (
+        settings.auth_required
+        and settings.auth_refuse_insecure_default
+        and settings.auth_secret_is_known_insecure
+        and os.getenv("APP_AUTH_ALLOW_INSECURE_DEFAULT", "").strip().lower()
+        not in {"1", "true", "yes", "on"}
+    ):
+        raise RuntimeError(
+            "🛑 Refusing to start: APP_AUTH_SECRET is still set to a shipped default. "
+            "Generate one with `python -c \"from app.config import "
+            "generate_random_secret; print(generate_random_secret())\"` and set it "
+            "in your .env file (APP_AUTH_SECRET=...). To override this check for "
+            "a single boot, set APP_AUTH_ALLOW_INSECURE_DEFAULT=1."
+        )
+
     init_schema()
     # Recover stale jobs from previous crash
     try:
@@ -176,7 +196,33 @@ def root_index() -> FileResponse:
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# Preview static — generated template preview MP4s (cached forever)
+# Preview static — generated template preview MP4s (cached forever).
+# SECURITY (2026-08-08): serve DATA_DIR/preview (NOT DATA_DIR root) so users
+# can't browse `uploads/` or `outputs/` via /preview/... paths. The
+# normalize_preview dir is served via a dedicated route below (registered
+# BEFORE the mount so the mount doesn't shadow it).
 PREVIEW_DIR = DATA_DIR / "preview"
 PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+NORM_PREVIEW_DIR = DATA_DIR / "normalize_preview"
+NORM_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@app.get("/preview/normalize_preview/{filename}", include_in_schema=False)
+def _serve_normalize_preview(filename: str):
+    """Serve a user-rendered normalize preview. Path is sandboxed to
+    NORM_PREVIEW_DIR and filename must match the UUID we generate."""
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+    import re as _re
+    if not _re.fullmatch(r"[a-f0-9]{32}\.mp4", filename):
+        raise HTTPException(status_code=400, detail="invalid preview filename")
+    norm_root = NORM_PREVIEW_DIR.resolve()
+    target = (norm_root / filename).resolve()
+    if norm_root != target and norm_root not in target.parents:
+        raise HTTPException(status_code=400, detail="path traversal")
+    if not target.exists() or not target.is_file():
+        raise HTTPException(status_code=404, detail="preview not found")
+    return FileResponse(str(target), media_type="video/mp4")
+
+
 app.mount("/preview", StaticFiles(directory=str(PREVIEW_DIR)), name="preview")

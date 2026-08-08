@@ -389,15 +389,25 @@ class JobWorker(threading.Thread):
 # Stale-job recovery (called once on startup)
 # ---------------------------------------------------------------------------
 def recover_stale_jobs(stale_minutes: int = 30) -> list[str]:
-    """Mark long-running 'running' jobs as 'error' so the worker can pick them up cleanly."""
+    """Mark long-running 'running' jobs as 'error' so the worker can pick them up cleanly.
+
+    A job is considered stale when BOTH:
+      - started_at is at least `stale_minutes` ago, AND
+      - updated_at (last progress event) is at least `stale_minutes` ago.
+    The updated_at check is critical — without it, a job that started an
+    hour ago but is still actively producing progress events every second
+    would be killed. Conversely, a job whose process died but whose
+    started_at was recent (e.g. claimed seconds before crash) is recovered.
+    """
     from datetime import datetime, timedelta, timezone
 
     cutoff = (datetime.now(timezone.utc) - timedelta(minutes=stale_minutes)).isoformat()
     conn = get_connection()
     rows = conn.execute(
         "SELECT id FROM jobs WHERE status = 'running' "
-        "AND (started_at = '' OR started_at < ?)",
-        (cutoff,),
+        "AND started_at != '' AND started_at < ? "
+        "AND (updated_at = '' OR updated_at < ?)",
+        (cutoff, cutoff),
     ).fetchall()
     recovered: list[str] = []
     for r in rows:

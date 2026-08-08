@@ -161,7 +161,7 @@ const Auth = {
     Auth.setSession(data);
     return data;
   },
-  async logout() {
+  async logout({ keepGuestOnLogout = false } = {}) {
     const wasGuest = Store.user?.role === 'guest' || (Store.user?.email || '').includes('@anonymous.local');
     try {
       if (Store.refreshToken && !wasGuest) {
@@ -172,7 +172,10 @@ const Auth = {
     Store.accessToken = null;
     Store.refreshToken = null;
     localStorage.removeItem(LS_KEY);
-    if (wasGuest) {
+    // UX FIX (2026-08-08): the "Sign up" button on a guest session must NOT
+    // auto-mint a new guest. Drop the token and surface the auth screen in
+    // register mode (handled by the click handler).
+    if (wasGuest && !keepGuestOnLogout) {
       // For guest, signing out = creating a fresh guest (no real "logout")
       try {
         const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
@@ -303,12 +306,16 @@ function showApp() {
     const isGuest = (Store.user?.email || '').includes('@anonymous.local') || Store.user?.role === 'guest';
     pill.classList.toggle('hidden', !isGuest);
   }
-  // Hide Logout button for guest (they can just keep using the site)
+  // For guest users, the "Logout" button is repurposed as "Sign up" — but it
+  // must NOT call Auth.logout() (that creates a fresh guest). Instead we show
+  // the register form so the guest can convert to a real account.
   const logoutBtn = $('#btn-logout');
   if (logoutBtn && Store.user?.role === 'guest') {
     logoutBtn.textContent = '🚪 Sign up';
+    logoutBtn.dataset.mode = 'signup';
   } else if (logoutBtn) {
     logoutBtn.textContent = 'Logout';
+    logoutBtn.dataset.mode = 'logout';
   }
   Router.go();
 }
@@ -1235,16 +1242,6 @@ const JobDetail = {
       toast(`Download failed: ${err.message}`, 'error');
     }
   },
-  async cancel() {
-    const id = JobDetail.currentJobId;
-    try {
-      await api('DELETE', `/api/jobs/${id}`);
-      toast('Job cancelled', 'info');
-      JobDetail.refresh();
-    } catch (err) {
-      toast(`Cancel failed: ${err.message}`, 'error');
-    }
-  },
   async deleteJob() {
     const id = JobDetail.currentJobId;
     if (!confirm('Delete this job and its outputs?')) return;
@@ -1963,9 +1960,13 @@ const NormalizePage = {
         input_path: NormalizePage.inputPath,
         settings: NormalizePage.buildSettings(),
       });
+      // SECURITY FIX (2026-08-08): server returns a /preview/... URL backed by
+      // the authenticated static mount (see app/main.py + app/routers/normalize.py).
+      // Do NOT use `file://` — browsers block it from web pages.
+      const previewUrl = r.preview_url || '';
       $('#norm-result').innerHTML = `
-        <div class="form-hint">Preview ready: ${escapeHtml(r.preview_path)} (${fmt.bytes(r.size_bytes)}, ${r.duration_sec.toFixed(1)}s)</div>
-        <video controls style="max-width:100%; margin-top:0.5rem; border-radius:var(--radius);" src="file://${r.preview_path}"></video>
+        <div class="form-hint">Preview ready: ${escapeHtml(previewUrl)} (${fmt.bytes(r.size_bytes)}, ${r.duration_sec.toFixed(1)}s)</div>
+        <video controls style="max-width:100%; margin-top:0.5rem; border-radius:var(--radius);" src="${escapeHtml(previewUrl)}"></video>
       `;
     } catch (e) {
       $('#norm-result').innerHTML = `<div class="form-hint" style="color:var(--danger);">Preview failed: ${escapeHtml(e.message)}</div>`;
@@ -2252,7 +2253,22 @@ async function main() {
     GalleryPage.page = 0;
     GalleryPage.refresh();
   }
-  $('#btn-logout').addEventListener('click', () => Auth.logout());
+  $('#btn-logout').addEventListener('click', () => {
+    // UX FIX (2026-08-08): if the button is in "Sign up" mode (guest session),
+    // route the user to the register form instead of calling logout — calling
+    // logout for a guest would silently mint a new anonymous session, which
+    // is confusing.
+    if ($('#btn-logout').dataset.mode === 'signup') {
+      Auth.logout({ keepGuestOnLogout: true }); // drop token, show auth screen
+      // After token is gone, switch auth screen to register mode.
+      setTimeout(() => {
+        const tab = document.querySelector('.auth-tab[data-tab="register"]');
+        if (tab) tab.click();
+      }, 50);
+      return;
+    }
+    Auth.logout();
+  });
   // Jobs list
   $('#btn-refresh-jobs').addEventListener('click', () => JobsList.refresh());
   // Job detail buttons
