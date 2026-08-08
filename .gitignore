@@ -112,3 +112,4 @@ SERVER.md
 # Test artifacts (don't track generated video outputs)
 workshop_lv3a_*/
 test_output*/
+ui_test_screenshots/
