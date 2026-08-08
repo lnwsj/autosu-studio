@@ -1,0 +1,135 @@
+/* =====================================================================
+   Views
+   ===================================================================== */
+.view-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.view-header h2 { margin: 0; font-size: 1.4rem; }
+.view-sub { color: var(--text-dim); margin: 0.25rem 0 0; font-size: 0.9rem; }
+
+/* =====================================================================
+   Panels
+   ===================================================================== */
+.panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev-2);
+}
+.panel-title { font-weight: 500; }
+.panel-body { padding: 1rem; }
+
+/* =====================================================================
+   Dropzone
+   ===================================================================== */
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 2.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg-elev-2);
+}
+.dropzone:hover, .dropzone.dragover {
+  border-color: var(--primary);
+  background: var(--bg-elev);
+}
+.dropzone-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+.dropzone-text { font-size: 1rem; margin-bottom: 0.25rem; }
+.dropzone-hint { color: var(--text-faint); font-size: 0.85rem; }
+
+.upload-progress { margin-top: 1rem; }
+.upload-progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 0.85rem; color: var(--text-dim);
+  margin-bottom: 0.4rem;
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 6px;
+  background: var(--bg-elev-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s;
+}
+
+/* =====================================================================
+   Template picker
+   ===================================================================== */
+.template-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.template-card {
+  border: 2px solid var(--border);
+  background: var(--bg-elev-2);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  display: flex; flex-direction: column; gap: 0.35rem;
+}
+.template-card:hover { border-color: var(--text-faint); }
+.template-card.selected {
+  border-color: var(--primary);
+  background: var(--bg-elev);
+}
+.template-card .template-sample {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.4rem 0.3rem;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.1;
+  min-height: 2.4em;
+  display: flex; align-items: center; justify-content: center;
+}
+.template-card .template-name {
+  font-size: 0.85rem; color: var(--text);
+  font-weight: 500;
+}
+.template-card .template-id {
+  font-size: 0.7rem; color: var(--text-faint);
+  font-family: var(--mono);
+}
+
+/* Subtitle style samples (visual approximation) */
+.template-card .sample-default  { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.template-card .sample-outline  { color: #fff; text-shadow: 2px 2px 0 #000; font-weight: 800; }
+.template-card .sample-yellow   { color: #FFE84D; text-shadow: 1px 1px 0 #111; }
+.template-card .sample-neon     { color: #0ff; text-shadow: 0 0 4px #0ff, 0 0 8px #0aa; }
+.template-card .sample-blue     { color: #fff; text-shadow: 0 0 4px #58a6ff, 0 0 10px #1f6feb; }
+.template-card .sample-box      { color: #fff; background: #000; padding: 4px 6px; border-radius: 3px; }
+.template-card .sample-sticker  { color: #fff; background: linear-gradient(180deg, #ff8fb1, #ff5e8a); padding: 4px 6px; border-radius: 12px; }
+.template-card .sample-green    { color: #3fb950; text-shadow: 1px 1px 0 #000; }
+.template-card .sample-karaoke  { color: #ff5e8a; text-shadow: 1px 1px 0 #000; font-weight: 800; }
+.template-card .sample-gold     { color: #ffd23f; text-shadow: 1px 1px 0 #6b4f00, 2px 2px 0 #6b4f00; font-weight: 800; }
+.template-card .sample-comic    { color: #ff0; text-shadow: 2px 2px 0 #000; font-size: 1rem; }
+.template-card .sample-red      { color: #f85149; background: rgba(0,0,0,0.6); padding: 4px 6px; }
+.template-card .sample-purple   { color: #c084fc; text-shadow: 1px 1px 0 #000; }
+.template-card .sample-ice      { color: #a5f3fc; text-shadow: 0 0 4px #06b6d4; }
+.template-card .sample-orange   { color: #fb923c; background: rgba(0,0,0,0.5); padding: 4px 6px; }
+.template-card .sample-white-shadow { color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+.template-card .sample-black-label { color: #fff; background: #000; padding: 4px 8px; font-weight: 800; }
+.template-card .sample-pixel    { color: #0f0; font-family: monospace; background: #000; padding: 4px; }
+.template-card .sample-pastel   { color: #fbcfe8; text-shadow: 1px 1px 0 rgba(0,0,0,0.3); }
+.template-card .sample-lime     { color: #bef264; text-shadow: 1px 1px 0 #000; font-weight: 800; }
+.template-card .sample-random   { background: linear-gradient(45deg, #ff5e8a, #ffd23f); color: #fff; padding: 4px; }
+

@@ -1,0 +1,95 @@
+/* =====================================================================
+   AutoSu Studio — styles
+   Vanilla CSS, no framework. Theme via CSS variables.
+   ===================================================================== */
+
+* { box-sizing: border-box; }
+
+:root {
+  /* Dark theme (default) */
+  --bg: #0d1117;
+  --bg-elev: #161b22;
+  --bg-elev-2: #1f2530;
+  --border: #30363d;
+  --border-soft: #21262d;
+  --text: #e6edf3;
+  --text-dim: #8b949e;
+  --text-faint: #6e7681;
+  --primary: #ffd23f;
+  --primary-fg: #161616;
+  --primary-hover: #ffce1a;
+  --danger: #f85149;
+  --success: #3fb950;
+  --warning: #d29922;
+  --info: #58a6ff;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+  --shadow: 0 4px 12px rgba(0,0,0,0.3);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-elev: #f6f8fa;
+  --bg-elev-2: #eef1f4;
+  --border: #d0d7de;
+  --border-soft: #e6eaef;
+  --text: #1f2328;
+  --text-dim: #59636e;
+  --text-faint: #818b98;
+  --primary: #d4a017;
+  --primary-fg: #1f2328;
+  --primary-hover: #b88a0c;
+  --shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+[data-theme="accent"] {
+  --bg: #0f111a;
+  --bg-elev: #1a1d2b;
+  --bg-elev-2: #252938;
+  --border: #2d3344;
+  --text: #e7eaf3;
+  --primary: #ff5e8a;
+  --primary-fg: #0f111a;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--info); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+
+.hidden { display: none !important; }
+
+/* =====================================================================
+   Loading screen
+   ===================================================================== */
+.app-loading {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg);
+  z-index: 1000;
+  gap: 1rem;
+  color: var(--text-dim);
+}
+.loading-spinner {
+  width: 36px; height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+

@@ -1,0 +1,133 @@
+/* =====================================================================
+   Jobs list
+   ===================================================================== */
+.jobs-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.job-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.job-row:hover { border-color: var(--text-faint); }
+.job-row-info { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.job-row-filename { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-row-meta { color: var(--text-dim); font-size: 0.8rem; }
+.job-row-status { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+
+.empty-state {
+  text-align: center; padding: 3rem 1rem;
+  color: var(--text-dim);
+  background: var(--bg-elev);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--bg-elev-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.badge-pending { background: rgba(88, 166, 255, 0.15); color: var(--info); border-color: var(--info); }
+.badge-running { background: rgba(210, 153, 34, 0.15); color: var(--warning); border-color: var(--warning); }
+.badge-done    { background: rgba(63, 185, 80, 0.15); color: var(--success); border-color: var(--success); }
+.badge-error   { background: rgba(248, 81, 73, 0.15); color: var(--danger); border-color: var(--danger); }
+.badge-cancelled { background: var(--bg-elev-2); color: var(--text-faint); }
+
+/* =====================================================================
+   Job detail
+   ===================================================================== */
+.job-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.job-meta > div { color: var(--text-dim); }
+.job-meta strong { color: var(--text); font-weight: 500; }
+.job-progress { margin: 1rem 0; }
+.job-progress-msg { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.4rem; }
+.job-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.job-events {
+  max-height: 400px; overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+}
+.job-event { padding: 0.2rem 0; color: var(--text-dim); }
+.job-event .ts { color: var(--text-faint); margin-right: 0.5rem; }
+.job-event.error { color: var(--danger); }
+.job-event.warn { color: var(--warning); }
+
+/* =====================================================================
+   Forms (settings)
+   ===================================================================== */
+.form-row {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+.form-row label { color: var(--text-dim); min-width: 140px; }
+.form-row input, .form-row select {
+  padding: 0.4rem 0.5rem;
+  background: var(--bg-elev-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  flex: 1;
+}
+
+/* =====================================================================
+   Toasts
+   ===================================================================== */
+.toast-container {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  z-index: 1000;
+  max-width: 360px;
+}
+.toast {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  animation: toast-in 0.2s;
+}
+.toast.toast-success { border-left: 3px solid var(--success); }
+.toast.toast-error { border-left: 3px solid var(--danger); }
+.toast.toast-info { border-left: 3px solid var(--info); }
+@keyframes toast-in {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* =====================================================================
+   Responsive
+   ===================================================================== */
+@media (max-width: 640px) {
+  .app-header { flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .app-nav { order: 3; width: 100%; }
+  .app-main { padding: 1rem; }
+  .job-row { grid-template-columns: 1fr; gap: 0.5rem; }
+  .job-row-status { align-items: flex-start; }
+  .user-email { display: none; }
+  .template-picker { grid-template-columns: repeat(2, 1fr); }
+}
+

@@ -1,0 +1,276 @@
+/* =====================================================================
+   Connection indicator (job detail live status)
+   ===================================================================== */
+.conn-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-faint);
+  letter-spacing: 0.02em;
+  transition: all 0.2s ease;
+}
+.conn-live {
+  border-color: #3ecf8e;
+  color: #3ecf8e;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+.conn-polling {
+  border-color: #f0b54c;
+  color: #f0b54c;
+}
+.conn-idle {
+  border-color: var(--border);
+  color: var(--text-faint);
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.view-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* =====================================================================
+   Drag and drop upload
+   ===================================================================== */
+.upload-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  color: var(--text-faint);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0.5rem 0;
+}
+.upload-dropzone:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.upload-dropzone.is-dragover {
+  border-color: var(--primary);
+  background: rgba(255, 215, 102, 0.05);
+  color: var(--primary);
+  transform: scale(1.01);
+}
+.upload-dropzone .dz-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+.upload-dropzone .dz-text {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.upload-dropzone .dz-hint {
+  font-size: 0.75rem;
+  margin-top: 0.3rem;
+  color: var(--text-faint);
+}
+.upload-dropzone .dz-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.upload-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.upload-queue-row {
+  display: grid;
+  grid-template-columns: 1fr 70px 90px 30px;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+.upload-queue-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+}
+.upload-queue-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.upload-queue-bar > div {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s;
+}
+.upload-queue-pct {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-faint);
+}
+.upload-queue-remove {
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 0;
+}
+.upload-queue-remove:hover {
+  color: #ff6b6b;
+}
+
+/* === Grid view (5+ files) === */
+.upload-queue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.upload-queue-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  position: relative;
+  transition: border-color 0.15s;
+}
+.upload-queue-card:hover { border-color: var(--border); }
+.upload-queue-card.done { border-left: 3px solid var(--success); }
+.upload-queue-card.error { border-left: 3px solid var(--danger); }
+.upload-queue-card.uploading, .upload-queue-card.processing { border-left: 3px solid var(--primary); }
+.upload-queue-card.pending { border-left: 3px solid var(--text-faint); }
+
+.upload-queue-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+.upload-queue-card-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text);
+}
+.upload-queue-card .upload-queue-remove {
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.upload-queue-card-status {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* === Batch summary header === */
+#batch-summary {
+  margin-top: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.batch-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.batch-summary-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+.batch-stat {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border-soft);
+}
+.batch-stat.done { color: var(--success); border-color: var(--success); }
+.batch-stat.running { color: var(--primary); border-color: var(--primary); }
+.batch-stat.pending { color: var(--text-faint); }
+.batch-stat.error { color: var(--danger); border-color: var(--danger); }
+.batch-stat.total { color: var(--text-dim); }
+
+.batch-summary-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+.batch-summary-actions .btn {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.8rem;
+}
+
+.batch-summary-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.batch-summary-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--success));
+  transition: width 0.3s;
+}
+
+.batch-summary-complete {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  background: rgba(63, 185, 80, 0.1);
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  color: var(--success);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.batch-summary-complete a {
+  color: var(--success);
+  font-weight: 500;
+  text-decoration: underline;
+  margin-left: 0.4rem;
+}
+
