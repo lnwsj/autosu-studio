@@ -815,11 +815,13 @@ const NewJobPage = {
     const mode = $('#opt-mode') ? $('#opt-mode').value : 'normal';
     return {
       mode: mode,
-      subtitle_template_id: mode === 'easy' ? 'karaoke_highlight' : Store.selectedTemplate,
+      subtitle_template_id: (mode === 'easy' || mode === 'karaoke') ? 'karaoke_highlight' : Store.selectedTemplate,
       model_name: $('#opt-model').value,
       language: $('#opt-language').value,
-      position: $('#opt-position').value,
-      max_words_per_line: mode === 'easy' ? 1 : (parseInt($('#opt-words').value, 10) || 4),
+      position: mode === 'karaoke' ? 'top' : $('#opt-position').value,
+      max_words_per_line: (mode === 'easy' || mode === 'karaoke') ? 1 : (parseInt($('#opt-words').value, 10) || 4),
+      font_size: mode === 'karaoke' ? 180 : undefined,
+      karaoke_head_anchored: mode === 'karaoke' ? true : false,
       font_color: $('#opt-font-color').value,
       ai_spellfix_before_burn: $('#opt-spellfix').checked,
     };

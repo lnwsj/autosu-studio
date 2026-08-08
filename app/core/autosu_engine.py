@@ -121,6 +121,130 @@ def scrub_model_names(msg: str) -> str:
         out = out.replace(needle, repl)
     return out
 
+
+# ---------------------------------------------------------------------------
+# Head-anchored subtitle positioning (karaoke mode)
+# ---------------------------------------------------------------------------
+_HEAD_MODEL_PATH = APP_DIR / "core" / "face_model" / "blaze_face.tflite"
+_head_detector = None  # lazy-init singleton
+_head_detector_failed = False
+
+
+def log_cb_once(msg: str) -> None:
+    """Stub: replaced at runtime by _install_head_detector_logger()."""
+    return None
+
+
+def _install_head_detector_logger(emit):
+    """Install a one-time log emitter used by lazy helpers above."""
+    global log_cb_once
+    log_cb_once = emit  # type: ignore
+
+
+def _get_head_detector():
+    """Return a cached mediapipe FaceDetector or None if unavailable.
+    Best-effort: gracefully returns None on any failure (no model, no lib, etc.)
+    so the rest of the engine still works.
+    """
+    global _head_detector, _head_detector_failed
+    if _head_detector is not None or _head_detector_failed:
+        return _head_detector
+    if not _HEAD_MODEL_PATH.exists():
+        log_cb_once(f"[AutoSu] head detector model not found: {_HEAD_MODEL_PATH}")
+        _head_detector_failed = True
+        return None
+    try:
+        import mediapipe as mp  # type: ignore
+        from mediapipe.tasks import python as _mp_python  # type: ignore
+        from mediapipe.tasks.python import vision as _mp_vision  # type: ignore
+        options = _mp_vision.FaceDetectorOptions(
+            base_options=_mp_python.BaseOptions(model_asset_path=str(_HEAD_MODEL_PATH)),
+            running_mode=_mp_vision.RunningMode.IMAGE,
+            min_detection_confidence=0.4,
+        )
+        _head_detector = _mp_vision.FaceDetector.create_from_options(options)
+        log_cb_once(f"[AutoSu] head detector ready (BlazeFace, model={_HEAD_MODEL_PATH.name})")
+        return _head_detector
+    except Exception as exc:
+        log_cb_once(f"[AutoSu][WARN] head detector init failed: {exc}")
+        _head_detector_failed = True
+        return None
+
+
+def detect_head_positions(
+    video_path: Path,
+    cues: list[tuple[float, float, str]],
+    *,
+    log=None,
+) -> list[tuple[float, float, int]]:
+    """For each cue, return (start, end, top_of_head_y_px) using a face detector.
+
+    Best-effort: if no head is found, returns the fallback 180px from top.
+    Output is a list parallel to `cues` with the same length.
+    """
+    if log is None:
+        log = lambda m: None
+    detector = _get_head_detector()
+    if detector is None:
+        return [(s, e, 180) for s, e, _ in cues]
+
+    try:
+        import cv2  # type: ignore
+        import mediapipe as mp  # type: ignore
+    except Exception as exc:
+        log(f"[AutoSu][WARN] head detect skipped (cv2/mp missing): {exc}")
+        return [(s, e, 180) for s, e, _ in cues]
+
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        log(f"[AutoSu][WARN] head detect skipped (cannot open {video_path})")
+        return [(s, e, 180) for s, e, _ in cues]
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
+    cap.release()
+
+    sample_times: list[float] = []
+    for s, e, _ in cues:
+        sample_times.append(float(s))
+        sample_times.append(float(s) + max(0.1, (float(e) - float(s)) / 2.0))
+    sample_times = sorted(set(round(t, 2) for t in sample_times))
+
+    time_to_y: dict[float, int] = {}
+    for t in sample_times:
+        cap = cv2.VideoCapture(str(video_path))
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000.0)
+        ret, frame = cap.read()
+        cap.release()
+        if not ret or frame is None:
+            continue
+        try:
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            result = detector.detect(mp_image)
+            if result.detections:
+                det = max(result.detections, key=lambda d: (d.bounding_box.width * d.bounding_box.height))
+                y = max(20, int(det.bounding_box.origin_y) - 10)
+                y = int(y * height / frame.shape[0])
+                time_to_y[t] = y
+            else:
+                time_to_y[t] = 180
+        except Exception as exc:
+            log(f"[AutoSu][WARN] head detect frame@t={t:.1f}s failed: {exc}")
+            time_to_y[t] = 180
+
+    n_heads = sum(1 for v in time_to_y.values() if v != 180)
+    log(f"[AutoSu] head detect: {n_heads}/{len(time_to_y)} frames had a face, fallback=180px for rest")
+
+    out: list[tuple[float, float, int]] = []
+    sample_keys = sorted(time_to_y.keys())
+    for s, e, _text in cues:
+        if not sample_keys:
+            out.append((s, e, 180))
+            continue
+        nearest = min(sample_keys, key=lambda t: abs(t - float(s)))
+        out.append((s, e, time_to_y[nearest]))
+    return out
+
+
 CancelCheck = Callable[[], bool]
 
 
@@ -726,7 +850,8 @@ def _random_template_seed(input_video: Path | None, settings: AutoSuSettings) ->
 
 def _subtitle_template_style(settings: AutoSuSettings, input_video: Path | None = None) -> dict[str, Any]:
     requested_template_id = _normalize_runner_template_id(getattr(settings, "subtitle_template_id", "default"))
-    base_size = max(18, min(160, int(settings.font_size or 44)))
+    _max_base = 180 if str(getattr(settings, "mode", "normal") or "normal").strip().lower() in {"easy", "karaoke"} else 160
+    base_size = max(18, min(_max_base, int(settings.font_size or 44)))
     presets: dict[str, dict[str, Any]] = {
         "default": {},
         "outline": {
@@ -1815,8 +1940,9 @@ def _write_ass(
     max_y = min(height - 26, int(round(height * 0.95)))
     y = max(min_y, min(max_y, y))
     x = int(round(width / 2))
-    # Easy mode: hard-set Y to 180px from top (clamped to safe range)
-    if str(getattr(settings, "mode", "normal") or "normal").strip().lower() == "easy":
+    # Easy/Karaoke mode: hard-set Y to 180px from top (clamped to safe range)
+    _mode = str(getattr(settings, "mode", "normal") or "normal").strip().lower()
+    if _mode in {"easy", "karaoke"}:
         y = max(min_y, min(max_y, 180))
 
     primary = _to_ass_color(settings.font_color, 0)
@@ -1834,7 +1960,13 @@ def _write_ass(
     secondary = template_style.get("secondary", secondary)
     outline = template_style.get("outline", outline)
     back = template_style.get("back", back)
-    font_size = max(18, min(160, int(template_style.get("font_size", font_size))))
+    _max_font = 180 if str(getattr(settings, "mode", "normal") or "normal").strip().lower() in {"easy", "karaoke"} else 160
+    font_size = max(18, min(_max_font, int(template_style.get("font_size", font_size))))
+    # Karaoke mode: force 180px font + thicker outline for visibility
+    if str(getattr(settings, "mode", "normal") or "normal").strip().lower() == "karaoke":
+        font_size = max(font_size, 180)
+        outline_size = max(outline_size, 4)
+        bold = 1
     outline_size = max(0, min(8, int(template_style.get("outline_size", outline_size))))
     shadow_size = max(0, min(5, int(template_style.get("shadow_size", shadow_size))))
     border_style = 3 if int(template_style.get("border_style", border_style)) == 3 else 1
@@ -1872,13 +2004,27 @@ def _write_ass(
         "[Events]",
         "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text",
     ]
-    for start, end, text in cues:
+    # Optional: per-cue Y positioning (head-anchored in karaoke mode)
+    cue_ys: dict[int, int] = {}
+    _mode = str(getattr(settings, "mode", "normal") or "normal").strip().lower()
+    if _mode == "karaoke" and getattr(settings, "karaoke_head_anchored", False):
+        try:
+            head_positions = detect_head_positions(input_video, cues)
+            for idx, (_s, _e, head_y) in enumerate(head_positions):
+                cue_ys[idx] = max(min_y, min(max_y, int(head_y)))
+        except Exception as exc:
+            print(f"[AutoSu][WARN] head-anchored Y failed: {exc}")
+            cue_ys = {}
+
+    for idx, (start, end, text) in enumerate(cues):
         safe_text = _strip_ass_raw_prefix(text) if _is_ass_raw_text(text) else _ass_escape_text(text)
         if not safe_text:
             continue
         s = _sec_to_ass(start)
         e = _sec_to_ass(max(end, start + 0.2))
-        rows.append(f"Dialogue: 0,{s},{e},Default,,0,0,0,,{{\\an5\\pos({x},{y})}}{safe_text}")
+        cue_y = cue_ys.get(idx, y)
+        # Use \an8 (top-align) so the pos is the TOP of the text (text grows downward)
+        rows.append(f"Dialogue: 0,{s},{e},Default,,0,0,0,,{{\\an8\\pos({x},{cue_y})}}{safe_text}")
 
     ass_path.parent.mkdir(parents=True, exist_ok=True)
     ass_path.write_text("\n".join(rows), encoding="utf-8")

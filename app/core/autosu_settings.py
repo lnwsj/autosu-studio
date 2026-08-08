@@ -146,7 +146,8 @@ class AutoSuSettings:
     max_syllables_per_line: int = 1
     speech_check_before_burn: bool = True
     ai_spellfix_before_burn: bool = True
-    mode: str = "normal"  # "normal" | "easy" (easy = 1-word sub, karaoke, 180px center)
+    mode: str = "normal"  # "normal" | "easy" | "karaoke" (karaoke = 1-word sub, ASS \kf highlight, 180px font on top of head)
+    karaoke_head_anchored: bool = False  # when mode=karaoke: try to position text on top of detected head (best-effort)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
@@ -171,7 +172,8 @@ class AutoSuSettings:
             position = "center"
         # Mode
         mode = str(data.get("mode") or "normal").strip().lower()
-        if mode not in {"normal", "easy"}:
+        karaoke_head_anchored = bool(data.get("karaoke_head_anchored", False))
+        if mode not in {"normal", "easy", "karaoke"}:
             mode = "normal"
         # Easy mode forces defaults regardless of user input
         if mode == "easy":
@@ -181,6 +183,18 @@ class AutoSuSettings:
             # Store as a flag in position_percent; engine will use 180px Y when mode=easy
             position = "top"
             position_percent = 0  # placeholder; engine will use EASY_MODE_Y_PX = 180
+        elif mode == "karaoke":
+            # NEW: karaoke-head mode
+            # - 1 word per line (max_words=1)
+            # - karaoke_highlight template (ASS \kf)
+            # - 180px font size
+            # - Position = top of video (180px from top)
+            # - Optional: head-anchored Y if head detection available
+            max_words = 1
+            template_id = "karaoke_highlight"
+            position = "top"
+            position_percent = 0  # placeholder; engine will use 180px Y
+            font_size = 180  # HUGE for "on top of head" effect
         else:
             max_words = max(1, min(20, int(data.get("max_words_per_line", 3) or 3)))
             template_id = _normalize_subtitle_template_id(data.get("subtitle_template_id"))
@@ -201,9 +215,8 @@ class AutoSuSettings:
             max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
             speech_check_before_burn=True,
             ai_spellfix_before_burn=True,
-            mode=mode,
-        )
-
+            mode=mode,            karaoke_head_anchored=karaoke_head_anchored,
+)
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 

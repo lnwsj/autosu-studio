@@ -1,6 +1,6 @@
 """
 Timeline Studio — batch of up to 5 video clips.
-Upload → waveform preview → subtitle (Pathumma + M3) → edit → export.
+Upload → waveform preview → subtitle (AI) → edit → export.
 """
 from __future__ import annotations
 
@@ -364,7 +364,7 @@ def process_all_clips(
     job_id: str,
     user: Annotated[dict, Depends(get_current_user)] = ...,
 ) -> TimelineJobOut:
-    """Start processing all clips: Pathumma ASR + M3 spellfix + burn subtitles."""
+    """Start processing all clips: AI transcription + AI spellfix + burn subtitles."""
     _ensure_timeline_schema()
     user_id = int(user["id"])
     # Use one connection for the whole operation (MySQL REPEATABLE READ safe)
