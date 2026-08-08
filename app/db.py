@@ -530,12 +530,26 @@ def init_schema() -> None:
     """Create all tables + indexes. Idempotent — safe to call on every startup."""
     conn = get_connection()
     schema = SCHEMA_SQL_SQLITE if DB_BACKEND == "sqlite" else SCHEMA_SQL_MYSQL
-    if hasattr(conn, "executescript"):
-        conn.executescript(schema)
-    else:
-        for stmt in _split_statements(schema):
-            if stmt.strip():
-                conn.execute(stmt)
+    # Use statement-by-statement execution with try/except so that re-running
+    # an ALTER TABLE ... ADD COLUMN against a column that already exists
+    # doesn't crash the app. SQLite's executescript has no per-statement
+    # error handling, so we go through _split_statements for both backends.
+    for stmt in _split_statements(schema):
+        s = stmt.strip()
+        if not s:
+            continue
+        try:
+            conn.execute(s)
+        except Exception as exc:
+            # Swallow only the "already exists" class of errors.
+            msg = str(exc).lower()
+            if (
+                "duplicate column" in msg
+                or "already exists" in msg
+                or "duplicate key" in msg  # CREATE INDEX IF NOT EXISTS races
+            ):
+                continue
+            raise
     _apply_migrations(conn)
 
 

@@ -150,7 +150,7 @@ def get_runtime() -> AutoSuRuntime:
         ffmpeg_path=ffmpeg_path,
         ffmpeg_ok=ffmpeg_ok,
         cuda_available=_probe_cuda(),
-        model_loaded=settings.whisper_model,
+        model_loaded=settings.model_name,
         engine_version=__version__,
     )
 

@@ -37,6 +37,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        env_prefix="APP_",
         extra="ignore",
     )
 
@@ -67,7 +68,7 @@ class Settings(BaseSettings):
     forced_video_encoder: str = Field(default="")  # e.g. "h264_nvenc"
 
     # ---- Whisper / autosu_engine ----
-    whisper_model: str = Field(default="large")  # tiny|base|small|medium|large|pathumma
+    model_name: str = Field(default="medium")  # tiny|base|small|medium|large|pathumma
     whisper_models_dir: Path = Field(default=APP_DIR / "models" / "whisper")
     whisper_unload_after_run: bool = Field(default=True)
     whisper_cache_max_models: int = Field(default=2)

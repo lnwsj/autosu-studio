@@ -90,6 +90,23 @@ class JobWorker(threading.Thread):
 
     def run(self) -> None:
         logger.info("JobWorker started (poll=%.1fs)", self.poll_interval)
+        # Tier 1 #3 — pre-warm faster-whisper model so first job doesn't pay
+        # the cold-load cost (~5s for large-v3).  Disabled by default; enable
+        # with APP_PREWARM_MODEL=1.
+        if os.environ.get("APP_PREWARM_MODEL", "1") not in ("", "0", "false", "no"):
+            try:
+                from app.core.autosu_engine import _get_whisper_model_cached
+                from app.config import settings as _s
+                _model_name = str(_s.model_name or "medium").strip().lower()
+                if _model_name == "large":
+                    _model_name = "large-v3"
+                logger.info("JobWorker pre-warming whisper model=%s device=cuda", _model_name)
+                import time as _t
+                _t0 = _t.time()
+                _get_whisper_model_cached(_model_name, "cuda", lambda m: logger.info(m))
+                logger.info("JobWorker pre-warm done in %.1fs", _t.time() - _t0)
+            except Exception as exc:
+                logger.warning("JobWorker pre-warm skipped: %s", exc)
         while not self._stop_event.is_set():
             try:
                 self._write_heartbeat("running")

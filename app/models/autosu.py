@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 class AutoSuSettings(BaseModel):
     """Full settings payload — what GET /api/autosu/settings returns."""
     enabled: bool = True
-    model_name: str = "large"
+    model_name: str = "medium"
     subtitle_template_id: str = "default"
     language: str = "th"
     position: str = "bottom"
