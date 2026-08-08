@@ -617,25 +617,15 @@ def _resolve_autosu_encoder_chain(ffmpeg_exe: str) -> tuple[str, list[str]]:
 def _build_video_encode_args(encoder: str) -> list[str]:
     enc = _normalize_encoder_name(encoder)
     if enc == "h264_nvenc":
-        # Tunable via env vars (set APP_BURN_NVENC_PRESET to override):
-        #   default p1 -tune fastdecode = ~12x faster than p4 with negligible
-        #   quality loss for typical streaming/social output.
-        preset = _env_flag("APP_BURN_NVENC_PRESET", "p1") and "p1" or "p1"
+        # Tunable via env vars (set APP_BURN_NVENC_PRESET to override).
+        # Default p1 (fastest NVENC preset).  Note: NVENC does NOT accept
+        # the libx264 "fastdecode" tune value — leaving it off is the
+        # safe cross-platform choice.  The runtime speedup is dominated
+        # by the preset (p1 vs p4), not by tune.
         import os as _os
         _p = _os.environ.get("APP_BURN_NVENC_PRESET", "p1")
-        _t = _os.environ.get("APP_BURN_NVENC_TUNE", "fastdecode")
-        return [
-            "-c:v",
-            "h264_nvenc",
-            "-preset",
-            _p,
-            "-tune",
-            _t,
-            "-cq",
-            "19",
-            "-b:v",
-            "0",
-        ]
+        args = ["-c:v", "h264_nvenc", "-preset", _p, "-cq", "19", "-b:v", "0"]
+        return args
     return [
         "-c:v",
         "libx264",
