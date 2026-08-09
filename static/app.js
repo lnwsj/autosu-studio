@@ -323,21 +323,85 @@ const Auth = {
 // 5. THEME
 // ---------------------------------------------------------------------------
 const Theme = {
+  // All available themes
+  ALL: [
+    { id: 'dark',  name: 'Studio Yellow',   icon: '🌙', desc: 'Dark + Yellow (default)' },
+    { id: 'light', name: 'Light',           icon: '☀️', desc: 'Light + Gold' },
+    { id: 'pink',  name: 'Cinema Pink',     icon: '🎬', desc: 'Dark + Magenta (CapCut-style)' },
+    { id: 'blue',  name: 'Cinema Blue',     icon: '🎞️', desc: 'Dark + Indigo (TikTok-style)' },
+    { id: 'accent',name: 'Pink Accent',     icon: '🌸', desc: 'Dark + Pink accent' },
+  ],
   load() {
     const t = localStorage.getItem(THEME_KEY) || 'dark';
     Theme.set(t);
   },
   set(name) {
-    if (!['dark', 'light', 'accent'].includes(name)) name = 'dark';
+    const valid = Theme.ALL.map(t => t.id);
+    if (!valid.includes(name)) name = 'dark';
     document.documentElement.dataset.theme = name;
     localStorage.setItem(THEME_KEY, name);
+    // Notify any theme picker UI
+    document.dispatchEvent(new CustomEvent('theme:changed', { detail: { theme: name } }));
   },
   cycle() {
-    const order = ['dark', 'light', 'accent'];
+    const order = Theme.ALL.map(t => t.id);
     const cur = document.documentElement.dataset.theme || 'dark';
-    const next = order[(order.indexOf(cur) + 1) % order.length];
+    const idx = order.indexOf(cur);
+    const next = order[(idx + 1) % order.length];
     Theme.set(next);
-    toast(`Theme: ${next}`, 'info');
+    const t = Theme.ALL.find(x => x.id === next);
+    toast(`Theme: ${t ? t.name : next}`, 'info');
+  },
+  showPicker() {
+    // Tier B #3: Theme picker modal
+    const cur = document.documentElement.dataset.theme || 'dark';
+    const html = `
+      <div class="theme-picker" role="dialog" aria-label="Choose theme">
+        <div class="theme-picker-header">
+          <h3>🎨 เลือก Theme</h3>
+          <button class="theme-picker-close" aria-label="Close">×</button>
+        </div>
+        <div class="theme-picker-grid">
+          ${Theme.ALL.map(t => `
+            <button class="theme-picker-card ${t.id === cur ? 'active' : ''}" data-theme="${t.id}">
+              <div class="theme-picker-swatch theme-swatch-${t.id}"></div>
+              <div class="theme-picker-info">
+                <div class="theme-picker-name">${t.icon} ${escapeHtml(t.name)}</div>
+                <div class="theme-picker-desc">${escapeHtml(t.desc)}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    // Use existing modal pattern if available
+    const modal = document.createElement('div');
+    modal.className = 'theme-picker-modal';
+    modal.innerHTML = html;
+    document.body.appendChild(modal);
+    // Wire buttons
+    modal.querySelectorAll('.theme-picker-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.theme;
+        Theme.set(t);
+        // Update active state
+        modal.querySelectorAll('.theme-picker-card').forEach(c =>
+          c.classList.toggle('active', c.dataset.theme === t));
+        const theme = Theme.ALL.find(x => x.id === t);
+        toast(`🎨 Theme: ${theme.name}`, 'success', 1500);
+      });
+    });
+    // Close on X or backdrop
+    const close = () => modal.remove();
+    modal.querySelector('.theme-picker-close').addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+    // Close on Escape
+    const onKey = (e) => {
+      if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
+    };
+    document.addEventListener('keydown', onKey);
   },
 };
 
@@ -762,8 +826,14 @@ const NewJobPage = {
     const draft = Drafts.load('newjob');
     if (draft) {
       const age = Drafts.formatAge(draft.ageMs);
-      ind.textContent = `💾 draft: ${age}`;
-      ind.classList.remove('hidden');
+      // A8: If cloned from another job, show that
+      if (draft.state._cloned_from) {
+        ind.textContent = `📋 cloned from "${draft.state._cloned_from}" · ${age}`;
+        ind.classList.remove('hidden');
+      } else {
+        ind.textContent = `💾 draft: ${age}`;
+        ind.classList.remove('hidden');
+      }
     } else {
       ind.classList.add('hidden');
     }
@@ -1624,6 +1694,9 @@ const JobDetail = {
     }
     $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
     $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
+    // A8: Clone button — always visible (works for any status)
+    const cloneBtn = $('#jd-clone');
+    if (cloneBtn) cloneBtn.classList.remove('hidden');
     // UI/UX Pro Max Pattern 2: Update phase chips based on status
     JobDetail.updatePhaseChips(j);
     // UI/UX Pro Max Pattern 9: Show video preview if job is done
@@ -1862,6 +1935,9 @@ This will create a new job and queue it for processing.`)) return;
       $('#jd-download').classList.toggle('hidden', j.status !== 'done' || !j.output_paths?.length);
       $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
       $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
+      // A8: Clone button — always visible
+      const cloneBtn = $('#jd-clone');
+      if (cloneBtn) cloneBtn.classList.remove('hidden');
       $('#jd-delete').classList.toggle('hidden', false);
       // Per-phase retry buttons (show when error OR when done but user wants to re-burn with same template)
       const showRetryPhase = ['error', 'done', 'cancelled'].includes(j.status) && j.input_path;
@@ -1988,6 +2064,41 @@ This will create a new job and queue it for processing.`)) return;
         const id = JobDetail.currentJobId;
         if (id) location.hash = `#/jobs/${id}/edit`;
       });
+    }
+    // A8: Clone job — copy settings to a new job draft
+    const cloneBtn = $('#jd-clone');
+    if (cloneBtn && !cloneBtn._wired) {
+      cloneBtn._wired = true;
+      cloneBtn.addEventListener('click', () => JobDetail.cloneJob());
+    }
+  },
+  // A8: Clone this job's settings to the new-job draft
+  async cloneJob() {
+    try {
+      // Fetch full job to get settings
+      const data = await api('GET', `/api/jobs/${JobDetail.currentJobId}`);
+      const settings = data.settings || {};
+      // Build a draft for NewJobPage using the keys applyDraftState expects
+      const draft = {
+        template_id: settings.subtitle_template_id,
+        model_name: settings.model_name,
+        language: settings.language,
+        position: settings.position,
+        max_words_per_line: settings.max_words_per_line,
+        font_color: settings.font_color,
+        ai_spellfix_before_burn: settings.ai_spellfix_before_burn,
+        // Meta — not used by applyDraftState but useful for display
+        _cloned_from: data.input_filename,
+        _cloned_job_id: data.id,
+        _cloned_at: new Date().toISOString(),
+      };
+      // Save as newjob draft (Drafts API)
+      Drafts.save('newjob', draft);
+      toast(`📋 Cloned settings from "${data.input_filename}" — opening new job`, 'success', 2000);
+      // Navigate to new job (draft will be auto-restored on load)
+      setTimeout(() => { location.hash = '#/new'; }, 500);
+    } catch (e) {
+      toast('Clone failed: ' + e.message, 'error');
     }
   },
   async saveCues() {
@@ -3349,7 +3460,14 @@ async function main() {
   NewJobPage.init();
   Wizard.init();
   // Header buttons
-  $('#btn-theme').addEventListener('click', Theme.cycle);
+  $('#btn-theme').addEventListener('click', (ev) => {
+    // Tier B #3: single click = cycle, shift+click = open picker
+    if (ev.shiftKey) {
+      Theme.showPicker();
+    } else {
+      Theme.cycle();
+    }
+  });
   // Language switcher
   const btnLang = $('#btn-lang');
   if (btnLang) {

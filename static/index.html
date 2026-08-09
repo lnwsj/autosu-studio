@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/static/css/12-sprint3.css?v=20260809-dr1" />
     <link rel="stylesheet" href="/static/css/13-rate.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/14-timeline.css?v=20260808-sh3" />
-    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl3" />
+    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl4" />
 </head>
 <body>
     <!-- Loading -->
@@ -89,7 +89,7 @@
             <div class="app-user">
                 <span id="user-email" class="user-email"></span>
                 <button id="btn-lang" class="btn-icon" data-i18n-title="lang.switch" title="🌐 TH/EN">🌐</button>
-                <button id="btn-theme" class="btn-icon" title="Toggle theme">🌓</button>
+                <button id="btn-theme" class="btn-icon" title="Toggle theme · Shift+click for picker">🌓</button>
                 <button id="btn-logout" class="btn btn-ghost" data-i18n="auth.logout.label">Logout</button>
             </div>
         </header>
@@ -624,6 +624,7 @@
                         <div class="job-actions">
                             <button id="jd-download" class="btn btn-primary hidden"><span data-i18n="job.download">⬇ Download</span></button>
                             <button id="jd-retry" class="btn btn-ghost hidden"><span data-i18n="job.retry">🔁 Retry</span></button>
+                            <button id="jd-clone" class="btn btn-secondary" title="Clone settings to a new job with a different video">📋 Clone</button>
                             <button id="jd-cancel" class="btn btn-ghost hidden">Cancel</button>
                             <button id="jd-delete" class="btn btn-danger hidden">Delete</button>
                         </div>
@@ -1211,6 +1212,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script src="/static/app.js?v=20260809-pl3"></script>
+    <script src="/static/app.js?v=20260809-pl4"></script>
 </body>
 </html>

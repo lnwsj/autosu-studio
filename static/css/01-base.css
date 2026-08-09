@@ -55,6 +55,79 @@
   --primary-fg: #0f111a;
 }
 
+/* Cinema Pink (CapCut-style — recommended for creators) */
+[data-theme="pink"] {
+  --bg: #0a0a14;
+  --bg-elev: #16121f;
+  --bg-elev-2: #21192e;
+  --border: #2d2235;
+  --border-soft: #1f1828;
+  --text: #f5e8f0;
+  --text-dim: #a594a3;
+  --text-faint: #7a6c78;
+  --primary: #ec4899;
+  --primary-fg: #ffffff;
+  --primary-hover: #db2777;
+  --danger: #f85149;
+  --success: #3fb950;
+  --warning: #d29922;
+  --info: #58a6ff;
+  --shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+/* Cinema Blue (TikTok-style — pro/technical) */
+[data-theme="blue"] {
+  --bg: #020203;
+  --bg-elev: #0a0a0c;
+  --bg-elev-2: #16161a;
+  --border: #1f1f24;
+  --border-soft: #14141a;
+  --text: #ededef;
+  --text-dim: #8a8f98;
+  --text-faint: #5d6068;
+  --primary: #5e6ad2;
+  --primary-fg: #ffffff;
+  --primary-hover: #4d5ac0;
+  --danger: #f85149;
+  --success: #3fb950;
+  --warning: #d29922;
+  --info: #58a6ff;
+  --shadow: 0 4px 12px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 20px rgba(94, 106, 210, 0.2);
+}
+
+/* Light variant for pink theme */
+[data-theme="pink-light"] {
+  --bg: #fdf2f8;
+  --bg-elev: #ffffff;
+  --bg-elev-2: #fbcfe8;
+  --border: #f9a8d4;
+  --border-soft: #fce7f3;
+  --text: #500724;
+  --text-dim: #831843;
+  --text-faint: #be185d;
+  --primary: #ec4899;
+  --primary-fg: #ffffff;
+  --primary-hover: #db2777;
+  --shadow: 0 4px 12px rgba(236, 72, 153, 0.1);
+}
+
+/* Light variant for blue theme */
+[data-theme="blue-light"] {
+  --bg: #f5f6fa;
+  --bg-elev: #ffffff;
+  --bg-elev-2: #ebedf5;
+  --border: #c7cce0;
+  --border-soft: #d8dcec;
+  --text: #1a1c2e;
+  --text-dim: #4a4e69;
+  --text-faint: #6c7286;
+  --primary: #5e6ad2;
+  --primary-fg: #ffffff;
+  --primary-hover: #4d5ac0;
+  --shadow: 0 4px 12px rgba(94, 106, 210, 0.1);
+}
+
 html, body {
   margin: 0;
   padding: 0;
