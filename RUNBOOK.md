@@ -1,11 +1,29 @@
 # 📘 AutoSu Studio — Operations Runbook
 
 > **Audience:** SRE, ops, anyone who needs to keep the system running.
-> **Last updated:** 2026-08-07
+> **Last updated:** 2026-08-09 (v1.5.0 — Performance Optimization 4.73x)
 > **Servers:**
 >   - **Prod** `<vps-host>` (`<prod-domain>`) — sj88, sudo NOPASSWD
 >   - **Dev box** `192.168.1.42` (`sj88ai`) — sj88, sudo NOPASSWD, key-based auth (no password prompt)
 >     runs BOTH `autosu-studio.service` (port 55501) and `autosu-studio-dev.service` (port 44441)
+
+---
+
+## ⚡ Performance Snapshot (v1.5.0, sj88ai dev box)
+
+End-to-end job time on the **23.6 s Thai workshop video** (1080×1920, ~46 MB) with
+default settings (`language=th`, `model_name=medium`, `pathumma` auto-selected):
+
+| Stage | Time | Δ vs baseline |
+|---|---|---|
+| **Baseline** (v1.4.2, large-v3 + p4) | **48.0 s** | — |
+| **Tier 1** (medium + p1 + prewarm) | 25.4 s | **1.89x** |
+| **Tier 2** (adaptive + pre-extract audio) | 24.92 s | **1.93x** |
+| **Tier 3** (Pathumma + CUDNN fallback) | 10.46 s | **4.59x** |
+| **Tier 3+** (VRAM opt-out + ASR opts) | **10.16 s** | **4.73x** |
+
+Use `scripts/tier3_bench.py` to reproduce. Per-stage breakdown is in
+`CHANGELOG.md` (v1.5.0).
 
 ---
 
@@ -186,6 +204,239 @@ ls -la /etc/nginx/sites-enabled/
 ```
 
 ### certbot commands
+
+---
+
+## Initial Install (fresh dev box like `sj88ai`)
+
+`scripts/deploy_venv.sh` and `scripts/deploy_tier3_install.py` capture the
+exact step sequence below.  Use this as the canonical recipe.
+
+### 1. System packages
+
+```bash
+sudo apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  ffmpeg fonts-thai-tlwg espeak-ng python3-pip
+```
+
+`fonts-thai-tlwg` provides `Garuda` (the default Thai subtitle font in
+the engine).  `espeak-ng` is only needed for the Playwright UI tests.
+
+### 2. NVIDIA driver (Ubuntu 26.04)
+
+```bash
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  nvidia-driver-580 nvidia-kernel-source-580
+sudo reboot    # required; nvidia.ko won't load into the running kernel
+```
+
+After reboot, verify:
+
+```bash
+nvidia-smi --query-gpu=driver_version,name,memory.total --format=csv,noheader
+# expected: 580.xx.xx, NVIDIA GeForce RTX 2050, 4096 MiB
+```
+
+### 3. venv + base dependencies
+
+Ubuntu 26.04 ships Python 3.14 with `ensurepip` **disabled**, so
+`python3 -m venv` produces a venv without `pip`.  Bootstrap pip via
+`pip3 install --target`:
+
+```bash
+# 1. Deploy app code (via git pull, rsync, or tarball)
+cd /opt/autosu-studio
+git pull
+
+# 2. Create venv without pip
+python3 -m venv --without-pip .venv
+
+# 3. Bootstrap pip + setuptools (uses system pip, installs into venv site-packages)
+pip3 install --target=/opt/autosu-studio/.venv/lib/python3.14/site-packages \
+    --upgrade pip wheel setuptools
+
+# 4. Install runtime dependencies
+.venv/bin/python -m pip install -r requirements.txt
+
+# 5. Install ASR + burn extras
+.venv/bin/python -m pip install \
+    faster-whisper nvidia-cublas-cu12 nvidia-cuda-runtime-cu12 nvidia-cudnn-cu12 \
+    pythainlp
+
+# 6. Install Pathumma deps (v1.5.0+ Tier 3)
+.venv/bin/python -m pip install \
+    --cache-dir /opt/cache/pip \
+    torch transformers accelerate safetensors soundfile librosa sentencepiece
+```
+
+### 4. cuBLAS runtime linker (v1.5.0+)
+
+faster-whisper + ctranslate2 need `libcublas.so.12`.  Either install
+NVIDIA's pip wheel (already done in step 3.5 above) **or** register the
+wheel's bundled lib with the system linker:
+
+```bash
+# Auto: register wheel libs with system linker
+cat <<'EOF' | sudo tee /etc/ld.so.conf.d/autosu-cuda.conf
+/opt/autosu-studio/.venv/lib/python3.14/site-packages/nvidia/cublas/lib
+/opt/autosu-studio/.venv/lib/python3.14/site-packages/nvidia/cuda_runtime/lib
+/opt/autosu-studio/.venv/lib/python3.14/site-packages/nvidia/cudnn/lib
+EOF
+sudo ldconfig
+```
+
+### 5. Pathumma model (v1.5.0+ Tier 3)
+
+`scripts/download_pathumma.py` does the right thing — uses
+`huggingface_hub.snapshot_download` (the standalone `huggingface-cli` is
+deprecated; use `hf`):
+
+```bash
+# ~1.6 GB download, ~25 s on LAN
+.venv/bin/python -c "
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id='biodatlab/whisper-th-medium-combined',
+    local_dir='/opt/autosu-studio/models/pathumma',
+    allow_patterns=['config.json','preprocessor_config.json','tokenizer.json',
+                    'tokenizer_config.json','vocab.json','merges.txt',
+                    'special_tokens_map.json','normalizer.json',
+                    'generation_config.json','model.safetensors','model.bin'],
+)
+"
+
+# Repeat for dev box
+.venv/bin/python -c "...same for /opt/autosu-studio-dev/models/pathumma..."
+```
+
+### 6. systemd unit (`autosu-studio.service`)
+
+Place at `/etc/systemd/system/autosu-studio.service` (and
+`autosu-studio-dev.service` for the dev port):
+
+```ini
+[Unit]
+Description=AutoSu Studio — Membership + Subtitle
+After=network.target
+
+[Service]
+Type=simple
+User=sj88
+Group=sj88
+WorkingDirectory=/opt/autosu-studio
+EnvironmentFile=/opt/autosu-studio/.env
+ExecStart=/opt/autosu-studio/.venv/bin/python main.py
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Tier 1 hardening: required for the dev box's ProtectHome=true
+# (NVIDIA driver + cuBLAS live under /home/sj88/.cache, ProtectHome
+# masks them when running as the systemd service).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/autosu-studio/data /opt/autosu-studio/models /home/sj88
+PrivateDevices=false
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`ProtectHome=true` requires `ReadWritePaths=/home/sj88` (without it,
+pythainlp corpus download fails with `PermissionError: /home/sj88`).
+
+### 7. .env (per instance)
+
+```ini
+APP_HOST=0.0.0.0
+APP_PORT=55501                          # 44441 for dev instance
+APP_AUTH_SECRET=<secrets.token_urlsafe(64)>
+APP_AUTH_ACCESS_TTL_SEC=900
+APP_AUTH_REFRESH_TTL_SEC=2592000
+APP_BCRYPT_ROUNDS=12
+CORS_ORIGINS=*
+
+# Whisper model — v1.5.0+ uses "medium" by default; Pathumma is used
+# automatically when language=th and the model dir exists.
+APP_WHISPER_MODEL=medium
+APP_WHISPER_MODELS_DIR=/opt/autosu-studio/models/whisper
+APP_WHISPER_UNLOAD_AFTER_RUN=true
+APP_WHISPER_CACHE_MAX_MODELS=1
+APP_WHISPER_IDLE_UNLOAD_SECONDS=300
+APP_FASTER_WHISPER_COMPUTE_TYPE=int8
+APP_FORCE_LARGE_V3=0                     # 1 to keep large-v3 instead of medium
+
+# Pathumma (Thai-specialized Whisper large-v3)
+AUTOSU_PATHUMMA_MODELS_DIR=/opt/autosu-studio/models/pathumma
+AUTOSU_PATHUMMA_DEVICE=cuda
+APP_DISABLE_PATHUMMA=0                   # 1 to force faster-whisper
+APP_DISABLE_PREEXTRACT_AUDIO=0           # 1 to disable pre-extract
+APP_FORCE_BURN_VRAM_FREE=0               # 1 for 6 GB+ cards (avoids OOM)
+
+# Burn
+APP_BURN_NVENC_PRESET=p1
+APP_BURN_NVENC_TUNE=                     # empty — fastdecode is libx64-only
+APP_FFMPEG_GLOBAL_MAX=3
+
+# Pre-warm (Tier 1)
+APP_PREWARM_MODEL=1
+
+# Caches
+APP_DB_PATH=/opt/autosu-studio/data/autosu.db
+AUTOSU_SETTINGS_FILE=/opt/autosu-studio/data/autosu_settings.json
+APP_TRITON_CACHE_DIR=/opt/autosu-studio/data/triton_cache
+APP_XDG_CACHE_HOME=/opt/autosu-studio/data/cache
+HOME=/opt/autosu-studio/data/pythainlp_home
+XDG_DATA_HOME=/opt/autosu-studio/data/cache
+
+# Worker
+APP_WORKER_POLL_INTERVAL=1.0
+APP_WORKER_MAX_CONCURRENCY=1
+```
+
+`chmod 600` for the file; `sj88:sj88` ownership.
+
+### 8. First boot
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now autosu-studio.service autosu-studio-dev.service
+sudo journalctl -u autosu-studio.service -f    # should show "JobWorker pre-warming whisper"
+curl -s http://192.168.1.42:55501/healthz     # {"ok": true, "db_ok": true, ...}
+```
+
+If `init_schema` fails with `duplicate column name: batch_id`, the
+DB has an out-of-date schema.  Delete the DB file (it's auto-recreated
+on next start with the fresh schema):
+
+```bash
+sudo systemctl stop autosu-studio.service
+rm /opt/autosu-studio/data/autosu.db
+sudo systemctl start autosu-studio.service
+```
+
+### 9. Update the deploy
+
+After modifying code in this repo and pushing:
+
+```bash
+# On dev box:
+cd /opt/autosu-studio
+git pull
+# (venv deps unchanged for routine code changes)
+find . -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null
+sudo systemctl restart autosu-studio.service autosu-studio-dev.service
+curl -s http://192.168.1.42:55501/healthz
+```
+
+If `requirements.txt` changed, re-run step 3.4–3.5 above before restarting.
+
+---
+
+## GPU / VRAM Management
 
 ```bash
 # List certs
@@ -452,6 +703,44 @@ ps -eo pid,rss,cmd | grep python | grep -v grep
 curl -s https://<prod-domain>/api/autosu/runtime
 # Returns: {model_loaded: "pathumma", vram_mb: 2337, ...}
 ```
+
+### Pathumma-specific ops (v1.5.0+ Tier 3)
+
+```bash
+# Where is the model?
+ls -la /opt/autosu-studio/models/pathumma/
+# model.safetensors is the big file (~1.5 GB)
+
+# Verify model is loadable (without running a job)
+.venv/bin/python -c "
+import torch
+from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq
+proc = AutoProcessor.from_pretrained('/opt/autosu-studio/models/pathumma')
+model = AutoModelForSpeechSeq2Seq.from_pretrained(
+    '/opt/autosu-studio/models/pathumma',
+    device_map='cuda', torch_dtype=torch.float16,
+)
+print('OK', sum(p.numel() for p in model.parameters())/1e9, 'B params')
+"
+
+# Re-download model (e.g. if disk got corrupted)
+.venv/bin/python -c "
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id='biodatlab/whisper-th-medium-combined',
+    local_dir='/opt/autosu-studio/models/pathumma',
+    allow_patterns=['config.json','preprocessor_config.json','tokenizer.json',
+                    'tokenizer_config.json','vocab.json','merges.txt',
+                    'special_tokens_map.json','normalizer.json',
+                    'generation_config.json','model.safetensors','model.bin'],
+)
+"
+```
+
+If you see `CUDNN_BACKEND_TENSOR_DESCRIPTOR cudnnFinalize failed` in
+the job logs, the CUDNN cleanup is failing after a successful
+inference.  The job should still complete via the fallback path;
+the error is benign.  See `TROUBLESHOOTING.md` for details.
 
 ### Kill a GPU process
 
