@@ -555,6 +555,7 @@
                         <div id="jd-retry-phase-row" class="hidden" style="margin-top:0.6rem; padding:0.5rem 0.7rem; background:var(--bg); border-radius:var(--radius-sm); border:1px solid var(--border);">
                             <div style="font-size:0.85em; color:var(--text2); margin-bottom:0.4rem;">⚡ Retry specific phase (saves 50-80% time on partial failures):</div>
                             <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                <button id="jd-edit-cues" class="btn btn-secondary btn-sm" title="Edit cues in browser, then re-burn (no re-ASR)">✏️ แก้คำบรรยาย</button>
                                 <button id="jd-retry-transcribe" class="btn btn-ghost btn-sm" title="Re-run AI transcription only, then re-burn">🎙 Re-transcribe</button>
                                 <button id="jd-retry-burn" class="btn btn-ghost btn-sm" title="Re-burn only (uses existing cues)">🔥 Re-burn</button>
                                 <button id="jd-retry-all" class="btn btn-primary btn-sm" title="Full re-run from scratch">🔄 Full re-run</button>
@@ -618,6 +619,29 @@
                     </div>
                     <div class="panel-body">
                         <div id="jd-events" class="job-events"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Edit Cues (Tier-2 #6) -->
+            <section id="view-edit-cues" class="view hidden">
+                <button class="btn btn-ghost" data-route="job" href="#/jobs">← Back to job</button>
+                <div class="view-header">
+                    <h2>✏️ Edit Cues <code id="ec-job-id"></code></h2>
+                    <div class="view-header-right">
+                        <span id="ec-source" class="badge badge-info">loading...</span>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-body">
+                        <div class="ec-toolbar">
+                            <button id="ec-add-cue" class="btn btn-secondary">➕ Add cue</button>
+                            <button id="ec-save" class="btn btn-primary">💾 Save</button>
+                            <button id="ec-save-reburn" class="btn btn-success">🔥 Save &amp; Re-burn</button>
+                            <button id="ec-revert" class="btn btn-ghost">↩ Revert</button>
+                            <span id="ec-status" class="ec-status"></span>
+                        </div>
+                        <div id="ec-cues" class="ec-cues"></div>
                     </div>
                 </div>
             </section>
@@ -1111,6 +1135,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script src="/static/app.js?v=20260809-dr2"></script>
+    <script src="/static/app.js?v=20260809-dr5"></script>
 </body>
 </html>

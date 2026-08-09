@@ -232,3 +232,93 @@
   font-size: 0.8rem;
   padding: 0.25rem 0.6rem;
 }
+
+/* =========================================================================
+   EditCuesPage — Tier-2 #6 subtitle editor
+   ========================================================================= */
+.ec-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.ec-status {
+  margin-left: auto;
+  font-size: 0.9em;
+  color: var(--text2);
+}
+.ec-cues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.ec-cue {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.8rem;
+  transition: border-color 0.15s;
+}
+.ec-cue:hover { border-color: var(--primary); }
+.ec-cue-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.ec-cue-idx {
+  font-weight: 600;
+  color: var(--text2);
+  min-width: 2.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.ec-time {
+  width: 7rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.ec-time:focus { border-color: var(--primary); outline: none; }
+.ec-cue-dur {
+  color: var(--text2);
+  font-size: 0.85em;
+  font-family: var(--font-mono);
+  margin-left: auto;
+}
+.ec-cue-body {
+  margin-bottom: 0.4rem;
+}
+.ec-text {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+  color: var(--text);
+  font-family: var(--font-thai, var(--font));
+  font-size: 1em;
+  resize: vertical;
+  min-height: 2.4em;
+}
+.ec-text:focus { border-color: var(--primary); outline: none; }
+.ec-cue-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.ec-danger { color: #ef4444 !important; }
+.ec-danger:hover { background: rgba(239, 68, 68, 0.1) !important; }
+
+.badge-info {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}

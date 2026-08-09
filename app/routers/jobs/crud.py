@@ -1,4 +1,6 @@
-"""Jobs router — CRUD endpoints (list, create, get, delete, rerun, cues, events).
+"""Jobs router — CRUD endpoints (list, create, get, delete, rerun, events).
+
+Subtitle cue editing is in cues.py.
 
 All under /api/jobs. Stream/export endpoints live in ``export.py``.
 SSE events live in ``sse.py``.
@@ -239,37 +241,6 @@ def retry_phase(
             job_id=job_id, phase="all", status="queued",
             message="Full re-run queued (transcribe + burn)",
         )
-
-
-# ---------------------------------------------------------------------------
-# Cues
-# ---------------------------------------------------------------------------
-@router.get("/{job_id}/cues")
-def get_cues(
-    job_id: str,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    """Read the SRT cues for a job. Returns {"cues": [...]} or 404."""
-    cues = job_service.get_cues(job_id, user_id=int(user["id"]))
-    if cues is None:
-        raise HTTPException(404, detail="no SRT cues found for this job")
-    return {"cues": cues}
-
-
-@router.put("/{job_id}/cues")
-def save_cues(
-    job_id: str,
-    payload: dict,
-    user: Annotated[dict, Depends(get_current_user)],
-) -> dict:
-    """Overwrite the SRT cues. payload = {"cues": [{"index":1,"start":0,"end":1,"text":"..."}]}"""
-    cues = payload.get("cues")
-    if not isinstance(cues, list):
-        raise HTTPException(400, detail="cues must be a list")
-    ok = job_service.save_cues(job_id, cues, user_id=int(user["id"]))
-    if not ok:
-        raise HTTPException(404, detail="job not found or no SRT file")
-    return {"ok": True, "count": len(cues)}
 
 
 # ---------------------------------------------------------------------------

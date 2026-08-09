@@ -164,6 +164,39 @@ def process_autosu_job(job_row: dict) -> None:
         _last_cancel_check = now
         return _is_cancelled()
 
+    # Check for edited cues (from the in-browser subtitle editor)
+    # If present, skip ASR and re-burn with the edited cues.
+    preset_cues = None
+    cues_edited_path = out_dir / "cues_edited.json"
+    if cues_edited_path.exists():
+        try:
+            from ..core.engine.pipeline import _load_cues_json
+            loaded = _load_cues_json(cues_edited_path)
+            if loaded:
+                preset_cues = loaded
+                job_service.append_event(
+                    job_id,
+                    f"Using {len(loaded)} edited cues (skipping ASR)",
+                )
+                _on_log(f"[AutoSu] cues_edited.json: {len(loaded)} cues loaded")
+        except Exception as _cuex:
+            job_service.append_event(
+                job_id, f"Failed to load cues_edited.json: {_cuex}", level="error"
+            )
+    # Locate the canonical cues.json (written by the engine in withsub/)
+    cues_json_path: Path | None = None
+    for candidate in sorted((out_dir / "withsub").glob("*.autosu.cues.json")):
+        cues_json_path = candidate
+        break
+    if cues_json_path is None and preset_cues is None:
+        # No cues.json yet (re-burn without prior cues_edited.json)
+        job_service.append_event(
+            job_id,
+            "No cues available — re-transcribe required. "
+            "Use 'Re-transcribe' retry, or use the Subtitle Editor to provide cues.",
+            level="warn",
+        )
+
     try:
         result = run_autosu_on_outputs(
             [input_path],
@@ -171,6 +204,7 @@ def process_autosu_job(job_row: dict) -> None:
             output_root=out_dir,
             log_cb=_on_log,
             cancel_check=_is_cancelled_throttled,
+            preset_cues=preset_cues,
         )
     except Exception as exc:
         err = f"engine crashed: {exc}\n{traceback.format_exc()[:1000]}"

@@ -152,6 +152,7 @@ app.include_router(uploads_router.router)
 # be registered BEFORE the {job_id} catch-all routes, otherwise /api/jobs/{job_id}
 # matches first and the static routes get 404.
 app.include_router(jobs_router.export.router)
+app.include_router(jobs_router.cues.router)
 app.include_router(jobs_router.crud.router)
 app.include_router(jobs_router.sse.router)
 app.include_router(api_tokens_router.router)

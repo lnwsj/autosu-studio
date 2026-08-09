@@ -7,6 +7,8 @@ Public:
 from __future__ import annotations
 
 import gc
+import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +54,43 @@ def autosu_release_all(*, log: LogCallback | None = None) -> dict[str, int]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Cues JSON helpers (for the in-browser editor + retry-phase burn)
+# ---------------------------------------------------------------------------
+def _write_cues_json(cues: list[tuple[float, float, str]], json_path: Path) -> None:
+    """Write cues to a JSON file consumable by the editor.
+
+    Format: [{"start": 0.5, "end": 2.3, "text": "..."}, ...]
+    """
+    payload = [
+        {"start": float(s), "end": float(e), "text": str(t or "")}
+        for s, e, t in cues
+    ]
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _load_cues_json(json_path):
+    """Read cues back from a JSON file. Returns None if file missing/invalid."""
+    from pathlib import Path
+    try:
+        raw = json.loads(json_path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    cues = []
+    for item in (raw or []):
+        if not isinstance(item, dict):
+            continue
+        s = float(item.get("start") or 0.0)
+        e = float(item.get("end") or 0.0)
+        t = str(item.get("text") or "")
+        if e > s and t.strip():
+            cues.append((s, e, t))
+    return cues or None
+
+
+
+
 def run_autosu_on_outputs(
     output_paths: list[str],
     settings: AutoSuSettings,
@@ -59,8 +98,14 @@ def run_autosu_on_outputs(
     output_root: str | Path | None = None,
     log_cb: LogCallback | None = None,
     cancel_check: CancelCheck | None = None,
+    preset_cues: list[tuple[float, float, str]] | None = None,
 ) -> dict[str, Any]:
-    """Main entry: for each input, transcribe → spellfix → burn subtitle → return result."""
+    """Main entry: for each input, transcribe → spellfix → burn subtitle → return result.
+
+    If ``preset_cues`` is provided AND there's exactly one input, the ASR step is
+    skipped and the preset cues are used directly. This powers the
+    "save & re-burn" flow for the in-browser subtitle editor.
+    """
     _raw_log = log_cb or _noop
     log = lambda m: _raw_log(scrub_model_names(m)) if m else _raw_log("")
     cancelled = cancel_check or _cancel_false
@@ -103,15 +148,27 @@ def run_autosu_on_outputs(
         }
         try:
             withsub_dir.mkdir(parents=True, exist_ok=True)
-            log(f"[AutoSu] transcribing: {src.name}")
-            cues, err = _extract_cues(src, settings, log)
-            if err:
-                item["error"] = err
-                errors.append(f"{src.name}: {err}")
-                items.append(item)
-                continue
+            # If preset_cues was provided, skip ASR entirely (re-burn from editor)
+            if preset_cues is not None and len(output_paths) == 1:
+                cues = list(preset_cues)
+                log(f"[AutoSu] using {len(cues)} preset cues (skipping ASR)")
+            else:
+                log(f"[AutoSu] transcribing: {src.name}")
+                cues, err = _extract_cues(src, settings, log)
+                if err:
+                    item["error"] = err
+                    errors.append(f"{src.name}: {err}")
+                    items.append(item)
+                    continue
             cues = _apply_minimax_spellfix(cues, settings, log)
             _write_srt(cues, srt_path)
+            # Save cues as JSON for the in-browser editor + retry-phase
+            try:
+                cues_json_path = withsub_dir / f"{output_stem}.autosu.cues.json"
+                _write_cues_json(cues, cues_json_path)
+                log(f"[AutoSu] cues saved to {cues_json_path.name}")
+            except Exception as _cje:
+                log(f"[AutoSu][WARN] cues json write failed: {_cje}")
             # Free ASR/Pathumma VRAM before burn
             try:
                 _pathumma_release_cached_models(

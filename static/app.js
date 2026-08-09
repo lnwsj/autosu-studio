@@ -375,6 +375,18 @@ const Router = {
   },
   go() {
     const hash = location.hash || '#/gallery';
+    // Tier-2 #6: #/jobs/{id}/edit — Subtitle editor
+    if (hash.match(/^#\/jobs\/[a-f0-9-]{36}\/edit$/i)) {
+      const m = hash.match(/^#\/jobs\/([a-f0-9-]{36})\/edit$/i);
+      if (m) {
+        const jobId = m[1];
+        showView('view-edit-cues');
+        EditCuesPage.wireOnce();
+        EditCuesPage.open(jobId);
+        Router.activateNav(null);
+        return;
+      }
+    }
     if (hash.startsWith('#/jobs/') && hash !== '#/jobs/' && hash.length > 7) {
       const jobId = hash.substring(7);
       showView('view-job-detail');
@@ -1653,6 +1665,15 @@ This will create a new job and queue it for processing.`)) return;
     wire('#jd-retry-transcribe', 'transcribe');
     wire('#jd-retry-burn', 'burn');
     wire('#jd-retry-all', 'all');
+    // Tier-2 #6: Navigate to the in-browser cue editor
+    const editBtn = $('#jd-edit-cues');
+    if (editBtn && !editBtn._wired) {
+      editBtn._wired = true;
+      editBtn.addEventListener('click', () => {
+        const id = JobDetail.currentJobId;
+        if (id) location.hash = `#/jobs/${id}/edit`;
+      });
+    }
   },
   async saveCues() {
     try {
@@ -3868,3 +3889,278 @@ window.TimelinePage = TimelinePage;
 window.__autosu_api = api;
 window.__autosu_store = Store;
 window.__autosu_ratelimit_ui = UIRateLimit;
+
+// =========================================================================
+// EditCuesPage — in-browser subtitle editor (Tier-2 #6)
+// Save cues to cues_edited.json → retry-phase burn uses them (no re-ASR)
+// =========================================================================
+const EditCuesPage = {
+  currentJobId: null,
+  cues: [],
+  originalCues: [],
+  source: 'original',
+  dirty: false,
+  isSplitting: false,  // prevent recursive event handlers
+
+  /**
+   * Open the editor for a job.
+   * @param {string} jobId
+   * @param {string} [parentJobId] — original job (to go back to)
+   */
+  async open(jobId, parentJobId) {
+    EditCuesPage.currentJobId = jobId;
+    EditCuesPage._parentJobId = parentJobId;
+    $('#ec-job-id').textContent = jobId.slice(0, 12);
+    EditCuesPage.dirty = false;
+    EditCuesPage._loadAndRender();
+  },
+
+  async _loadAndRender() {
+    const jobId = EditCuesPage.currentJobId;
+    $('#ec-source').textContent = '⏳ loading...';
+    try {
+      // 1. Load file info
+      const info = await api('GET', `/api/jobs/${jobId}/cues/files`);
+      $('#ec-source').textContent = info.has_edited
+        ? '✏️ edited'
+        : (info.has_original ? '📄 original' : '⚠️ no cues');
+      // 2. Load cues
+      const data = await api('GET', `/api/jobs/${jobId}/cues`);
+      EditCuesPage.cues = (data.cues || []).map((c) => ({
+        start: Number(c.start),
+        end: Number(c.end),
+        text: String(c.text || ''),
+      }));
+      EditCuesPage.originalCues = JSON.parse(JSON.stringify(EditCuesPage.cues));
+      EditCuesPage.source = data.source;
+      EditCuesPage.dirty = false;
+      EditCuesPage._render();
+    } catch (e) {
+      $('#ec-source').textContent = '❌ error';
+      $('#ec-cues').innerHTML = `<p class="form-hint error">Failed to load: ${escapeHtml(e.message)}</p>`;
+    }
+  },
+
+  _render() {
+    const list = $('#ec-cues');
+    if (!EditCuesPage.cues.length) {
+      list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">No cues — run the job first or add a cue below.</p>';
+    } else {
+      list.innerHTML = EditCuesPage.cues.map((c, i) => `
+        <div class="ec-cue" data-i="${i}">
+          <div class="ec-cue-head">
+            <span class="ec-cue-idx">#${i + 1}</span>
+            <input type="number" class="ec-time ec-start" data-i="${i}" data-field="start"
+                   value="${c.start.toFixed(3)}" step="0.01" min="0" />
+            <span>→</span>
+            <input type="number" class="ec-time ec-end" data-i="${i}" data-field="end"
+                   value="${c.end.toFixed(3)}" step="0.01" min="0" />
+            <span class="ec-cue-dur">${(c.end - c.start).toFixed(2)}s</span>
+          </div>
+          <div class="ec-cue-body">
+            <textarea class="ec-text" data-i="${i}" data-field="text" rows="2" placeholder="Subtitle text...">${escapeHtml(c.text)}</textarea>
+          </div>
+          <div class="ec-cue-actions">
+            <button class="btn btn-ghost btn-sm" data-action="split" data-i="${i}" title="Split at midpoint">🔀 Split</button>
+            ${i < EditCuesPage.cues.length - 1 ? `<button class="btn btn-ghost btn-sm" data-action="merge" data-i="${i}" title="Merge with next">🔗 Merge→</button>` : ''}
+            <button class="btn btn-ghost btn-sm" data-action="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+            <button class="btn btn-ghost btn-sm" data-action="down" data-i="${i}" ${i === EditCuesPage.cues.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+            <button class="btn btn-ghost btn-sm ec-danger" data-action="del" data-i="${i}" title="Delete">🗑</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    EditCuesPage._wireCueEvents();
+    EditCuesPage._updateStatus();
+  },
+
+  _wireCueEvents() {
+    // Field edits
+    document.querySelectorAll('#ec-cues .ec-time, #ec-cues .ec-text').forEach((el) => {
+      el.addEventListener('input', (e) => {
+        const i = Number(e.target.dataset.i);
+        const field = e.target.dataset.field;
+        if (field === 'start' || field === 'end') {
+          const v = parseFloat(e.target.value);
+          if (!isNaN(v)) {
+            EditCuesPage.cues[i][field] = v;
+            EditCuesPage.dirty = true;
+            // Update duration display
+            const dur = EditCuesPage.cues[i].end - EditCuesPage.cues[i].start;
+            const row = e.target.closest('.ec-cue');
+            if (row) row.querySelector('.ec-cue-dur').textContent = dur.toFixed(2) + 's';
+            EditCuesPage._updateStatus();
+          }
+        } else if (field === 'text') {
+          EditCuesPage.cues[i].text = e.target.value;
+          EditCuesPage.dirty = true;
+          EditCuesPage._updateStatus();
+        }
+      });
+    });
+    // Action buttons
+    document.querySelectorAll('#ec-cues [data-action]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const i = Number(btn.dataset.i);
+        const action = btn.dataset.action;
+        if (action === 'split') EditCuesPage.splitCue(i);
+        else if (action === 'merge') EditCuesPage.mergeCue(i);
+        else if (action === 'del') EditCuesPage.deleteCue(i);
+        else if (action === 'up') EditCuesPage.moveCue(i, -1);
+        else if (action === 'down') EditCuesPage.moveCue(i, 1);
+      });
+    });
+  },
+
+  splitCue(i) {
+    const c = EditCuesPage.cues[i];
+    if (!c) return;
+    const mid = (c.start + c.end) / 2;
+    if (mid <= c.start || mid >= c.end) {
+      toast('Cannot split: cue too short', 'error');
+      return;
+    }
+    const newCue = { start: mid, end: c.end, text: c.text };
+    EditCuesPage.cues[i] = { start: c.start, end: mid, text: c.text };
+    EditCuesPage.cues.splice(i + 1, 0, newCue);
+    EditCuesPage.dirty = true;
+    EditCuesPage._render();
+    toast('Cue split at midpoint', 'success');
+  },
+
+  mergeCue(i) {
+    if (i >= EditCuesPage.cues.length - 1) return;
+    const a = EditCuesPage.cues[i];
+    const b = EditCuesPage.cues[i + 1];
+    if (!a || !b) return;
+    if (!confirm(`Merge cue #${i + 1} and #${i + 2}?\n\n"${a.text}" + "${b.text}"`)) return;
+    EditCuesPage.cues[i] = {
+      start: a.start,
+      end: b.end,
+      text: (a.text + ' ' + b.text).trim(),
+    };
+    EditCuesPage.cues.splice(i + 1, 1);
+    EditCuesPage.dirty = true;
+    EditCuesPage._render();
+    toast('Cues merged', 'success');
+  },
+
+  deleteCue(i) {
+    const c = EditCuesPage.cues[i];
+    if (!c) return;
+    if (!confirm(`Delete cue #${i + 1}?\n\n"${c.text}"`)) return;
+    EditCuesPage.cues.splice(i, 1);
+    EditCuesPage.dirty = true;
+    EditCuesPage._render();
+    toast('Cue deleted', 'success');
+  },
+
+  moveCue(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= EditCuesPage.cues.length) return;
+    const tmp = EditCuesPage.cues[i];
+    EditCuesPage.cues[i] = EditCuesPage.cues[j];
+    EditCuesPage.cues[j] = tmp;
+    EditCuesPage.dirty = true;
+    EditCuesPage._render();
+  },
+
+  addCue() {
+    const last = EditCuesPage.cues[EditCuesPage.cues.length - 1];
+    const start = last ? last.end : 0;
+    EditCuesPage.cues.push({ start, end: start + 2, text: '' });
+    EditCuesPage.dirty = true;
+    EditCuesPage._render();
+    // Scroll to new cue
+    setTimeout(() => {
+      const last = document.querySelectorAll('.ec-cue');
+      if (last.length) last[last.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, 50);
+    toast('Cue added', 'success');
+  },
+
+  _updateStatus() {
+    const status = $('#ec-status');
+    if (status) {
+      const n = EditCuesPage.cues.length;
+      const dirty = EditCuesPage.dirty ? ' • มีการเปลี่ยนแปลง' : '';
+      status.textContent = `${n} cues${dirty}`;
+    }
+  },
+
+  _validate() {
+    // Sort by start + check end > start
+    const errors = [];
+    EditCuesPage.cues.forEach((c, i) => {
+      if (!(c.end > c.start)) errors.push(`Cue #${i + 1}: end must be > start`);
+    });
+    if (EditCuesPage.cues.length === 0) errors.push('At least 1 cue required');
+    return errors;
+  },
+
+  _sortByStart() {
+    EditCuesPage.cues.sort((a, b) => a.start - b.start);
+  },
+
+  async save(reburn) {
+    const errs = EditCuesPage._validate();
+    if (errs.length) {
+      toast('Validation: ' + errs[0], 'error');
+      return;
+    }
+    EditCuesPage._sortByStart();
+    EditCuesPage._render();
+    const jobId = EditCuesPage.currentJobId;
+    const btn = reburn ? '#ec-save-reburn' : '#ec-save';
+    const label = reburn ? 'Save & Re-burn' : 'Save';
+    $(btn).disabled = true;
+    $(btn).textContent = '⏳ ' + label + '...';
+    try {
+      // 1. Save cues
+      const r = await api('PUT', `/api/jobs/${jobId}/cues`, {
+        cues: EditCuesPage.cues,
+        source: 'edited',
+      });
+      EditCuesPage.dirty = false;
+      EditCuesPage.originalCues = JSON.parse(JSON.stringify(EditCuesPage.cues));
+      EditCuesPage.source = 'edited';
+      $('#ec-source').textContent = '✏️ edited';
+      toast('✅ Cues saved', 'success');
+      if (reburn) {
+        // 2. Trigger re-burn
+        const retry = await api('POST', `/api/jobs/${jobId}/retry-phase`, { phase: 'burn' });
+        toast(`🔥 Re-burn queued: ${retry.job_id.slice(0, 8)}`, 'success');
+        location.hash = `#/jobs/${retry.job_id}`;
+      } else {
+        EditCuesPage._updateStatus();
+      }
+    } catch (e) {
+      toast(label + ' failed: ' + e.message, 'error');
+    } finally {
+      $(btn).disabled = false;
+      $(btn).textContent = reburn ? '🔥 Save & Re-burn' : '💾 Save';
+    }
+  },
+
+  async revert() {
+    if (!confirm('Revert all edits? This will delete cues_edited.json.')) return;
+    const jobId = EditCuesPage.currentJobId;
+    try {
+      await api('DELETE', `/api/jobs/${jobId}/cues`);
+      toast('Reverted to original', 'success');
+      EditCuesPage._loadAndRender();
+    } catch (e) {
+      toast('Revert failed: ' + e.message, 'error');
+    }
+  },
+
+  wireOnce() {
+    if (EditCuesPage._wired) return;
+    EditCuesPage._wired = true;
+    $('#ec-add-cue')?.addEventListener('click', () => EditCuesPage.addCue());
+    $('#ec-save')?.addEventListener('click', () => EditCuesPage.save(false));
+    $('#ec-save-reburn')?.addEventListener('click', () => EditCuesPage.save(true));
+    $('#ec-revert')?.addEventListener('click', () => EditCuesPage.revert());
+  },
+};
+
