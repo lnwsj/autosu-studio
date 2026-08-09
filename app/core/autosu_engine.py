@@ -1684,11 +1684,34 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
     # only a small accuracy regression for our content.  When the user
     # explicitly picks "large" we still honour that, but if they leave it
     # on the default ("large") we cap at "medium" to keep total time in
-    # check.  Apps that want the large-v3 model can set APP_WHISPER_MODEL=
-    # large-v3 explicitly.
+    # check.  Apps that want the large-v3 model can set APP_FORCE_LARGE_V3=1
+    # to opt out.
     if model_name == "large" and not _env_flag("APP_FORCE_LARGE_V3", "0"):
         log("[AutoSu] tier2 adaptive: 'large' -> 'medium' (set APP_FORCE_LARGE_V3=1 to keep)")
         model_name = "medium"
+
+    # Tier 3 — prefer Pathumma (Thai-specialized Whisper) for Thai content.
+    # Pathumma is faster than faster-whisper large-v3 on Thai and more
+    # accurate (no hallucinated EN words).  Falls back to faster-whisper
+    # if the model dir is missing or load fails.  Opt out with
+    # APP_DISABLE_PATHUMMA=1.
+    pathumma_dir = Path(str(getattr(settings, "pathumma_models_dir", "") or ""))
+    if (
+        model_name == "medium"
+        and settings.language == "th"
+        and pathumma_dir.exists()
+        and not _env_flag("APP_DISABLE_PATHUMMA", "0")
+    ):
+        log(f"[AutoSu] tier3 adaptive: using Pathumma model_dir={pathumma_dir}")
+        try:
+            cues, err = _extract_cues_pathumma(
+                input_video, settings, "cuda" if cuda_available else "cpu", log
+            )
+            return cues, err
+        except Exception as exc:
+            log(f"[AutoSu] pathumma failed ({exc}), falling back to faster-whisper")
+            import traceback as _tb
+            log(_tb.format_exc()[:500])
 
     # Tier 2 #2 — Pre-extract audio to 16kHz mono WAV so both faster-whisper
     # and the burn step can read the same compact audio without
