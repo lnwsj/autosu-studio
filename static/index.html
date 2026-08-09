@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/static/css/12-sprint3.css?v=20260809-dr1" />
     <link rel="stylesheet" href="/static/css/13-rate.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/14-timeline.css?v=20260808-sh3" />
-    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl1" />
+    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl2" />
 </head>
 <body>
     <!-- Loading -->
@@ -514,6 +514,43 @@
                 <div class="view-header">
                     <h2>📋 My Jobs</h2>
                     <button id="btn-refresh-jobs" class="btn btn-ghost">↻ Refresh</button>
+                </div>
+                <!-- Tier B #1: Search + Status filter (UI/UX Pro Max Pattern) -->
+                <div class="jobs-toolbar">
+                    <div class="jobs-search-wrap">
+                        <svg class="jobs-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="search" id="jobs-search" class="jobs-search-input" placeholder="ค้นหาด้วยชื่อไฟล์ หรือ job ID…" aria-label="Search jobs" />
+                        <button id="jobs-search-clear" class="jobs-search-clear hidden" aria-label="Clear search">×</button>
+                    </div>
+                    <div class="jobs-filter-chips" role="tablist" aria-label="Filter by status">
+                        <button class="filter-chip active" data-status="all" role="tab" aria-selected="true">
+                            <span>ทั้งหมด</span>
+                            <span class="filter-chip-count" id="jobs-count-all">0</span>
+                        </button>
+                        <button class="filter-chip" data-status="running" role="tab" aria-selected="false">
+                            <span>⏳ กำลังทำ</span>
+                            <span class="filter-chip-count" id="jobs-count-running">0</span>
+                        </button>
+                        <button class="filter-chip" data-status="pending" role="tab" aria-selected="false">
+                            <span>⌛ รอ</span>
+                            <span class="filter-chip-count" id="jobs-count-pending">0</span>
+                        </button>
+                        <button class="filter-chip" data-status="done" role="tab" aria-selected="false">
+                            <span>✅ เสร็จ</span>
+                            <span class="filter-chip-count" id="jobs-count-done">0</span>
+                        </button>
+                        <button class="filter-chip" data-status="error" role="tab" aria-selected="false">
+                            <span>❌ ล้ม</span>
+                            <span class="filter-chip-count" id="jobs-count-error">0</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="jobs-list-meta" class="jobs-list-meta hidden">
+                    <span id="jobs-list-count">0</span> งาน
+                    <button id="jobs-list-clear-filters" class="jobs-list-clear-filters">ล้าง filter</button>
                 </div>
                 <div id="jobs-list" class="jobs-list">
                     <div class="empty-state">No jobs yet. <a href="#/new">Create your first one →</a></div>
@@ -1169,6 +1206,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script src="/static/app.js?v=20260809-pl1"></script>
+    <script src="/static/app.js?v=20260809-pl2"></script>
 </body>
 </html>

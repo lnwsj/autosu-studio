@@ -399,3 +399,163 @@ textarea:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* =====================================================================
+   7. JOBS LIST TOOLBAR — search + status filter chips (Tier B #1)
+   - Sticky toolbar with search input + status filter chips
+   - Filter chips with count badges (active highlighted)
+   - Empty/zero results state with clear-filters CTA
+   ===================================================================== */
+.jobs-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  padding: 0.8rem 0 0.6rem;
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Search input with leading icon + clear button */
+.jobs-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.jobs-search-icon {
+  position: absolute;
+  left: 0.8rem;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.jobs-search-input {
+  width: 100%;
+  padding: 0.6rem 2.2rem 0.6rem 2.4rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.95rem;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.jobs-search-input::placeholder { color: var(--text-faint); }
+.jobs-search-input:hover { border-color: var(--text-faint); }
+.jobs-search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.15);
+  outline: none;
+}
+.jobs-search-clear {
+  position: absolute;
+  right: 0.4rem;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  font-size: 1.3rem;
+  border-radius: 50%;
+  cursor: pointer;
+  line-height: 1;
+}
+.jobs-search-clear:hover {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+/* Status filter chips */
+.jobs-filter-chips {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 150ms ease-out;
+}
+.filter-chip:hover {
+  border-color: var(--text-faint);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.filter-chip.active {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(255, 210, 63, 0.25);
+}
+.filter-chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 0 0.4rem;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--mono);
+}
+.filter-chip.active .filter-chip-count {
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--primary-fg);
+}
+
+/* Result count meta + clear-filters button */
+.jobs-list-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin: 0.4rem 0;
+}
+.jobs-list-meta #jobs-list-count {
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--mono);
+}
+.jobs-list-clear-filters {
+  background: transparent;
+  border: none;
+  color: var(--info);
+  cursor: pointer;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  padding: 0;
+}
+.jobs-list-clear-filters:hover { color: var(--primary); }
+
+/* No-results state inside list (different from "no jobs at all") */
+.jobs-no-results {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--text-dim);
+  background: var(--bg-elev);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+.jobs-no-results strong { color: var(--text); }
+.jobs-no-results .jobs-no-results-hint {
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+  color: var(--text-faint);
+}

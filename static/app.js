@@ -1261,6 +1261,12 @@ const NewJobPage = {
 // 9. JOBS LIST PAGE
 // ---------------------------------------------------------------------------
 const JobsList = {
+  // State for search + filter
+  _allJobs: [],         // All jobs from API
+  _searchTerm: '',      // Current search term
+  _activeStatus: 'all', // Current status filter
+  _filterWired: false,  // Have we wired up the search/filter inputs?
+
   async refresh() {
     const list = $('#jobs-list');
     // UI/UX Pro Max Pattern 7: skeleton shimmer instead of "Loading…"
@@ -1269,9 +1275,12 @@ const JobsList = {
       <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
       <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
     `;
+    // Wire search/filter inputs once
+    if (!JobsList._filterWired) JobsList._wireFilter();
     try {
       const data = await api('GET', '/api/jobs?limit=100');
-      if (!data.jobs.length) {
+      JobsList._allJobs = data.jobs || [];
+      if (!JobsList._allJobs.length) {
         // UI/UX Pro Max Pattern 5: empty state with friendly CTA
         list.innerHTML = `
           <div class="empty-state">
@@ -1284,12 +1293,10 @@ const JobsList = {
             </div>
           </div>
         `;
+        JobsList._updateCounts([]);
         return;
       }
-      list.innerHTML = '';
-      for (const j of data.jobs) {
-        list.appendChild(JobsList.rowEl(j));
-      }
+      JobsList._render();
     } catch (err) {
       list.innerHTML = `
         <div class="empty-state">
@@ -1301,6 +1308,123 @@ const JobsList = {
           </div>
         </div>
       `;
+    }
+  },
+  // Tier B #1: Apply search + status filter to cached jobs, then re-render
+  _render() {
+    const list = $('#jobs-list');
+    const term = JobsList._searchTerm.trim().toLowerCase();
+    const status = JobsList._activeStatus;
+    const filtered = JobsList._allJobs.filter(j => {
+      if (status !== 'all' && j.status !== status) return false;
+      if (term) {
+        const hay = `${j.input_filename || ''} ${j.id}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+    // Update counts on filter chips
+    JobsList._updateCounts(JobsList._allJobs);
+    // Update meta
+    const meta = $('#jobs-list-meta');
+    if (meta) {
+      if (term || status !== 'all') {
+        meta.classList.remove('hidden');
+        $('#jobs-list-count').textContent = filtered.length;
+      } else {
+        meta.classList.add('hidden');
+      }
+    }
+    if (!filtered.length) {
+      // No-results state (different from "no jobs at all")
+      const filterDesc = status !== 'all'
+        ? `สถานะ "${status}"`
+        : '';
+      const searchDesc = term ? `ที่ตรงกับ "${escapeHtml(term)}"` : '';
+      const joiner = (filterDesc && searchDesc) ? ' และ ' : '';
+      list.innerHTML = `
+        <div class="jobs-no-results">
+          <div style="font-size: 2em; opacity: 0.5; margin-bottom: 0.6rem;">🔍</div>
+          <div><strong>ไม่พบงาน${filterDesc}${joiner}${searchDesc}</strong></div>
+          <div class="jobs-no-results-hint">ลองเปลี่ยน filter หรือคำค้นหา</div>
+        </div>
+      `;
+      return;
+    }
+    list.innerHTML = '';
+    for (const j of filtered) {
+      list.appendChild(JobsList.rowEl(j));
+    }
+  },
+  // Update the count badges on each filter chip
+  _updateCounts(all) {
+    const counts = {
+      all: all.length,
+      running: 0, pending: 0, done: 0, error: 0,
+    };
+    for (const j of all) {
+      if (counts[j.status] !== undefined) counts[j.status]++;
+    }
+    for (const k of Object.keys(counts)) {
+      const el = $(`#jobs-count-${k}`);
+      if (el) el.textContent = counts[k];
+    }
+  },
+  // Wire search input + filter chip clicks (one-time)
+  _wireFilter() {
+    JobsList._filterWired = true;
+    // Search input — debounce 200ms
+    const searchInput = $('#jobs-search');
+    if (searchInput) {
+      let timer;
+      searchInput.addEventListener('input', (e) => {
+        clearTimeout(timer);
+        const val = e.target.value;
+        JobsList._searchTerm = val;
+        const clearBtn = $('#jobs-search-clear');
+        if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+        timer = setTimeout(() => JobsList._render(), 200);
+      });
+    }
+    // Search clear button
+    const clearBtn = $('#jobs-search-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        JobsList._searchTerm = '';
+        clearBtn.classList.add('hidden');
+        JobsList._render();
+        if (searchInput) searchInput.focus();
+      });
+    }
+    // Filter chip clicks
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const status = chip.getAttribute('data-status');
+        JobsList._activeStatus = status;
+        // Update active state
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.classList.toggle('active', c === chip);
+          c.setAttribute('aria-selected', c === chip ? 'true' : 'false');
+        });
+        JobsList._render();
+      });
+    });
+    // Clear filters button
+    const clearFilters = $('#jobs-list-clear-filters');
+    if (clearFilters) {
+      clearFilters.addEventListener('click', () => {
+        JobsList._searchTerm = '';
+        JobsList._activeStatus = 'all';
+        if (searchInput) searchInput.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+        // Reset active chip
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.classList.toggle('active', c.getAttribute('data-status') === 'all');
+          c.setAttribute('aria-selected', c.getAttribute('data-status') === 'all' ? 'true' : 'false');
+        });
+        JobsList._render();
+      });
     }
   },
   rowEl(j) {
