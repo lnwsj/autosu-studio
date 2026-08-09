@@ -815,7 +815,7 @@ const NewJobPage = {
       NewJobPage.saveDraft();
       NewJobPage.refreshSubmit();
       NewJobPage.checkPreflight();
-      toast('▶ ใส่ค่าตัวอย่างแล้ว (Pathumma / ไทย / ล่าง)', 'success', 2500);
+      toast('▶ ใส่ค่าตัวอย่างแล้ว (AI / ไทย / ล่าง)', 'success', 2500);
     });
     btn.dataset.wired = '1';
   },
