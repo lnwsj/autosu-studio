@@ -1,7 +1,7 @@
 # 🔧 AutoSu Studio — Troubleshooting Cookbook
 
 > **Audience:** Anyone hitting an error. Each issue: **symptom → diagnosis → fix → verify**.
-> **Last updated:** 2026-08-07
+> **Last updated:** 2026-08-09 (v1.5.0 — Performance Optimization 4.73x)
 
 ---
 
@@ -25,6 +25,7 @@
 16. [Frontend Issues](#frontend-issues)
 17. [Performance Issues](#performance-issues)
 18. [Authentication Errors](#authentication-errors)
+19. [v1.5.0 Tier 1-3+ Specific Issues](#v150-tier-1-3-specific-issues)
 
 ---
 
@@ -1196,6 +1197,219 @@ curl -X POST https://<prod-domain>/api/auth/login \
 ```
 
 ---
+
+## v1.5.0 Tier 1-3+ Specific Issues
+
+New failure modes introduced or surfaced by the v1.5.0 optimization
+chain.  All of these were observed during the bring-up on `sj88ai`.
+
+### `ModuleNotFoundError: No module named 'uvicorn'` after a clean deploy
+
+**Symptom**
+- Service in `activating (auto-restart)` loop, journal shows:
+  `ModuleNotFoundError: No module named 'uvicorn'`
+- `ls .venv/bin/pip*` shows nothing in `.venv/bin/`.
+
+**Diagnosis**
+- Ubuntu 26.04 ships Python 3.14 with `ensurepip` **disabled**.
+- The auto-deploy pipeline (`scripts/ssh_deploy.py`) did
+  `python3 -m venv` and then expected pip to be present.  The first
+  venv is created without `pip`, so `pip install` silently fails and
+  the venv ends up with binaries but no installer.
+
+**Fix**
+- Bootstrap pip via system pip + `--target`:
+  ```bash
+  pip3 install --target=/opt/autosu-studio/.venv/lib/python3.14/site-packages \
+      --upgrade pip wheel setuptools
+  ```
+- Then proceed with the normal install:
+  ```bash
+  .venv/bin/python -m pip install -r requirements.txt
+  .venv/bin/python -m pip install faster-whisper pythainlp
+  .venv/bin/python -m pip install torch transformers accelerate safetensors
+                     soundfile librosa sentencepiece
+  ```
+- See `scripts/deploy_venv.sh` and `scripts/deploy_tier3_install.py` for
+  the canonical sequence.
+
+### `sqlite3.OperationalError: duplicate column name: batch_id` on restart
+
+**Symptom**
+- Service won't start after a code deploy.
+- `init_schema` crashes during the lifespan startup.
+
+**Diagnosis**
+- `app/db.py:init_schema()` originally called
+  `conn.executescript(SCHEMA_SQL)` which re-ran the entire schema on
+  every startup.  The CREATE TABLE uses `CREATE TABLE IF NOT EXISTS`
+  so the table is fine, but the follow-up `ALTER TABLE jobs ADD
+  COLUMN batch_id` failed because `batch_id` was added on a previous
+  start.  v1.5.0 fixed this by iterating statements via
+  `_split_statements()` and swallowing `duplicate column` /
+  `already exists` / `duplicate key` errors.
+
+**Fix (if on an older version)**
+- Delete the DB and let `init_schema` recreate it:
+  ```bash
+  sudo systemctl stop autosu-studio.service autosu-studio-dev.service
+  rm /opt/autosu-studio/data/autosu.db /opt/autosu-studio-dev/data/autosu.db
+  sudo systemctl start autosu-studio.service autosu-studio-dev.service
+  ```
+- Then verify with `curl /healthz` that `db_ok: true`.
+
+### `init_schema` returns "no such column" because dataclass defaults drift
+
+**Symptom**
+- `app/services/ratelimit_service.py:76` uses `WHERE user_id = %s` on
+  SQLite and crashes with `near "%": syntax error`.
+- Or `app/core/autosu_settings.py:from_dict` returns settings with
+  `max_syllables_per_line=1` even though the dataclass default is `6`.
+
+**Diagnosis**
+- Two separate issues: (a) the `%s` placeholder is a libx64/MySQL
+  convention that the engine's `_mysql_translate()` only knows how to
+  convert *to* — not the other way around.  SQLite expects `?`.
+  (b) `from_dict` had a hard-coded fallback `int(data.get("max_syllables_per_line", 1) or 1)`
+  that didn't track the dataclass default.
+
+**Fix (v1.5.0 has these already; for older versions)**
+- Rewrite the query to use `?` placeholders:
+  ```python
+  cnt = conn.execute(
+      "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND created_at >= ?",
+      (int(user["id"]), since),
+  ).fetchone()
+  ```
+- Or switch the whole app to MySQL.
+- For `max_syllables_per_line`, delete the persisted settings file
+  (`data/autosu_settings.json`) so the dataclass defaults are reloaded:
+  ```bash
+  rm /opt/autosu-studio/data/autosu_settings.json
+  sudo systemctl restart autosu-studio.service
+  ```
+
+### Job still loads `large-v3` even though `APP_WHISPER_MODEL=medium`
+
+**Symptom**
+- Job events: `loading faster-whisper model=large-v3 device=cuda`
+  despite `APP_WHISPER_MODEL=medium` in `.env`.
+
+**Diagnosis**
+- `app/config.py` was missing `env_prefix="APP_"` in `SettingsConfigDict`,
+  so pydantic-settings was looking for a field called `MODEL_NAME` (not
+  `APP_MODEL_NAME`).
+- A second bug: the field was named `whisper_model` while the engine
+  read `settings.model_name`.  Both bugs were fixed in v1.5.0.
+
+**Fix**
+- Upgrade to v1.5.0 (or set `APP_WHISPER_MODEL=large-v3` to opt in to
+  large-v3 explicitly, since the engine maps `large` → `large-v3`).
+
+### `[h264_nvenc @ ...] Undefined constant 'fastdecode'`
+
+**Symptom**
+- ffmpeg fails to start the encoder:
+  `Unable to parse option value "fastdecode"`, `Error setting option tune`.
+- The engine falls back to libx264 (which is slow on CPU).
+
+**Diagnosis**
+- `fastdecode` is a libx264 / x264 tune value.  `h264_nvenc` (NVENC
+  hardware encoder) does not accept it — it has its own
+  preset-only quality/speed knob.  The engine was passing `-tune
+  fastdecode` to NVENC.
+
+**Fix (v1.5.0)**
+- For NVENC, only emit `-preset` (no `-tune`).
+- Override via env: `APP_BURN_NVENC_PRESET=p1` (or p2…p7).
+- The benchmark `scripts/test_burn_approaches.py` lets you compare
+  p1 / p2 / p4 / ultrafast on your hardware.
+
+### `CUDNN_BACKEND_TENSOR_DESCRIPTOR cudnnFinalize failed`
+
+**Symptom**
+- Job log:
+  `[AutoSu] pathumma cue chunking failed: CUDNN_BACKEND_TENSOR_DESCRIPTOR cudnnFinalize failed...`
+- But the ASR itself succeeded (the chunking wraps the pathumma result
+  post-inference).
+
+**Diagnosis**
+- pythainlp's `newmm` engine uses torch internally.  During teardown,
+  torch's CUDNN backend sometimes raises a finalise error even though
+  the actual inference completed correctly.  v1.5.0 catches this and
+  falls back to per-segment cues (no per-chunk grouping) so the job
+  still completes.
+
+**Fix (v1.5.0)**
+- No action needed — the fallback produces 8–16 cues for a 23 s clip
+  which is much more readable than the previous 1-syllable-per-cue
+  default.  If you want to silence the warning entirely, set
+  `APP_DISABLE_PATHUMMA=1` to fall back to faster-whisper (slightly
+  less accurate on Thai but no CUDNN teardown error).
+
+### `pydantic_settings` doesn't read my `APP_*` env vars
+
+**Symptom**
+- New env vars in `.env` like `APP_WHISPER_MODEL=medium` are ignored.
+- Defaults from `app/config.py` always win.
+
+**Diagnosis**
+- The pydantic-settings `SettingsConfigDict` was missing
+  `env_prefix="APP_"`.  Without it, pydantic-settings looks up
+  `MODEL_NAME`, `AUTH_SECRET`, etc. (the field name upper-cased).
+
+**Fix (v1.5.0)**
+- `app/config.py` now declares
+  `SettingsConfigDict(env_prefix="APP_", ...)`.
+- For an older version, rename your env vars to drop the `APP_` prefix.
+
+### `init_schema` reports "no such table" then exits
+
+**Symptom**
+- Service starts, then immediately dies with
+  `sqlite3.OperationalError: no such table: jobs`.
+
+**Diagnosis**
+- `data/` is missing or has the wrong owner.  `init_schema` runs
+  `CREATE TABLE IF NOT EXISTS …` against the path in `APP_DB_PATH`
+  but the path is unwritable for the `sj88` user.
+
+**Fix**
+```bash
+sudo chown -R sj88:sj88 /opt/autosu-studio/data
+mkdir -p /opt/autosu-studio/data
+sudo systemctl restart autosu-studio.service
+```
+
+### `ModuleNotFoundError: No module named 'pythainlp' / 'faster_whisper' / 'torch'`
+
+**Symptom**
+- `init_schema` succeeds, but on first ASR job:
+  `ModuleNotFoundError: No module named 'pythainlp'`.
+
+**Fix**
+- Run `scripts/deploy_tier3_install.py` on both instances, or manually:
+  ```bash
+  .venv/bin/python -m pip install \
+    faster-whisper nvidia-cublas-cu12 nvidia-cuda-runtime-cu12 nvidia-cudnn-cu12 \
+    pythainlp torch transformers accelerate safetensors soundfile librosa \
+    sentencepiece
+  ```
+- Tier 1+ needs only `faster-whisper` + `nvidia-*` + `pythainlp`.
+  Tier 3+ additionally needs `torch` + `transformers` + `accelerate` +
+  `safetensors` + `soundfile` + `librosa` + `sentencepiece` (for
+  Pathumma).  `librosa` is only used by pythainlp's newmm tokenizer
+  via torch.
+
+---
+
+## Related Documents
+
+- **ARCHITECTURE.md** — System overview
+- **DATABASE.md** — Schema, queries
+- **RUNBOOK.md** — Day-to-day ops
+- **CHANGELOG.md** — Version history
+- **CONTRIBUTING.md** — Code style
 
 ## Related Documents
 
