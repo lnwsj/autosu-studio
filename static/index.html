@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="/static/css/09-dashboard.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/10-jobs.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/11-sprint2.css?v=20260808-sh3" />
-    <link rel="stylesheet" href="/static/css/12-sprint3.css?v=20260808-sh3" />
+    <link rel="stylesheet" href="/static/css/12-sprint3.css?v=20260809-dr1" />
     <link rel="stylesheet" href="/static/css/13-rate.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/14-timeline.css?v=20260808-sh3" />
 </head>
@@ -231,6 +231,12 @@
                 <div class="view-header">
                     <h2>📤 New Subtitle Job</h2>
                     <p class="view-sub"><span data-i18n="newjob.hint">Upload → AI suggests → Pick style → Configure → Submit. 7 steps, takes ~30 seconds.</span></p>
+                    <!-- Draft controls (Tier-1 #5) — always visible at top -->
+                    <div class="draft-controls">
+                        <span id="newjob-draft-indicator" class="draft-indicator hidden">💾 draft</span>
+                        <button id="newjob-try-sample" type="button" class="btn btn-ghost btn-sm" title="Fill form with sample settings (Pathumma + Thai)">▶ Try sample</button>
+                        <button id="newjob-clear-draft" type="button" class="btn btn-ghost btn-sm" title="Clear saved draft">🗑 Clear draft</button>
+                    </div>
                 </div>
 
                 <!-- Wizard progress stepper -->
@@ -856,6 +862,12 @@
                             <button id="norm-save-defaults" class="btn btn-ghost" style="margin-left:auto;">💾 Save as default</button>
                         </div>
                         <div id="norm-result" class="hidden" style="margin-top:0.8rem;"></div>
+                        <!-- Draft controls (Tier-1 #5) -->
+                        <div class="draft-controls" style="margin-top:0.6rem;">
+                            <span id="normalize-draft-indicator" class="draft-indicator hidden">💾 draft</span>
+                            <button id="normalize-try-sample" type="button" class="btn btn-ghost btn-sm" title="Fill form with sample settings">▶ Try sample</button>
+                            <button id="normalize-clear-draft" type="button" class="btn btn-ghost btn-sm" title="Clear saved draft">🗑 Clear draft</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1099,6 +1111,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script src="/static/app.js?v=20260808-fix1"></script>
+    <script src="/static/app.js?v=20260809-dr2"></script>
 </body>
 </html>

@@ -204,3 +204,31 @@
   .wizard-step { flex: 1; min-width: 40px; justify-content: center; }
 }
 
+
+/* === Tier-1 #5: Draft controls (auto-saved form state) === */
+.draft-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--border, #333);
+  flex-wrap: wrap;
+}
+.draft-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted, #888);
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.draft-indicator.hidden { display: none; }
+.draft-controls .btn-sm {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.6rem;
+}

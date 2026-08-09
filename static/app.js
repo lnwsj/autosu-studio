@@ -50,6 +50,108 @@ const fmt = {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------
+// 2.5 DRAFTS — localStorage form state for new-job + normalize (Tier-1 #5)
+// ---------------------------------------------------------------------------
+// Empty form by default + "▶ Try sample" button (per HARD RULE).
+// Drafts auto-save on change (debounced 500ms) and restore on page load.
+// Cleared on successful submit or via "🗑 Clear draft" button.
+const DRAFT_PREFIX = 'autosu_draft_v1_';
+const DRAFT_MAX_AGE_MS = 7 * 24 * 3600 * 1000;  // 7 days
+
+const Drafts = {
+  // Save a form's state
+  save(formId, state) {
+    try {
+      const key = DRAFT_PREFIX + formId;
+      const payload = {
+        ts: Date.now(),
+        state: state || {},
+      };
+      localStorage.setItem(key, JSON.stringify(payload));
+      Drafts._notifyChange(formId, 'saved');
+      return true;
+    } catch (e) {
+      console.warn('Draft save failed:', e);
+      return false;
+    }
+  },
+
+  // Load a form's state, returns { state, ts, ageMs } or null
+  load(formId) {
+    try {
+      const key = DRAFT_PREFIX + formId;
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const payload = JSON.parse(raw);
+      if (!payload || typeof payload.ts !== 'number') return null;
+      const ageMs = Date.now() - payload.ts;
+      if (ageMs > DRAFT_MAX_AGE_MS) {
+        // Expired - clean up silently
+        localStorage.removeItem(key);
+        return null;
+      }
+      return { state: payload.state || {}, ts: payload.ts, ageMs };
+    } catch (e) {
+      console.warn('Draft load failed:', e);
+      return null;
+    }
+  },
+
+  // Clear a form's draft
+  clear(formId) {
+    try {
+      localStorage.removeItem(DRAFT_PREFIX + formId);
+      Drafts._notifyChange(formId, 'cleared');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Check if a draft exists
+  has(formId) {
+    return Drafts.load(formId) !== null;
+  },
+
+  // Debounced save (returns a function that schedules the save)
+  debouncedSave(formId, getState, delay = 500) {
+    if (Drafts._timers[formId]) clearTimeout(Drafts._timers[formId]);
+    Drafts._timers[formId] = setTimeout(() => {
+      Drafts.save(formId, getState());
+    }, delay);
+  },
+
+  // Format age as human-readable string
+  formatAge(ageMs) {
+    if (ageMs < 60_000) return 'เมื่อกี้';
+    if (ageMs < 3600_000) return `${Math.floor(ageMs / 60_000)} นาทีที่แล้ว`;
+    if (ageMs < 86400_000) return `${Math.floor(ageMs / 3600_000)} ชม.ที่แล้ว`;
+    return `${Math.floor(ageMs / 86400_000)} วันที่แล้ว`;
+  },
+
+  // Internal: notify UI listeners (used by indicator updates)
+  _timers: {},
+  _listeners: {},
+  _notifyChange(formId, action) {
+    (Drafts._listeners[formId] || []).forEach((cb) => {
+      try { cb(action); } catch (e) { /* ignore */ }
+    });
+  },
+
+  // Subscribe to draft changes (returns unsubscribe fn)
+  onChange(formId, callback) {
+    if (!Drafts._listeners[formId]) Drafts._listeners[formId] = [];
+    Drafts._listeners[formId].push(callback);
+    return () => {
+      Drafts._listeners[formId] = Drafts._listeners[formId].filter((c) => c !== callback);
+    };
+  },
+};
+
+// Expose Drafts globally for E2E tests
+window.Drafts = Drafts;
+
+// ---------------------------------------------------------------------------
 // 3. API CLIENT (with auto-refresh)
 // ---------------------------------------------------------------------------
 // Expose to window for E2E tests
@@ -546,10 +648,113 @@ const NewJobPage = {
       $(`#${id}`).addEventListener('change', () => {
         NewJobPage.refreshSubmit();
         NewJobPage.checkPreflight();
+        NewJobPage.saveDraft();
       });
+      // Also listen to 'input' for immediate text changes
+      $(`#${id}`).addEventListener('input', () => NewJobPage.saveDraft());
     });
     // Submit
     $('#btn-submit-job').addEventListener('click', NewJobPage.submit);
+    // Draft: restore on init, wire "Clear draft" button
+    NewJobPage.restoreDraft();
+    NewJobPage.wireDraftClear();
+    NewJobPage.wireTrySample();
+    NewJobPage.updateDraftIndicator();
+    // Subscribe to draft save events to update the indicator
+    Drafts.onChange('newjob', () => NewJobPage.updateDraftIndicator());
+  },
+
+  // Collect current form state (not file content, just settings)
+  collectDraftState() {
+    const state = {
+      model_name: $('#opt-model')?.value || null,
+      language: $('#opt-language')?.value || null,
+      position: $('#opt-position')?.value || null,
+      max_words_per_line: $('#opt-words')?.value || null,
+      font_color: $('#opt-font-color')?.value || null,
+      ai_spellfix_before_burn: $('#opt-spellfix')?.checked || false,
+      template_id: Store.selectedTemplate || null,
+    };
+    return state;
+  },
+
+  // Apply a draft state to the form
+  applyDraftState(state) {
+    if (!state) return;
+    if (state.model_name) $('#opt-model').value = state.model_name;
+    if (state.language) $('#opt-language').value = state.language;
+    if (state.position) $('#opt-position').value = state.position;
+    if (state.max_words_per_line) $('#opt-words').value = state.max_words_per_line;
+    if (state.font_color) $('#opt-font-color').value = state.font_color;
+    if (typeof state.ai_spellfix_before_burn === 'boolean') $('#opt-spellfix').checked = state.ai_spellfix_before_burn;
+    if (state.template_id) Store.selectedTemplate = state.template_id;
+  },
+
+  saveDraft() {
+    Drafts.debouncedSave('newjob', () => NewJobPage.collectDraftState(), 500);
+  },
+
+  restoreDraft() {
+    const draft = Drafts.load('newjob');
+    if (!draft) return;
+    // Only restore if form is empty (don't overwrite user input)
+    const current = NewJobPage.collectDraftState();
+    const isEmpty = !current.model_name && !current.language && !current.position;
+    if (!isEmpty) {
+      console.log('Form not empty, skipping draft restore');
+      return;
+    }
+    NewJobPage.applyDraftState(draft.state);
+    const age = Drafts.formatAge(draft.ageMs);
+    toast(`📝 กู้คืน draft (${age})`, 'info', 3000);
+    NewJobPage.refreshSubmit();
+  },
+
+  wireDraftClear() {
+    const btn = $('#newjob-clear-draft');
+    if (!btn || btn.dataset.wired) return;
+    btn.addEventListener('click', () => {
+      if (!Drafts.has('newjob')) {
+        toast('ไม่มี draft', 'info');
+        return;
+      }
+      Drafts.clear('newjob');
+      toast('🗑 ล้าง draft แล้ว', 'success');
+    });
+    btn.dataset.wired = '1';
+  },
+
+  wireTrySample() {
+    const btn = $('#newjob-try-sample');
+    if (!btn || btn.dataset.wired) return;
+    btn.addEventListener('click', () => {
+      // Apply sample settings (HARD RULE: "▶ Try sample" button for empty form)
+      $('#opt-model').value = 'pathumma';
+      $('#opt-language').value = 'th';
+      $('#opt-position').value = 'bottom';
+      $('#opt-words').value = '4';
+      $('#opt-font-color').value = '#FFFF00';
+      $('#opt-spellfix').checked = true;
+      Store.selectedTemplate = 'default';
+      NewJobPage.saveDraft();
+      NewJobPage.refreshSubmit();
+      NewJobPage.checkPreflight();
+      toast('▶ ใส่ค่าตัวอย่างแล้ว (Pathumma / ไทย / ล่าง)', 'success', 2500);
+    });
+    btn.dataset.wired = '1';
+  },
+
+  updateDraftIndicator() {
+    const ind = $('#newjob-draft-indicator');
+    if (!ind) return;
+    const draft = Drafts.load('newjob');
+    if (draft) {
+      const age = Drafts.formatAge(draft.ageMs);
+      ind.textContent = `💾 draft: ${age}`;
+      ind.classList.remove('hidden');
+    } else {
+      ind.classList.add('hidden');
+    }
   },
   handleFile(file) {
     if (file.size > 500 * 1024 * 1024) {
@@ -995,6 +1200,11 @@ const NewJobPage = {
       await NewJobPage.startUpload(i);
     }
     const done = NewJobPage.queue.filter((q) => q.status === 'done' && q.jobId);
+    // Clear draft on successful submit
+    if (done.length > 0) {
+      Drafts.clear('newjob');
+      NewJobPage.updateDraftIndicator();
+    }
     if (done.length === 1) {
       location.hash = `#/jobs/${done[0].jobId}`;
     } else if (done.length > 1) {
@@ -2212,8 +2422,134 @@ const NormalizePage = {
   probe: null,
 
   refresh() {
-    NormalizePage.loadDefaults();
+    NormalizePage.loadDefaults().then(() => {
+      // After server defaults, restore draft (if newer / non-empty)
+      NormalizePage.restoreDraft();
+    });
     NormalizePage.wireEvents();
+    NormalizePage.wireDraftClear();
+    NormalizePage.wireTrySample();
+    NormalizePage.updateDraftIndicator();
+    // Subscribe to draft save events
+    Drafts.onChange('normalize', () => NormalizePage.updateDraftIndicator());
+  },
+
+  // Collect current normalize form state
+  collectDraftState() {
+    return {
+      target_resolution: $('#norm-resolution')?.value || '',
+      target_fps: $('#norm-fps')?.value || '',
+      target_aspect: $('#norm-aspect')?.value || '',
+      video_codec: $('#norm-codec')?.value || 'libx264',
+      video_crf: $('#norm-crf')?.value || '18',
+      audio_lufs: $('#norm-lufs')?.value || '',
+      audio_sample_rate: $('#norm-sample-rate')?.value || '',
+      audio_channels: $('#norm-channels')?.value || '',
+      auto_color: $('#norm-auto-color')?.checked || false,
+      brightness: $('#norm-brightness')?.value || '0',
+      contrast: $('#norm-contrast')?.value || '1',
+      saturation: $('#norm-saturation')?.value || '1',
+      trim_start_sec: $('#norm-trim-start')?.value || '0',
+      trim_end_sec: $('#norm-trim-end')?.value || '',
+      remove_silence: $('#norm-remove-silence')?.checked || false,
+      silence_threshold_db: $('#norm-silence-threshold')?.value || '-30',
+      silence_min_duration_sec: $('#norm-silence-min')?.value || '0.5',
+    };
+  },
+
+  applyDraftState(state) {
+    if (!state) return;
+    const fields = {
+      'norm-resolution': state.target_resolution,
+      'norm-fps': state.target_fps,
+      'norm-aspect': state.target_aspect,
+      'norm-codec': state.video_codec,
+      'norm-crf': state.video_crf,
+      'norm-lufs': state.audio_lufs,
+      'norm-sample-rate': state.audio_sample_rate,
+      'norm-channels': state.audio_channels,
+      'norm-brightness': state.brightness,
+      'norm-contrast': state.contrast,
+      'norm-saturation': state.saturation,
+      'norm-trim-start': state.trim_start_sec,
+      'norm-trim-end': state.trim_end_sec,
+      'norm-silence-threshold': state.silence_threshold_db,
+      'norm-silence-min': state.silence_min_duration_sec,
+    };
+    for (const [id, val] of Object.entries(fields)) {
+      const el = $('#' + id);
+      if (el && val !== null && val !== undefined && val !== '') el.value = val;
+    }
+    if (typeof state.auto_color === 'boolean') $('#norm-auto-color').checked = state.auto_color;
+    if (typeof state.remove_silence === 'boolean') $('#norm-remove-silence').checked = state.remove_silence;
+  },
+
+  saveDraft() {
+    Drafts.debouncedSave('normalize', () => NormalizePage.collectDraftState(), 500);
+  },
+
+  restoreDraft() {
+    const draft = Drafts.load('normalize');
+    if (!draft) return;
+    // Check if user has interacted (any input has a 'draft-restored' class we set on init)
+    // If they haven't, restore draft over the server defaults
+    const restored = Drafts._restored || {};
+    if (restored['normalize']) {
+      return; // already restored this session
+    }
+    restored['normalize'] = true;
+    Drafts._restored = restored;
+    NormalizePage.applyDraftState(draft.state);
+    const age = Drafts.formatAge(draft.ageMs);
+    toast(`📝 กู้คืน draft (${age})`, 'info', 3000);
+  },
+
+  wireDraftClear() {
+    const btn = $('#normalize-clear-draft');
+    if (!btn || btn.dataset.wired) return;
+    btn.addEventListener('click', () => {
+      if (!Drafts.has('normalize')) {
+        toast('ไม่มี draft', 'info');
+        return;
+      }
+      Drafts.clear('normalize');
+      toast('🗑 ล้าง draft แล้ว', 'success');
+    });
+    btn.dataset.wired = '1';
+  },
+
+  wireTrySample() {
+    const btn = $('#normalize-try-sample');
+    if (!btn || btn.dataset.wired) return;
+    btn.addEventListener('click', () => {
+      // Apply sensible defaults: -16 LUFS, auto silence removal
+      const set = (id, val) => { const el = $('#' + id); if (el) el.value = val; };
+      const check = (id, val) => { const el = $('#' + id); if (el) el.checked = val; };
+      set('norm-lufs', '-16');
+      set('norm-crf', '20');
+      check('norm-remove-silence', true);
+      set('norm-silence-threshold', '-30');
+      set('norm-silence-min', '0.5');
+      // Trigger save (in case debounced didn't catch checkbox)
+      NormalizePage.saveDraft();
+      // Force a second save after a moment for any remaining
+      setTimeout(() => NormalizePage.saveDraft(), 100);
+      toast('▶ ใส่ค่าตัวอย่างแล้ว (LUFS -16 + ลบเสียงเงียบ)', 'success', 2500);
+    });
+    btn.dataset.wired = '1';
+  },
+
+  updateDraftIndicator() {
+    const ind = $('#normalize-draft-indicator');
+    if (!ind) return;
+    const draft = Drafts.load('normalize');
+    if (draft) {
+      const age = Drafts.formatAge(draft.ageMs);
+      ind.textContent = `💾 draft: ${age}`;
+      ind.classList.remove('hidden');
+    } else {
+      ind.classList.add('hidden');
+    }
   },
 
   async loadDefaults() {
@@ -2276,6 +2612,21 @@ const NormalizePage = {
       saveBtn.addEventListener('click', () => NormalizePage.saveDefaults());
       saveBtn.dataset.wired = '1';
     }
+    // Wire all normalize inputs to auto-save draft
+    const NORM_FIELDS = [
+      'norm-resolution', 'norm-fps', 'norm-aspect', 'norm-codec', 'norm-crf',
+      'norm-lufs', 'norm-sample-rate', 'norm-channels',
+      'norm-auto-color', 'norm-brightness', 'norm-contrast', 'norm-saturation',
+      'norm-trim-start', 'norm-trim-end', 'norm-remove-silence',
+      'norm-silence-threshold', 'norm-silence-min',
+    ];
+    NORM_FIELDS.forEach((id) => {
+      const el = $('#' + id);
+      if (!el || el.dataset.draftWired) return;
+      const evt = el.type === 'checkbox' ? 'change' : 'input';
+      el.addEventListener(evt, () => NormalizePage.saveDraft());
+      el.dataset.draftWired = '1';
+    });
   },
 
   buildSettings() {
@@ -2378,6 +2729,9 @@ const NormalizePage = {
         filename: NormalizePage.filename,
         settings: NormalizePage.buildSettings(),
       });
+      // Clear draft on successful submit
+      Drafts.clear('normalize');
+      NormalizePage.updateDraftIndicator();
       toast(`Normalize job queued: ${r.job_id.slice(0, 8)}`, 'success');
       location.hash = `#/jobs/${r.job_id}`;
     } catch (e) {
