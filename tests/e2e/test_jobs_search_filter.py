@@ -12,6 +12,7 @@ Runs against https://freesub.cutdee.com by default (or AUTOSU_E2E_URL env).
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 from pathlib import Path
@@ -23,6 +24,13 @@ try:
     HAS_PLAYWRIGHT = True
 except ImportError:
     HAS_PLAYWRIGHT = False
+
+
+# Same browser path as test_websocket_retry.py
+CHROMIUM_PATH = os.environ.get(
+    "CHROMIUM_PATH",
+    "/root/.cache/ms-playwright/chromium-1223/chrome-linux/chrome",
+)
 
 
 pytestmark = pytest.mark.skipif(not HAS_PLAYWRIGHT, reason="playwright not installed")
@@ -42,7 +50,7 @@ def _login_as_guest(page, e2e_url):
 def test_search_input_filters_jobs(e2e_url, headless, screenshot_dir):
     """Search input should filter jobs by filename."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, executable_path=CHROMIUM_PATH)
         context = browser.new_context(viewport={"width": 1280, "height": 800})
         page = context.new_page()
         try:
@@ -84,7 +92,7 @@ def test_search_input_filters_jobs(e2e_url, headless, screenshot_dir):
 def test_status_filter_chips(e2e_url, headless, screenshot_dir):
     """Status filter chips should filter by status and update counts."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, executable_path=CHROMIUM_PATH)
         context = browser.new_context(viewport={"width": 1280, "height": 800})
         page = context.new_page()
         try:
@@ -119,7 +127,7 @@ def test_status_filter_chips(e2e_url, headless, screenshot_dir):
 def test_clear_filters_button(e2e_url, headless, screenshot_dir):
     """Clear filters button should reset search + status filter."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, executable_path=CHROMIUM_PATH)
         context = browser.new_context(viewport={"width": 1280, "height": 800})
         page = context.new_page()
         try:
@@ -157,7 +165,7 @@ def test_clear_filters_button(e2e_url, headless, screenshot_dir):
 def test_filter_chip_counts(e2e_url, headless, screenshot_dir):
     """Each filter chip should show a count badge."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, executable_path=CHROMIUM_PATH)
         context = browser.new_context(viewport={"width": 1280, "height": 800})
         page = context.new_page()
         try:
@@ -179,7 +187,7 @@ def test_filter_chip_counts(e2e_url, headless, screenshot_dir):
 def test_toolbar_is_sticky(e2e_url, headless, screenshot_dir):
     """Jobs toolbar should stick to top when scrolling."""
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, executable_path=CHROMIUM_PATH)
         context = browser.new_context(viewport={"width": 1280, "height": 600})  # small viewport
         page = context.new_page()
         try:
