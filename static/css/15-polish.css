@@ -559,3 +559,208 @@ textarea:focus-visible {
   margin-top: 0.4rem;
   color: var(--text-faint);
 }
+
+/* =====================================================================
+   8. TEMPLATE GALLERY (Tier B #2) — UI/UX Pro Max Pattern 1
+   - 2-column grid of template cards with hover-reveal details
+   - Side detail panel showing selected template full info
+   - "Popular" badge for top templates
+   - "Best for" tag chips
+   ===================================================================== */
+.tpl-gallery-wrap {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media (max-width: 900px) {
+  .tpl-gallery-wrap { grid-template-columns: 1fr; }
+}
+
+.tpl-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  align-content: start;
+}
+
+/* New template card (Tier B #2) */
+.tpl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--border);
+  background: var(--bg-elev-2);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  cursor: pointer;
+  transition: all 150ms ease-out;
+  gap: 0.5rem;
+  min-height: 140px;
+}
+.tpl-card:hover {
+  border-color: var(--text-faint);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.tpl-card.selected {
+  border-color: var(--primary);
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.15);
+}
+.tpl-card.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.tpl-card-badge {
+  position: absolute;
+  top: -8px;
+  left: 6px;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #ffd23f 0%, #ff9966 100%);
+  color: #161616;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 99px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  z-index: 1;
+}
+.tpl-card-sample {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.6rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.2;
+  min-height: 2.6em;
+  display: flex; align-items: center; justify-content: center;
+}
+.tpl-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+.tpl-card-name {
+  font-size: 0.88rem;
+  color: var(--text);
+  font-weight: 600;
+}
+.tpl-card-tags {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.tpl-card-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.65rem;
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-family: var(--mono);
+}
+.tpl-card-actions {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: auto;
+}
+.tpl-card-actions .btn-tiny {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  flex: 1;
+}
+
+/* Side detail panel */
+.tpl-detail-panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+}
+.tpl-detail-sample {
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: center;
+  min-height: 80px;
+  display: flex; align-items: center; justify-content: center;
+}
+.tpl-detail-name {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.tpl-detail-desc {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.tpl-detail-id {
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  font-family: var(--mono);
+}
+.tpl-detail-id code {
+  background: var(--bg);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.tpl-detail-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.tpl-detail-actions .btn-sm {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.8rem;
+  flex: 1;
+  min-width: 100px;
+}
+
+/* Apply sample styles to detail panel too (same classes) */
+.tpl-detail-sample.sample-default    { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.tpl-detail-sample.sample-outline    { color: #fff; text-shadow: 2px 2px 0 #000; font-weight: 800; }
+.tpl-detail-sample.sample-yellow     { color: #FFE84D; text-shadow: 1px 1px 0 #111; }
+.tpl-detail-sample.sample-neon       { color: #0ff; text-shadow: 0 0 4px #0ff, 0 0 8px #0aa; }
+.tpl-detail-sample.sample-blue       { color: #fff; text-shadow: 0 0 4px #58a6ff, 0 0 10px #1f6feb; }
+.tpl-detail-sample.sample-box        { color: #fff; background: #000; padding: 4px 6px; border-radius: 3px; }
+.tpl-detail-sample.sample-sticker    { color: #fff; background: linear-gradient(180deg, #ff8fb1, #ff5e8a); padding: 4px 6px; border-radius: 12px; }
+.tpl-detail-sample.sample-green      { color: #3fb950; text-shadow: 1px 1px 0 #000; }
+.tpl-detail-sample.sample-karaoke    { color: #ff5e8a; text-shadow: 1px 1px 0 #000; font-weight: 800; }
+.tpl-detail-sample.sample-gold       { color: #ffd23f; text-shadow: 1px 1px 0 #6b4f00, 2px 2px 0 #6b4f00; font-weight: 800; }
+.tpl-detail-sample.sample-comic      { color: #ff0; text-shadow: 2px 2px 0 #000; font-size: 1rem; }
+.tpl-detail-sample.sample-red        { color: #f85149; background: rgba(0,0,0,0.6); padding: 4px 6px; }
+.tpl-detail-sample.sample-purple     { color: #c084fc; text-shadow: 1px 1px 0 #000; }
+.tpl-detail-sample.sample-ice        { color: #a5f3fc; text-shadow: 0 0 4px #06b6d4; }
+.tpl-detail-sample.sample-orange     { color: #fb923c; background: rgba(0,0,0,0.5); padding: 4px 6px; }
+.tpl-detail-sample.sample-white-shadow { color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+.tpl-detail-sample.sample-black-label { color: #fff; background: #000; padding: 4px 8px; font-weight: 800; }
+.tpl-detail-sample.sample-pixel      { color: #fff; font-family: monospace; }
+.tpl-detail-sample.sample-pastel     { color: #f9a8d4; }
+.tpl-detail-sample.sample-lime       { color: #84cc16; font-weight: 800; }
+.tpl-detail-sample.sample-random     { color: #c084fc; font-weight: 800; }

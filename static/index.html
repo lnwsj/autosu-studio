@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/static/css/12-sprint3.css?v=20260809-dr1" />
     <link rel="stylesheet" href="/static/css/13-rate.css?v=20260808-sh3" />
     <link rel="stylesheet" href="/static/css/14-timeline.css?v=20260808-sh3" />
-    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl2" />
+    <link rel="stylesheet" href="/static/css/15-polish.css?v=20260809-pl3" />
 </head>
 <body>
     <!-- Loading -->
@@ -321,15 +321,20 @@
                     </div>
                 </div>
 
-                <!-- Step 3: Pick Style (template picker) -->
+                <!-- Step 3: Pick Style (template gallery — Tier B #2) -->
                 <div class="panel" data-wizard-panel="3" style="display:none;">
                     <div class="panel-header">
                         <div class="panel-title"><span class="wizard-badge">3</span> Pick Subtitle Style</div>
                     </div>
                     <div class="panel-body">
-                        <p class="form-hint" style="margin-top:0;">Click a template to select. Click <strong>Preview</strong> to see a 5s sample.</p>
-                        <div class="template-picker" id="template-picker">
-                            <!-- populated by JS -->
+                        <p class="form-hint" style="margin-top:0;">คลิก template เพื่อดูตัวอย่างและเลือก · <strong>21 สไตล์</strong> · มี ⭐ ยอดนิยม 4 แบบ</p>
+                        <div class="tpl-gallery-wrap">
+                            <div class="tpl-picker" id="template-picker">
+                                <!-- populated by JS — Tier B #2: gallery with hover-reveal details -->
+                            </div>
+                            <aside class="tpl-detail-panel" id="tpl-detail" aria-live="polite">
+                                <!-- populated by JS — shows selected template full details -->
+                            </aside>
                         </div>
                         <div class="wizard-nav">
                             <button class="btn btn-ghost wizard-prev" data-from="3" type="button">← Back</button>
@@ -1206,6 +1211,6 @@
     </div>
 
     <script src="/static/i18n.js?v=20260803"></script>
-    <script src="/static/app.js?v=20260809-pl2"></script>
+    <script src="/static/app.js?v=20260809-pl3"></script>
 </body>
 </html>

@@ -1227,24 +1227,61 @@ const NewJobPage = {
   renderTemplates() {
     const grid = $('#template-picker');
     grid.innerHTML = '';
+    // Tier B #2: Top templates get a "popular" badge (curated list)
+    const POPULAR_IDS = new Set(['yellow_pop', 'box', 'outline', 'karaoke_highlight']);
+    // Tier B #2: Categorize for "best for" tags
+    const TAGS = {
+      default: ['clean', 'safe'],
+      outline: ['noisy', 'clear'],
+      yellow_pop: ['tiktok', 'social', 'viral'],
+      neon: ['gaming', 'streamer'],
+      blue_glow: ['youtube', 'tutorial'],
+      box: ['caption', 'professional'],
+      sticker: ['social', 'fun'],
+      green_pop: ['gaming', 'tutorial'],
+      karaoke_highlight: ['music', 'sing', 'dynamic'],
+      luxury_gold: ['premium', 'luxury'],
+      comic_burst: ['hook', 'energetic'],
+      red_alert: ['urgent', 'news', 'breaking'],
+      purple_punch: ['creator', 'colorful'],
+      cyan_ice: ['cool', 'minimal'],
+      orange_sale: ['sale', 'promo', 'shop'],
+      white_shadow: ['minimal', 'clean'],
+      black_label: ['podcast', 'interview'],
+      retro_pixel: ['gaming', 'retro'],
+      soft_pastel: ['lifestyle', 'calm'],
+      lime_pop: ['social', 'fresh'],
+      random_mix: ['fun', 'variety'],
+    };
     for (const t of Store.templates) {
       const card = document.createElement('div');
-      card.className = `template-card ${t.id === Store.selectedTemplate ? 'selected' : ''}`;
+      card.className = `tpl-card u-hover-lift ${t.id === Store.selectedTemplate ? 'selected' : ''}`;
       card.dataset.id = t.id;
+      const tags = TAGS[t.id] || [];
+      const tagsHtml = tags.slice(0, 3).map(tag => `<span class="tpl-card-tag">${escapeHtml(tag)}</span>`).join('');
+      const popularHtml = POPULAR_IDS.has(t.id) ? '<span class="tpl-card-badge">⭐ ยอดนิยม</span>' : '';
       card.innerHTML = `
-        <div class="template-sample sample-${t.sample_class}">Aa</div>
-        <div class="template-name">${escapeHtml(t.name)}</div>
-        <div class="template-id">${escapeHtml(t.id)}</div>
-        <button class="btn btn-ghost btn-tiny btn-preview-tpl" data-id="${escapeHtml(t.id)}" type="button" title="Watch 5-second preview" data-i18n-title="newjob.preview">▶ Preview</button>
+        ${popularHtml}
+        <div class="tpl-card-sample sample-${t.sample_class}">Aa</div>
+        <div class="tpl-card-body">
+          <div class="tpl-card-name">${escapeHtml(t.name)}</div>
+          <div class="tpl-card-tags">${tagsHtml}</div>
+        </div>
+        <div class="tpl-card-actions">
+          <button class="btn btn-ghost btn-tiny btn-preview-tpl" data-id="${escapeHtml(t.id)}" type="button" title="ดูตัวอย่าง 5 วินาที">▶ Preview</button>
+        </div>
       `;
       card.title = t.description;
       card.addEventListener('click', (ev) => {
-        if (ev.target.closest('.btn-preview-tpl')) return; // preview button handles its own click
+        if (ev.target.closest('.btn-preview-tpl')) return;
         Store.selectedTemplate = t.id;
-        $$('.template-card', grid).forEach((c) => c.classList.toggle('selected', c.dataset.id === t.id));
+        // Update selection state
+        $$('.tpl-card', grid).forEach((c) => c.classList.toggle('selected', c.dataset.id === t.id));
+        // Update side panel
+        NewJobPage._updateTplDetail(t);
         NewJobPage.refreshSubmit();
       });
-      // Preview button — open modal
+      // Preview button
       const previewBtn = card.querySelector('.btn-preview-tpl');
       if (previewBtn) {
         previewBtn.addEventListener('click', (ev) => {
@@ -1253,6 +1290,43 @@ const NewJobPage = {
         });
       }
       grid.appendChild(card);
+    }
+    // Show the initially-selected template in the detail panel
+    const initial = Store.templates.find(t => t.id === Store.selectedTemplate) || Store.templates[0];
+    if (initial) NewJobPage._updateTplDetail(initial);
+  },
+  // Tier B #2: Update the side detail panel when a template card is selected
+  _updateTplDetail(t) {
+    const panel = $('#tpl-detail');
+    if (!panel) return;
+    panel.innerHTML = `
+      <div class="tpl-detail-sample sample-${t.sample_class}">Aa กขค</div>
+      <h3 class="tpl-detail-name">${escapeHtml(t.name)}</h3>
+      <p class="tpl-detail-desc">${escapeHtml(t.description || '')}</p>
+      <div class="tpl-detail-id"><code>${escapeHtml(t.id)}</code></div>
+      <div class="tpl-detail-actions">
+        <button class="btn btn-primary btn-sm" id="tpl-select-btn" data-id="${escapeHtml(t.id)}">
+          ✓ ใช้ template นี้
+        </button>
+        <button class="btn btn-ghost btn-sm" id="tpl-preview-btn" data-id="${escapeHtml(t.id)}">
+          ▶ ดู Preview
+        </button>
+      </div>
+    `;
+    // Wire the side panel buttons
+    const selectBtn = $('#tpl-select-btn');
+    if (selectBtn) {
+      selectBtn.addEventListener('click', () => {
+        Store.selectedTemplate = t.id;
+        $$('.tpl-card', $('#template-picker')).forEach((c) =>
+          c.classList.toggle('selected', c.dataset.id === t.id));
+        NewJobPage.refreshSubmit();
+        toast(`เลือก template "${t.name}" แล้ว`, 'success');
+      });
+    }
+    const previewBtn = $('#tpl-preview-btn');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', () => openTemplatePreview(t.id, t.name));
     }
   },
 };
