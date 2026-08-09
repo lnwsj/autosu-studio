@@ -164,4 +164,101 @@ def public_download(job_id: str, name: str):
     )
 
 
+# ---------------------------------------------------------------------------
+# Thumbnail endpoint — generate poster image for video preview (UI/UX Pro Max
+# Pattern 9: video preview with click-to-play).
+# Returns a 1-frame JPEG snapshot at ~30% of the video duration.
+# Caches to disk so subsequent loads are instant.
+# ---------------------------------------------------------------------------
+import hashlib
+import subprocess
+from pathlib import Path
+
+_THUMB_CACHE_DIR = Path("/tmp/autosu-thumbs")
+_THUMB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@router.get("/jobs/{job_id}/thumbnail")
+def job_thumbnail(job_id: str):
+    """Generate (or return cached) thumbnail JPEG for a job's output video.
+
+    Used as the <video poster="..."> for the job detail preview.
+    Public endpoint (no auth) — only done jobs with outputs are accessible.
+    """
+    from fastapi.responses import FileResponse, Response
+    from ..db import get_connection as _g
+    conn = _g()
+    row = conn.execute(
+        "SELECT output_paths FROM jobs WHERE id = ? AND status = 'done' AND total_outputs > 0",
+        (job_id,),
+    ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="job not found or not public")
+    try:
+        import json as _json
+        outputs = _json.loads(str(row.get("output_paths") or "[]"))
+    except Exception:
+        outputs = []
+    if not outputs:
+        raise HTTPException(status_code=404, detail="no outputs")
+    # Find a video output
+    video_out = next((p for p in outputs if str(p).lower().endswith((".mp4", ".mov", ".webm"))), None)
+    if not video_out:
+        raise HTTPException(status_code=404, detail="no video output")
+    video_path = Path(str(video_out))
+    if not video_path.is_file():
+        raise HTTPException(status_code=404, detail="video file missing")
+    # Cache key: job_id + video mtime
+    try:
+        mtime = int(video_path.stat().st_mtime)
+    except Exception:
+        mtime = 0
+    cache_key = hashlib.md5(f"{job_id}:{mtime}".encode()).hexdigest()[:16]
+    cached = _THUMB_CACHE_DIR / f"{cache_key}.jpg"
+    if cached.is_file() and cached.stat().st_size > 0:
+        return FileResponse(
+            str(cached), media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    # Generate thumbnail using ffmpeg (1 frame at 30% duration, max 480px wide)
+    try:
+        # Get duration first
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)],
+            capture_output=True, text=True, timeout=10,
+        )
+        try:
+            duration = float((probe.stdout or "0").strip() or 0)
+        except Exception:
+            duration = 0
+        seek = max(0.5, duration * 0.3) if duration > 0 else 1.0
+        # Extract frame
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-ss", f"{seek:.2f}", "-i", str(video_path),
+             "-vframes", "1", "-vf", "scale='min(480,iw)':-1",
+             "-q:v", "5", str(cached)],
+            capture_output=True, text=True, timeout=30,
+        )
+        if cached.is_file() and cached.stat().st_size > 0:
+            return FileResponse(
+                str(cached), media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    except Exception as e:
+        pass
+    # Fallback: 1x1 transparent JPEG so <video> doesn't 404
+    return Response(
+        content=b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+                b"\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n\x0c"
+                b"\x14\r\x0c\x0b\x0b\x0c\x19\x12\x13\x0f\x14\x1d\x1a\x1f\x1e\x1d\x1a\x1c"
+                b"\x1c $.' \",#\x1c\x1c(7),01444\x1f'9=82<.342\xff\xc0\x00\x0b\x08\x00\x01"
+                b"\x00\x01\x01\x01\x11\x00\xff\xc4\x00\x1f\x00\x00\x01\x05\x01\x01\x01\x01"
+                b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08"
+                b"\t\n\x0b\xff\xda\x00\x08\x01\x01\x00\x00?\x00\xfb\xff\xd9",
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
 __all__ = ["router"]

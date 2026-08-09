@@ -1263,11 +1263,27 @@ const NewJobPage = {
 const JobsList = {
   async refresh() {
     const list = $('#jobs-list');
-    list.innerHTML = '<div class="empty-state">Loading…</div>';
+    // UI/UX Pro Max Pattern 7: skeleton shimmer instead of "Loading…"
+    list.innerHTML = `
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+    `;
     try {
       const data = await api('GET', '/api/jobs?limit=100');
       if (!data.jobs.length) {
-        list.innerHTML = '<div class="empty-state">No jobs yet. <a href="#/new">Create your first one →</a></div>';
+        // UI/UX Pro Max Pattern 5: empty state with friendly CTA
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎬</div>
+            <h3 class="empty-state-title">ยังไม่มีงาน — มาเริ่มงานแรกกันเลย!</h3>
+            <p class="empty-state-msg">อัปโหลดวิดีโอ แล้วให้ AI ช่วยใส่ซับอัตโนมัติ พร้อมเลือกสไตล์ได้หลายแบบ</p>
+            <div class="empty-state-actions">
+              <a href="#/new" class="empty-state-cta-primary">📤 อัปโหลดวิดีโอ</a>
+              <a href="#/new?sample=1" class="empty-state-cta-secondary">▶ ลองตัวอย่าง</a>
+            </div>
+          </div>
+        `;
         return;
       }
       list.innerHTML = '';
@@ -1275,12 +1291,21 @@ const JobsList = {
         list.appendChild(JobsList.rowEl(j));
       }
     } catch (err) {
-      list.innerHTML = `<div class="empty-state">Failed to load jobs: ${escapeHtml(err.message)}</div>`;
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">⚠️</div>
+          <h3 class="empty-state-title">โหลดงานไม่สำเร็จ</h3>
+          <p class="empty-state-msg">${escapeHtml(err.message)}</p>
+          <div class="empty-state-actions">
+            <button class="empty-state-cta-primary" onclick="JobsList.refresh()">🔄 ลองอีกครั้ง</button>
+          </div>
+        </div>
+      `;
     }
   },
   rowEl(j) {
     const row = document.createElement('div');
-    row.className = 'job-row';
+    row.className = 'job-row u-hover-lift';
     row.innerHTML = `
       <div class="job-row-info">
         <div class="job-row-filename">${escapeHtml(j.input_filename || j.id)}</div>
@@ -1359,6 +1384,12 @@ const JobDetail = {
         $('#jd-status').textContent = d.status;
         JobDetail._statusLive = ['done', 'error', 'cancelled'].includes(d.status) ? false : true;
       }
+      // UI/UX Pro Max Pattern 2: Update phase chips on every progress event
+      JobDetail.updatePhaseChips({
+        status: d.status || 'running',
+        progress_pct: d.pct,
+        progress_msg: d.msg,
+      });
     } else if (d.type === 'event') {
       JobDetail.appendEvent(d);
     } else if (d.type === 'done') {
@@ -1395,6 +1426,92 @@ const JobDetail = {
     }
     $('#jd-cancel').classList.toggle('hidden', !['pending', 'running'].includes(j.status));
     $('#jd-retry').classList.toggle('hidden', j.status !== 'error');
+    // UI/UX Pro Max Pattern 2: Update phase chips based on status
+    JobDetail.updatePhaseChips(j);
+    // UI/UX Pro Max Pattern 9: Show video preview if job is done
+    JobDetail.updateVideoPreview(j);
+  },
+  // UI/UX Pro Max Pattern 2: Map status → active phase
+  updatePhaseChips(j) {
+    const phaseMap = {
+      pending:    { active: 'upload',    done: [] },
+      running:    { active: null,        done: [] },
+      done:       { active: null,        done: ['upload', 'transcribe', 'burn', 'package'] },
+      error:      { active: null,        done: [] },
+      cancelled:  { active: null,        done: [] },
+    };
+    // Map progress_msg keywords to phase
+    let activePhase = phaseMap[j.status]?.active;
+    let donePhases = phaseMap[j.status]?.done || [];
+    if (j.status === 'running') {
+      const msg = (j.progress_msg || '').toLowerCase();
+      if (msg.includes('upload'))      activePhase = 'upload';
+      else if (msg.includes('transcrib') || msg.includes('asr') || msg.includes('whisper') || msg.includes('pathumma')) activePhase = 'transcribe';
+      else if (msg.includes('burn') || msg.includes('render') || msg.includes('subtitle')) activePhase = 'burn';
+      else if (msg.includes('packag') || msg.includes('zip') || msg.includes('finaliz')) activePhase = 'package';
+      else if (j.progress_pct < 25)   activePhase = 'upload';
+      else if (j.progress_pct < 60)   activePhase = 'transcribe';
+      else if (j.progress_pct < 90)   activePhase = 'burn';
+      else                             activePhase = 'package';
+    }
+    // Apply to all phase chips
+    document.querySelectorAll('#jd-phase-chips .phase-chip').forEach(chip => {
+      const phase = chip.getAttribute('data-phase');
+      chip.classList.remove('active', 'done', 'error', 'pending');
+      const pctEl = chip.querySelector('.phase-chip-pct');
+      if (donePhases.includes(phase)) {
+        chip.classList.add('done');
+        if (pctEl) pctEl.textContent = '100%';
+      } else if (phase === activePhase) {
+        chip.classList.add('active');
+        if (pctEl) pctEl.textContent = `${j.progress_pct || 0}%`;
+      } else if (j.status === 'error') {
+        chip.classList.add('error');
+      } else {
+        chip.classList.add('pending');
+        if (pctEl) pctEl.textContent = '';
+      }
+    });
+  },
+  // UI/UX Pro Max Pattern 9: Click-to-play video preview
+  updateVideoPreview(j) {
+    const container = $('#jd-video-preview');
+    const player = $('#jd-video-player');
+    const sizeEl = $('#jd-video-size');
+    if (!container || !player) return;
+    // Only show for done jobs with outputs
+    if (j.status !== 'done' || !j.output_paths || !j.output_paths.length) {
+      container.style.display = 'none';
+      return;
+    }
+    // Find a video output (mp4)
+    const videoOut = j.output_paths.find(p => /\.(mp4|mov|webm)$/i.test(p)) || j.output_paths[0];
+    if (!videoOut) {
+      container.style.display = 'none';
+      return;
+    }
+    container.style.display = 'block';
+    const videoUrl = `/api/jobs/${encodeURIComponent(j.id)}/download/${encodeURIComponent(videoOut.split('/').pop())}`;
+    player.src = videoUrl;
+    player.poster = `/api/jobs/${encodeURIComponent(j.id)}/thumbnail`;
+    if (sizeEl) sizeEl.textContent = fmt.bytes(j.output_size || 0);
+    // Wire poster click → play
+    const poster = $('#jd-video-poster');
+    if (poster && !poster._wired) {
+      poster._wired = true;
+      const start = () => {
+        container.classList.add('playing');
+        player.play().catch(() => {});
+      };
+      poster.addEventListener('click', start);
+      poster.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); }
+      });
+    }
+    // Reset on ended
+    player.addEventListener('ended', () => {
+      container.classList.remove('playing');
+    }, { once: true });
   },
   markConnection(state) {
     const el = $('#jd-conn');
@@ -2063,7 +2180,11 @@ const HistoryPage = {
   async load() {
     const table = $('#hist-table');
     if (!table) return;
-    table.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>';
+    // UI/UX Pro Max Pattern 7: skeleton shimmer
+    table.innerHTML = `
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+    `;
     HistoryPage.selected.clear();
     HistoryPage.updateSelectionUI();
     try {
@@ -2373,7 +2494,15 @@ const DashboardPage = {
           <p class="form-hint">Your most-used template across all completed jobs.</p>
         `;
       } else {
-        $('#dash-template-card').innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">Run a job to discover your favorite template.</p>';
+        $('#dash-template-card').innerHTML = `
+          <div class="empty-state" style="padding:2rem 1rem;">
+            <div class="empty-state-icon">⭐</div>
+            <p class="empty-state-msg">รันงานสัก 1 งานเพื่อค้นหา template ที่คุณชอบ</p>
+            <div class="empty-state-actions">
+              <a href="#/new" class="empty-state-cta-primary">▶ เริ่มงานแรก</a>
+            </div>
+          </div>
+        `;
       }
     } catch (e) {
       toast('Failed to load stats: ' + e.message, 'error');
@@ -2383,7 +2512,15 @@ const DashboardPage = {
       const r = await api('GET', '/api/dashboard/recent?limit=8');
       const list = $('#dash-recent');
       if (!r.jobs || !r.jobs.length) {
-        list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">No jobs yet. <a href="#/new">Create your first one →</a></p>';
+        list.innerHTML = `
+          <div class="empty-state" style="padding:2rem 1rem;">
+            <div class="empty-state-icon">📭</div>
+            <h3 class="empty-state-title">ยังไม่มีงาน</h3>
+            <div class="empty-state-actions">
+              <a href="#/new" class="empty-state-cta-primary">📤 อัปโหลดวิดีโอ</a>
+            </div>
+          </div>
+        `;
       } else {
         list.innerHTML = r.jobs.map((j) => `
           <div class="dash-recent-row" data-id="${escapeHtml(j.id)}">
@@ -2791,11 +2928,24 @@ const DeveloperPage = {
   async loadTokens() {
     const list = $('#token-list');
     if (!list) return;
-    list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">Loading…</p>';
+    // UI/UX Pro Max Pattern 7: skeleton shimmer
+    list.innerHTML = `
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+      <div class="skeleton-row"><div class="skeleton skeleton-avatar"></div><div class="skeleton-row-body"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div></div>
+    `;
     try {
       const tokens = await api('GET', '/api/me/tokens');
       if (!tokens || !tokens.length) {
-        list.innerHTML = '<p class="form-hint" style="text-align:center; padding:1rem;">No tokens yet. Click <strong>+ New Token</strong> to create one.</p>';
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🔑</div>
+            <h3 class="empty-state-title">ยังไม่มี API Token</h3>
+            <p class="empty-state-msg">สร้าง token เพื่อใช้เรียก AutoSu API จากภายนอก</p>
+            <div class="empty-state-actions">
+              <button class="empty-state-cta-primary" onclick="SettingsPage.newToken()">+ สร้าง Token ใหม่</button>
+            </div>
+          </div>
+        `;
         return;
       }
       list.innerHTML = tokens.map(t => `
