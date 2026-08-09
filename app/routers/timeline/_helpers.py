@@ -136,7 +136,7 @@ def row_to_job(row: Any) -> TimelineJobOut:
     clips: list[TimelineClipOut] = []
     with get_connection() as conn:
         clip_rows = conn.execute(
-            "SELECT * FROM timeline_clips WHERE job_id = %s ORDER BY clip_index",
+            "SELECT * FROM timeline_clips WHERE job_id = ? ORDER BY clip_index",
             (row["id"],)
         ).fetchall()
     for cr in clip_rows:
@@ -198,7 +198,7 @@ def verify_job_ownership(job_id: str, user_id: int, *, statuses: tuple[str, ...]
     """
     from fastapi import HTTPException  # local import to keep helpers dep-light
     row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not row:
         raise HTTPException(404, "Job not found")

@@ -64,27 +64,27 @@ def process_all_clips(user_id: int, job_id: str) -> TimelineJobOut:
     # Use one connection for the whole setup (MySQL REPEATABLE READ safe)
     with transaction() as conn:
         job_row = conn.execute(
-            "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+            "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
         ).fetchone()
         if not job_row:
             raise ValueError(f"Timeline job {job_id} not found")
         if job_row["status"] not in ("created", "done", "error"):
             raise ValueError(f"Job in status: {job_row['status']}")
         clip_rows = conn.execute(
-            "SELECT * FROM timeline_clips WHERE job_id = %s ORDER BY clip_index",
+            "SELECT * FROM timeline_clips WHERE job_id = ? ORDER BY clip_index",
             (job_id,),
         ).fetchall()
         if not clip_rows:
             raise ValueError("No clips to process")
         now = _utc_now()
         conn.execute(
-            "UPDATE timeline_jobs SET status = 'processing', started_at = %s, updated_at = %s, "
-            "processed_clips = 0 WHERE id = %s",
+            "UPDATE timeline_jobs SET status = 'processing', started_at = ?, updated_at = ?, "
+            "processed_clips = 0 WHERE id = ?",
             (now, now, job_id),
         )
         for c in clip_rows:
             conn.execute(
-                "UPDATE timeline_clips SET status = 'processing', updated_at = %s WHERE id = %s",
+                "UPDATE timeline_clips SET status = 'processing', updated_at = ? WHERE id = ?",
                 (now, c["id"]),
             )
 
@@ -99,7 +99,7 @@ def process_all_clips(user_id: int, job_id: str) -> TimelineJobOut:
         if not input_path.exists():
             with transaction() as conn2:
                 conn2.execute(
-                    "UPDATE timeline_clips SET status = 'error', error = 'file missing', updated_at = %s WHERE id = %s",
+                    "UPDATE timeline_clips SET status = 'error', error = 'file missing', updated_at = ? WHERE id = ?",
                     (_utc_now(), c["id"]),
                 )
             continue
@@ -116,15 +116,15 @@ def process_all_clips(user_id: int, job_id: str) -> TimelineJobOut:
             mp4_path = str(output_root / f"clip_{clip_idx:02d}" / "input_burned.mp4")
             with transaction() as conn:
                 conn.execute(
-                    "UPDATE timeline_clips SET status = 'done', cues_json = %s, srt_path = %s, "
-                    "ass_path = %s, output_path = %s, updated_at = %s WHERE id = %s",
+                    "UPDATE timeline_clips SET status = 'done', cues_json = ?, srt_path = ?, "
+                    "ass_path = ?, output_path = ?, updated_at = ? WHERE id = ?",
                     (cues_json, srt_path, ass_path, mp4_path, _utc_now(), c["id"]),
                 )
             processed += 1
         except Exception as e:
             with transaction() as conn:
                 conn.execute(
-                    "UPDATE timeline_clips SET status = 'error', error = %s, updated_at = %s WHERE id = %s",
+                    "UPDATE timeline_clips SET status = 'error', error = ?, updated_at = ? WHERE id = ?",
                     (str(e)[:500], _utc_now(), c["id"]),
                 )
 
@@ -132,8 +132,8 @@ def process_all_clips(user_id: int, job_id: str) -> TimelineJobOut:
     err = "" if processed == len(clip_rows) else f"Only {processed}/{len(clip_rows)} clips processed"
     with transaction() as conn:
         conn.execute(
-            "UPDATE timeline_jobs SET status = %s, processed_clips = %s, finished_at = %s, "
-            "updated_at = %s, error = %s WHERE id = %s",
+            "UPDATE timeline_jobs SET status = ?, processed_clips = ?, finished_at = ?, "
+            "updated_at = ?, error = ? WHERE id = ?",
             (final_status, processed, _utc_now(), _utc_now(), err, job_id),
         )
     return TimelineJobOut(
@@ -158,12 +158,12 @@ def reburn_clip(user_id: int, job_id: str, clip_index: int) -> dict:
     """
     ensure_schema()
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise ValueError("Job not found")
     clip_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = %s AND clip_index = %s",
+        "SELECT * FROM timeline_clips WHERE job_id = ? AND clip_index = ?",
         (job_id, clip_index),
     ).fetchone()
     if not clip_row:
@@ -189,10 +189,10 @@ def reburn_clip(user_id: int, job_id: str, clip_index: int) -> dict:
     new_mp4 = str(output_root / "input_burned.mp4")
     with transaction() as conn:
         conn.execute(
-            "UPDATE timeline_clips SET status = 'done', output_path = %s, updated_at = %s WHERE id = %s",
+            "UPDATE timeline_clips SET status = 'done', output_path = ?, updated_at = ? WHERE id = ?",
             (new_mp4, _utc_now(), clip_row["id"]),
         )
     new_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE id = %s", (clip_row["id"],)
+        "SELECT * FROM timeline_clips WHERE id = ?", (clip_row["id"],)
     ).fetchone()
     return dict(new_row)

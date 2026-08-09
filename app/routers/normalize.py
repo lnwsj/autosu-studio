@@ -169,12 +169,12 @@ def run(
         conn.execute(
             "INSERT INTO jobs (id, user_id, mode, status, input_path, input_filename, "
             "input_size, settings_json, created_at) "
-            "VALUES (%s, %s, 'normalize_only', 'pending', %s, %s, %s, %s, %s)",
+            "VALUES (?, ?, 'normalize_only', 'pending', ?, ?, ?, ?, ?)",
             (job_id, int(user["id"]), str(src), src.name,
              int(src.stat().st_size), jdump(settings.to_dict()), now),
         )
         conn.execute(
-            "INSERT INTO job_events (job_id, ts, level, message) VALUES (%s, %s, 'info', %s)",
+            "INSERT INTO job_events (job_id, ts, level, message) VALUES (?, ?, 'info', ?)",
             (job_id, now, f"Normalize job created: {src.name}"),
         )
     return {"ok": True, "job_id": job_id}

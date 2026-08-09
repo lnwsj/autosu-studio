@@ -55,7 +55,7 @@ def create_timeline_job(
     with transaction() as conn:
         conn.execute(
             "INSERT INTO timeline_jobs (id, user_id, status, total_clips, settings_json, created_at, updated_at) "
-            "VALUES (%s, %s, 'created', 0, %s, %s, %s)",
+            "VALUES (?, ?, 'created', 0, ?, ?, ?)",
             (job_id, user_id, jdump(settings), now, now),
         )
     return TimelineJobOut(
@@ -82,7 +82,7 @@ def list_timeline_jobs(
     ensure_schema()
     user_id = int(user["id"])
     rows = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
+        "SELECT * FROM timeline_jobs WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
         (user_id, limit),
     ).fetchall()
     return [row_to_job(r) for r in rows]
@@ -97,7 +97,7 @@ def get_timeline_job(
     ensure_schema()
     user_id = int(user["id"])
     row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not row:
         raise HTTPException(404, "Job not found")
@@ -138,19 +138,19 @@ async def upload_clip(
     clip_id = uuid.uuid4().hex
     with transaction() as conn:
         conn.execute(
-            "DELETE FROM timeline_clips WHERE job_id = %s AND clip_index = %s",
+            "DELETE FROM timeline_clips WHERE job_id = ? AND clip_index = ?",
             (job_id, clip_index),
         )
         conn.execute(
             "INSERT INTO timeline_clips "
             "(id, job_id, user_id, clip_index, filename, file_path, file_size, duration_sec, status, created_at, updated_at) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'uploaded', %s, %s)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'uploaded', ?, ?)",
             (clip_id, job_id, user_id, clip_index, safe_name, str(file_path),
              len(content), duration, now, now),
         )
         conn.execute(
-            "UPDATE timeline_jobs SET updated_at = %s, total_clips = ("
-            "SELECT COUNT(*) FROM timeline_clips WHERE job_id = %s) WHERE id = %s",
+            "UPDATE timeline_jobs SET updated_at = ?, total_clips = ("
+            "SELECT COUNT(*) FROM timeline_clips WHERE job_id = ?) WHERE id = ?",
             (now, job_id, job_id),
         )
     return TimelineClipOut(
@@ -178,17 +178,17 @@ def delete_clip(
     user_id = int(user["id"])
     with transaction() as conn:
         job_row = conn.execute(
-            "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+            "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
         ).fetchone()
         if not job_row:
             raise HTTPException(404, "Job not found")
         conn.execute(
-            "DELETE FROM timeline_clips WHERE job_id = %s AND clip_index = %s AND user_id = %s",
+            "DELETE FROM timeline_clips WHERE job_id = ? AND clip_index = ? AND user_id = ?",
             (job_id, clip_index, user_id),
         )
         conn.execute(
-            "UPDATE timeline_jobs SET updated_at = %s, total_clips = ("
-            "SELECT COUNT(*) FROM timeline_clips WHERE job_id = %s) WHERE id = %s",
+            "UPDATE timeline_jobs SET updated_at = ?, total_clips = ("
+            "SELECT COUNT(*) FROM timeline_clips WHERE job_id = ?) WHERE id = ?",
             (_utc_now(), job_id, job_id),
         )
     cdir = clip_dir(user_id, job_id, clip_index)
@@ -223,12 +223,12 @@ def update_clip_subtitles(
     ensure_schema()
     user_id = int(user["id"])
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     clip_row = get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = %s AND clip_index = %s",
+        "SELECT * FROM timeline_clips WHERE job_id = ? AND clip_index = ?",
         (job_id, clip_index),
     ).fetchone()
     if not clip_row:
@@ -237,11 +237,11 @@ def update_clip_subtitles(
     cues_json = json.dumps(cues, ensure_ascii=False)
     with transaction() as conn:
         conn.execute(
-            "UPDATE timeline_clips SET cues_json = %s, updated_at = %s WHERE id = %s",
+            "UPDATE timeline_clips SET cues_json = ?, updated_at = ? WHERE id = ?",
             (cues_json, _utc_now(), clip_row["id"]),
         )
         new_row = conn.execute(
-            "SELECT * FROM timeline_clips WHERE id = %s", (clip_row["id"],)
+            "SELECT * FROM timeline_clips WHERE id = ?", (clip_row["id"],)
         ).fetchone()
     return row_to_clip(new_row)
 
@@ -272,13 +272,13 @@ def delete_timeline_job(
     ensure_schema()
     user_id = int(user["id"])
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     with transaction() as conn:
-        conn.execute("DELETE FROM timeline_clips WHERE job_id = %s", (job_id,))
-        conn.execute("DELETE FROM timeline_jobs WHERE id = %s", (job_id,))
+        conn.execute("DELETE FROM timeline_clips WHERE job_id = ?", (job_id,))
+        conn.execute("DELETE FROM timeline_jobs WHERE id = ?", (job_id,))
     job_dir = timeline_root(user_id) / job_id
     if job_dir.exists():
         shutil.rmtree(job_dir, ignore_errors=True)
@@ -295,12 +295,12 @@ def download_clip(
     ensure_schema()
     user_id = int(user["id"])
     job_row = get_connection().execute(
-        "SELECT * FROM timeline_jobs WHERE id = %s AND user_id = %s", (job_id, user_id)
+        "SELECT * FROM timeline_jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
     ).fetchone()
     if not job_row:
         raise HTTPException(404, "Job not found")
     for clip_row in get_connection().execute(
-        "SELECT * FROM timeline_clips WHERE job_id = %s", (job_id,)
+        "SELECT * FROM timeline_clips WHERE job_id = ?", (job_id,)
     ).fetchall():
         clip_idx = int(clip_row["clip_index"])
         cand = timeline_output_dir(user_id, job_id) / f"clip_{clip_idx:02d}" / filename

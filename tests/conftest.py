@@ -34,7 +34,9 @@ DATABASE_URL = os.environ.get("AUTOSU_DATABASE_URL", "")  # MySQL for prod verif
 
 @pytest.fixture
 def client():
-    """httpx + ASGITransport against the FastAPI app, no port binding.
+    """Synchronous test client against the FastAPI app, no port binding.
+
+    Uses Starlette/FastAPI TestClient (sync, handles ASGI lifespan).
 
     Usage:
         def test_health(client):
@@ -42,13 +44,12 @@ def client():
             assert r.status_code == 200
     """
     try:
-        from httpx import ASGITransport, AsyncClient
+        from fastapi.testclient import TestClient
         from app.main import app
 
-        transport = ASGITransport(app=app)
-        return AsyncClient(transport=transport, base_url="http://testserver", timeout=30)
+        return TestClient(app)
     except ImportError as e:
-        pytest.skip(f"httpx or app.main not importable: {e}")
+        pytest.skip(f"fastapi or app.main not importable: {e}")
 
 
 # -----------------------------------------------------------------------------
