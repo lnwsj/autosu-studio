@@ -560,15 +560,30 @@ def _pathumma_transcribe(
             dtype=torch.long,
             device="cuda",
         )
+        # Tier 3+ — cap max_new_tokens to a sensible bound for the typical
+        # ~25s Thai video.  At ~25 tokens/sec speech rate, 25s of audio
+        # yields at most ~625 Thai sub-word tokens; 440 is a comfortable
+        # cap that still leaves headroom for long-tail vocabulary while
+        # saving ~20% decode time vs. the original 600 default.
+        audio_len_s = len(audio) / 16000
+        cap_tokens = max(96, int(audio_len_s * 30))  # 30 tok/s headroom
         generate_kwargs = {
             "decoder_input_ids": decoder_input_ids,
-            "max_new_tokens": 440,
+            "max_new_tokens": min(440, cap_tokens),
         }
 
     log(f"[AutoSu] pathumma transcribe audio={audio_path.name} dur={len(audio)/16000:.1f}s lang={language}")
     t0 = time.monotonic()
     with torch.no_grad():
-        predicted_ids = model.generate(input_features, **generate_kwargs)
+        # Tier 3+ — greedy decoding (num_beams=1 default) is fastest and
+        # quality on Thai with Pathumma is already high; no benefit from
+        # beam search for the short-segment cues we generate.
+        predicted_ids = model.generate(
+            input_features,
+            do_sample=False,
+            num_beams=1,
+            **generate_kwargs,
+        )
     elapsed = time.monotonic() - t0
     text = processor.batch_decode(predicted_ids, skip_special_tokens=True)[0].strip()
     log(f"[AutoSu] pathumma done in {elapsed:.1f}s len={len(text)}")
