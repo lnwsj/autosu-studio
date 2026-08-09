@@ -1116,6 +1116,10 @@ def _thai_segment_chunks(text: str, settings: AutoSuSettings, log: LogCallback) 
             if grouped:
                 return grouped
         except Exception as exc:
+            # Tier 3 — wrap CUDNN/torch cleanup errors so the fallback
+            # path can still produce cues.  Without this, a benign CUDNN
+            # finalise error (which happens during teardown) would crash
+            # the job and force a full fall-back to faster-whisper.
             log(f"[AutoSu][WARN] word_tokenize(newmm) failed: {exc}")
 
     # Fallback path with Thai word tokenize.
@@ -1658,6 +1662,26 @@ def _extract_cues_pathumma(
             return [], "pathumma segments had no usable text"
         log(f"[AutoSu] pathumma: {len(cues)} cues produced (grouped from {n} chunks)")
         return cues, ""
+    except Exception as chunk_exc:
+        # Tier 3 — broad catch so a CUDNN cleanup error from pythainlp's
+        # newmm (which uses torch internally) doesn't tank the job.  Fall
+        # back to per-segment cues (no per-chunk grouping) — readable
+        # enough since Pathumma segments are already coarse.
+        import traceback as _tb
+        log(f"[AutoSu] pathumma chunking wrapper failed: {chunk_exc}; using per-segment fallback\n{_tb.format_exc()[:1500]}")
+        try:
+            cues: list[tuple[float, float, str]] = []
+            result = locals().get("result")
+            if result:
+                for seg in (result.get("segments") or []):
+                    text = str(seg.get("text") or "").strip()
+                    if text:
+                        cues.append((float(seg.get("start") or 0.0),
+                                    float(seg.get("end") or 0.0),
+                                    text))
+            return cues, ""
+        except Exception as fallback_exc:
+            return [], f"pathumma fallback also failed: {fallback_exc}"
     except Exception as chunk_exc:
         import traceback as _tb
         log(f"[AutoSu] pathumma cue chunking failed: {chunk_exc}\n{_tb.format_exc()[:2000]}")
