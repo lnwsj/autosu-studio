@@ -77,7 +77,7 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 
 ### Key Features
 
-- 🇹🇭 **Pathumma Thai ASR** — NECTEC's Thai-specialized Whisper (0 broken chars, 2.3GB VRAM)
+- 🇹🇭 **Pathumma Thai ASR** — Thai-specialized Whisper via `biodatlab/whisper-th-medium-combined` (0.76 B params, ~1.6 GB on disk, ~1.5 GB VRAM at fp16) — auto-selected when `language=th`
 - 🎬 **21 templates** — TikTok, YouTube, Gaming, Luxury, Karaoke
 - 🧠 **M3 AI Spellfix** — fixes ASR typos (names, technical terms)
 - 🚀 **3-minute workflow** — guest mode, drag-drop, real-time progress
@@ -103,10 +103,12 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 - **Python 3.14** (dev box `sj88ai`) / **Python 3.12** (prod) + **FastAPI 0.141** + **Uvicorn 0.52** (ASGI)
 - **Pydantic v2.13** for data validation
 - **PyMySQL** for MySQL 8 connection (prod); **SQLite** default (dev)
-- **openai-whisper** (large/medium/small/base/tiny) — install manually
-- **HF transformers 4.x** for Pathumma — install manually
-- **ffmpeg 8.0** (dev) / 6.1 (prod) for burn
-- **pythainlp** for Thai tokenization — install manually
+- **faster-whisper** (CTranslate2) — `tiny` / `base` / `small` / `medium` / `large` / `large-v3` (default `medium` since v1.5.0)
+- **biodatlab/whisper-th-medium-combined** (Pathumma-class Thai-specialized Whisper, 0.76 B params, ~1.6 GB on disk) — auto-selected for `language=th` since v1.5.0
+- **HF transformers 5.14** + **torch 2.13** for Pathumma — install via `scripts/deploy_tier3_install.py`
+- **ffmpeg 8.0** (dev) / 6.1 (prod) for burn (NVENC `preset p1` since v1.5.0 = ~12x faster than `p4`)
+- **pythainlp 5.3** for Thai tokenization (newmm engine)
+- **soundfile / librosa / sentencepiece** for Pathumma audio decoding
 - **httpx 0.28** for M3 API client
 
 ### Frontend
@@ -121,6 +123,34 @@ AutoSu Studio is a web app that does **automatic subtitle generation + burning**
 - **nginx 1.24** (reverse proxy + SSL — prod only)
 - **Let's Encrypt** (auto-renew)
 - **Cloudflare** (DNS + DDoS protection)
+
+### Performance (v1.5.0)
+
+End-to-end job time on the dev box (`sj88ai`, RTX 2050 4 GB) for the
+23.6 s Thai workshop video (`VID_20260519_175048_lens22mm_right.mp4`,
+1080×1920, ~46 MB, default settings — `language=th`, `model_name=medium`,
+`Pathumma` auto-selected):
+
+| Stage | Time | Speedup vs baseline | Speedup vs prev tier |
+|---|---|---|---|
+| **v1.4.2 baseline** (large-v3 + p4) | **48.0 s** | 1.00x | — |
+| **v1.5.0 Tier 1** (medium + p1 + prewarm) | 25.4 s | **1.89x** | 1.89x |
+| **v1.5.0 Tier 2** (adaptive + pre-extract audio) | 24.92 s | **1.93x** | 1.02x |
+| **v1.5.0 Tier 3** (Pathumma + CUDNN fallback) | 10.46 s | **4.59x** | 2.38x |
+| **v1.5.0 Tier 3+** (VRAM free opt-out + ASR opts) | **10.16 s** | **4.73x** | 1.03x |
+
+Reproduce with `scripts/tier3_bench.py`.  Per-stage breakdown is in
+`CHANGELOG.md` (v1.5.0).
+
+Key wins:
+- **ASR**: large-v3 (37 s) → `medium` (Tier 1) → Pathumma Thai-specialized
+  (Tier 3) → **~5 s** (7.4x ASR speedup)
+- **Burn**: `p4` (2.8 s) → `p1` (1.7 s) (Tier 1) → **1.65x burn speedup**
+- **Model load**: 5-6 s cold → 0 s (prewarmed at worker startup, Tier 1)
+- **Pathumma auto-selection** for `language=th` removes 30+ s of slower
+  faster-whisper large-v3 inference on real Thai content
+- **Pre-extract audio** to 16 kHz mono WAV so ASR + burn share the
+  same compact audio (Tier 2)
 
 ### Hardware
 

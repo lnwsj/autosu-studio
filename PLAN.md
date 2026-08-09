@@ -1,8 +1,26 @@
 # AutoSu Studio — Master Plan v1.0
 
-> **Created:** 2026-08-04 · **Updated:** 2026-08-07 · **Status:** Active
+> **Created:** 2026-08-04 · **Updated:** 2026-08-09 · **Status:** Active
 > **Scope:** UI/UX + Backend architecture overhaul to make AutoSu Studio
 > production-grade, faster, smarter, and more delightful than the current v0.4.
+
+### Update 2026-08-09 — v1.5.0 Performance Optimization (4.73x)
+
+End-to-end job time on the 23.6 s Thai workshop clip dropped from **48 s
+to 10.16 s** on the dev box.  Profile → optimize → measure cycle
+captured the ASR as the dominant cost (37 s of the original 48 s)
+and the burn as a secondary cost.
+
+| Tier | Change | Result |
+|---|---|---|
+| 1 | Default model `medium`, NVENC `p1` + tune, model prewarm | 48s → 25.4s (1.89x) |
+| 2 | Adaptive `large`→`medium` cap, pre-extract audio once | 25.4s → 24.92s (1.93x cumulative) |
+| 3 | Auto-select Pathumma (`biodatlab/whisper-th-medium-combined`) for Thai, CUDNN cleanup fallback | 24.92s → 10.46s (4.59x cumulative) |
+| 3+ | Greedy decode, capped `max_new_tokens`, opt-out pre-burn VRAM free on 4 GB | 10.46s → **10.16s (4.73x cumulative)** |
+
+Full benchmark with `scripts/tier3_bench.py`.  Per-stage breakdown in
+`CHANGELOG.md` (v1.5.0).  Next tier (architectural) would target <6 s
+on this clip via a GPU worker pool + streaming ASR.
 
 ### Update 2026-08-07 — Dev box `sj88ai` online
 New multi-instance dev box (`sj88ai` / 192.168.1.42) runs prod (port 55501) + dev (port 44441)
