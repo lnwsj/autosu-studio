@@ -1,0 +1,94 @@
+name: L5 Weekly Regression
+
+# Per TC_PLAN.md Week 4: weekly L5 regression cron
+# Schedule: every Sunday at 00:00 UTC (07:00 BKK)
+# Purpose: catch any silent breakage in known-bug repro tests
+# Action: open an issue if failures detected
+
+on:
+  schedule:
+    # Every Sunday at 00:00 UTC (07:00 BKK)
+    - cron: "0 0 * * 0"
+  # Allow manual trigger for ad-hoc runs
+  workflow_dispatch:
+    inputs:
+      verbose:
+        description: "Verbose output"
+        required: false
+        default: "false"
+
+concurrency:
+  group: l5-weekly
+  cancel-in-progress: false
+
+jobs:
+  l5-weekly:
+    name: L5 Weekly Regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-test.txt
+      - name: Run L5 regression
+        id: run-tests
+        run: |
+          set +e
+          if [ "${{ inputs.verbose }}" == "true" ]; then
+            pytest tests/regression/ -v --tb=long --durations=10
+          else
+            pytest tests/regression/ -v --tb=line --durations=10
+          fi
+          EXIT=$?
+          echo "exit_code=$EXIT" >> $GITHUB_OUTPUT
+          exit $EXIT
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+      - name: Check results
+        if: always()
+        run: |
+          if [ "${{ steps.run-tests.outputs.exit_code }}" != "0" ]; then
+            echo "❌ L5 regression FAILED — opening issue"
+            echo "exit_code=${{ steps.run-tests.outputs.exit_code }}"
+            exit 1
+          fi
+          echo "✅ L5 regression PASSED"
+      - name: Open issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const today = new Date().toISOString().split('T')[0];
+            const title = `🔴 L5 weekly regression FAILED on ${today}`;
+            const body = `The weekly L5 regression run failed on **${today}**.
+
+            This is a scheduled check that runs every Sunday at 00:00 UTC.
+
+            **What to do:**
+            1. Check the [workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}) for details
+            2. Reproduce locally: \`pytest tests/regression/ -v\`
+            3. Fix any actual bugs, then re-run this workflow
+            4. If a test is genuinely outdated, mark it xfail or update it
+
+            **L5 covers:**
+            - REG-5: Pydantic JobOut via getattr() not .get()
+            - REG-6: SQL uses output_zip_path not total_zip_path
+            - REG-7: No DELETE/INSERT INTO job_outputs
+            - REG-9: localStorage autosu_auth_v1 checked
+            - REG-15: E2E executable_path + domcontentloaded
+            - REG-17: No genaipro/minimax/Pathumma in UI
+            `;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: title,
+              body: body,
+              labels: ['bug', 'l5-regression', 'weekly-failure']
+            });

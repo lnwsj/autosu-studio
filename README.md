@@ -717,6 +717,47 @@ See `PLAN.md` for full roadmap.
 
 ---
 
+## 🧪 Testing (5-Layer Suite)
+
+**330 tests across 5 layers** — runs in ~50s total.
+
+| Layer | Type | Count | Time | Purpose |
+|---|---|---|---|---|
+| **L1 Unit** | Pure functions, no I/O | 210 | 1.7s | Logic bugs in helpers |
+| **L2 API** | httpx + TestClient | 94 | 38s | Every endpoint contract |
+| **L3 E2E** | Playwright + Chromium | 6 | 50s | User flows in real browser |
+| **L4 Smoke** | Live prod (post-deploy) | 8 | 12s | Catch prod-only bugs |
+| **L5 Regression** | Known-bug repros | 18 | 0.85s | Prevent re-occurrence |
+
+### Run locally
+```bash
+# Install test deps
+pip install -r requirements.txt -r requirements-test.txt
+
+# Run all layers (CI gate)
+pytest tests/unit/ tests/api/ tests/regression/
+
+# Post-deploy smoke (against live prod)
+python tests/smoke/post_deploy.py
+```
+
+### CI gate
+- **Every PR must pass L1 + L2 + L5** (`.github/workflows/tests.yml`)
+- L4 smoke runs against live prod after every merge (informational)
+- L3 E2E is best-effort (can be flaky on shared prod)
+- **Weekly L5 cron** opens an issue on failure (`.github/workflows/l5-weekly.yml`)
+
+### Why 5 layers?
+The classic "test passes but prod breaks" pattern happens when:
+- E2E covers happy path only (not API contracts) → L2 catches this
+- E2E mocks everything (not real prod) → L4 catches this
+- A prod bug is fixed once then re-appears → L5 catches this
+- A logic bug in a helper only triggers in prod → L1 catches this (cheaper)
+
+See `docs/TC_PLAN.md` for the full plan.
+
+---
+
 ## Security
 
 🔒 **Read `SECURITY.md` before deploying.** It covers:
