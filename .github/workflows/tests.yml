@@ -173,10 +173,14 @@ jobs:
           pip install -r requirements-test.txt
       - name: Install Playwright browsers
         run: |
-          playwright install chromium --with-deps
+          playwright install chromium
       - name: Run L3 E2E tests
+        # 36 E2E tests: 5 auth + 4 dashboard + 5 jobs_search + 5 newjob +
+        # 5 normalize + 6 template + 6 tier_b3_b4 (1 known flaky) = 36
+        # -x exits on first failure to keep CI fast; we use continue-on-error
         run: |
-          AUTOSU_E2E_URL=https://freesub.cutdee.com pytest tests/e2e/ -v --tb=short -x
+          AUTOSU_E2E_URL=https://freesub.cutdee.com \
+            pytest tests/e2e/ -v --tb=short --timeout=60 -q
         env:
           PYTHONPATH: ${{ github.workspace }}
           CHROMIUM_PATH: /root/.cache/ms-playwright/chromium-1223/chrome-linux/chrome
