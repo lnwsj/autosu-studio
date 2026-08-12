@@ -945,3 +945,61 @@ textarea:focus-visible {
   gap: 0.3rem;
   margin-left: auto;
 }
+
+/* ---------------------------------------------------------------------------
+   NOTIFICATION OPT-IN BANNER (A2)
+   --------------------------------------------------------------------------- */
+.notif-optin {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  background: var(--surface-2, #1a1d23);
+  border: 1px solid var(--border-soft, #2a2e36);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 380px;
+  z-index: 100;
+  transform: translateY(150%);
+  transition: transform 0.3s ease;
+}
+
+.notif-optin.show {
+  transform: translateY(0);
+}
+
+.notif-optin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+  color: var(--text, #e4e6eb);
+}
+
+.notif-optin-text strong {
+  color: var(--primary, #fbbf24);
+  font-size: 0.9rem;
+}
+
+.notif-optin-text span {
+  color: var(--text-dim, #9ca3af);
+  font-size: 0.8rem;
+}
+
+.notif-optin-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .notif-optin {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 1rem;
+    max-width: none;
+  }
+}

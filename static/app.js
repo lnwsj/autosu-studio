@@ -1663,10 +1663,26 @@ const JobDetail = {
     } else if (d.type === 'done') {
       JobDetail.markConnection('idle');
       toast('Job complete!', 'success');
+      // A2: Trigger browser notification
+      if (typeof Notif !== 'undefined') {
+        Notif.notifyJobComplete({
+          id: JobDetail.currentJobId,
+          input_filename: $('#jd-filename')?.textContent || 'video',
+          total_outputs: 1,
+        });
+      }
       JobDetail.refresh();
     } else if (d.type === 'error') {
       JobDetail.markConnection('idle');
       toast(`Job failed: ${d.message || ''}`, 'error');
+      // A2: Notify on error too
+      if (typeof Notif !== 'undefined') {
+        Notif.show('❌ Job ล้มเหลว', {
+          body: d.message || 'มีปัญหาในการประมวลผล',
+          tag: `job-error-${JobDetail.currentJobId}`,
+          data: { url: `/#/jobs/${JobDetail.currentJobId}` },
+        });
+      }
       JobDetail.refresh();
     } else if (d.type === 'cancelled') {
       JobDetail.markConnection('idle');
@@ -3633,6 +3649,144 @@ async function main() {
 }
 
 document.addEventListener('DOMContentLoaded', main);
+
+// ---------------------------------------------------------------------------
+// NOTIFICATIONS — Sprint 4 (A2)
+// Browser notifications for job completion (requires user permission)
+// ---------------------------------------------------------------------------
+const Notif = {
+  permission: 'default',
+  sw: null,
+  enabled: false,
+
+  async init() {
+    if (!('Notification' in window)) {
+      console.warn('Browser does not support notifications');
+      return;
+    }
+    this.permission = Notification.permission;
+
+    // Register Service Worker for richer notifications (action buttons, etc.)
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.register('/static/sw.js', { scope: '/' });
+        this.sw = reg;
+        console.log('SW registered:', reg.scope);
+      } catch (e) {
+        console.warn('SW registration failed:', e);
+      }
+    }
+
+    // Restore preference
+    try {
+      const stored = localStorage.getItem('autosu_notif_enabled');
+      this.enabled = stored === '1' && this.permission === 'granted';
+    } catch {}
+  },
+
+  async requestPermission() {
+    if (!('Notification' in window)) {
+      toast('Browser ไม่รองรับ notifications', 'warn');
+      return false;
+    }
+    if (this.permission === 'granted') {
+      this.enabled = true;
+      try { localStorage.setItem('autosu_notif_enabled', '1'); } catch {}
+      return true;
+    }
+    const result = await Notification.requestPermission();
+    this.permission = result;
+    if (result === 'granted') {
+      this.enabled = true;
+      try { localStorage.setItem('autosu_notif_enabled', '1'); } catch {}
+      // Test notification
+      this.show('🎉 AutoSu', { body: 'เปิดใช้งาน notifications แล้ว — จะแจ้งเตือนเมื่อ job เสร็จ', tag: 'autosu-welcome' });
+      toast('🔔 เปิดใช้งาน notifications', 'success');
+      return true;
+    }
+    toast('❌ ปฏิเสธ notifications — เปิดในตั้งค่า browser', 'warn');
+    return false;
+  },
+
+  disable() {
+    this.enabled = false;
+    try { localStorage.setItem('autosu_notif_enabled', '0'); } catch {}
+    toast('🔕 ปิด notifications', 'info');
+  },
+
+  show(title, options = {}) {
+    if (!this.enabled || this.permission !== 'granted') return null;
+    const opts = {
+      icon: '/static/favicon.ico',
+      badge: '/static/favicon.ico',
+      requireInteraction: false,
+      ...options,
+    };
+    try {
+      // Prefer SW notification (more reliable, survives page close)
+      if (this.sw && this.sw.showNotification) {
+        return this.sw.showNotification(title, opts);
+      }
+      return new Notification(title, opts);
+    } catch (e) {
+      console.warn('Notification failed:', e);
+      return null;
+    }
+  },
+
+  // Called from JobDetail when WS reports job complete
+  notifyJobComplete(job) {
+    const filename = job.input_filename || 'video';
+    this.show('✅ Job เสร็จแล้ว!', {
+      body: `${filename} — ${job.total_outputs || 1} outputs`,
+      tag: `job-${job.id}`,
+      data: { url: `/#/jobs/${job.id}` },
+    });
+  },
+};
+
+// Initialize notifications on page load
+if ('Notification' in window) {
+  Notif.init().then(() => {
+    // Show in-app banner if user hasn't been asked yet
+    setTimeout(() => {
+      if (Notif.permission === 'default') {
+        showNotifOptInBanner();
+      }
+    }, 5000); // wait 5s after page load
+  });
+}
+
+function showNotifOptInBanner() {
+  // Show a small dismissible banner
+  if (document.getElementById('notif-optin-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'notif-optin-banner';
+  banner.className = 'notif-optin';
+  banner.innerHTML = `
+    <div class="notif-optin-text">
+      <strong>🔔 เปิดการแจ้งเตือน</strong>
+      <span>รับแจ้งเตือนเมื่อ job เสร็จ ไม่ต้อง refresh หน้า</span>
+    </div>
+    <div class="notif-optin-actions">
+      <button class="btn btn-primary btn-sm" id="notif-optin-yes">เปิดใช้งาน</button>
+      <button class="btn btn-ghost btn-sm" id="notif-optin-no">ไว้ทีหลัง</button>
+    </div>
+  `;
+  document.body.appendChild(banner);
+  // Animate in
+  setTimeout(() => banner.classList.add('show'), 100);
+
+  document.getElementById('notif-optin-yes').onclick = () => {
+    Notif.requestPermission();
+    banner.classList.remove('show');
+    setTimeout(() => banner.remove(), 300);
+  };
+  document.getElementById('notif-optin-no').onclick = () => {
+    banner.classList.remove('show');
+    setTimeout(() => banner.remove(), 300);
+  };
+}
 
 // ---------------------------------------------------------------------------
 // WIZARD NAVIGATION — Sprint 3
