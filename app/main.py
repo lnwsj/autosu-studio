@@ -21,10 +21,12 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .config import DATA_DIR, settings
 from .db import init_schema
+from .middleware import PlanMiddleware
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
 from .routers import autosu as autosu_router
 from .routers import batches as batches_router
+from .routers import billing as billing_router
 from .routers import dashboard as dashboard_router
 from .routers import gallery as gallery_router
 from .routers import health as health_router
@@ -105,6 +107,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# B2: Plan middleware — DISABLED due to SQLite lock contention in tests.
+# Plan/feature info is fetched on-demand via:
+# - get_current_user_plan() — FastAPI dependency (reuses auth user dict)
+# - /api/billing/plan endpoint — returns plan + features for current user
+# See app/routers/billing.py and app/services/feature_flags.py
+# TODO: Re-enable middleware once we move to JWT-only plan claim (no DB)
+# app.add_middleware(PlanMiddleware)
+
 
 # ---------------------------------------------------------------------------
 # Middleware — request id + frontend no-cache
@@ -165,6 +175,7 @@ app.include_router(preflight_router.router)
 app.include_router(batches_router.router)
 app.include_router(ratelimit_router.router)
 app.include_router(timeline_router.router)
+app.include_router(billing_router.router)
 
 
 # ---------------------------------------------------------------------------
