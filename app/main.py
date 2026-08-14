@@ -27,6 +27,7 @@ from .routers import auth as auth_router
 from .routers import autosu as autosu_router
 from .routers import batches as batches_router
 from .routers import billing as billing_router
+from .routers import sso as sso_router
 from .routers import dashboard as dashboard_router
 from .routers import gallery as gallery_router
 from .routers import health as health_router
@@ -176,6 +177,7 @@ app.include_router(batches_router.router)
 app.include_router(ratelimit_router.router)
 app.include_router(timeline_router.router)
 app.include_router(billing_router.router)
+app.include_router(sso_router.router)
 
 
 # ---------------------------------------------------------------------------

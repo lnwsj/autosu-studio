@@ -529,6 +529,16 @@ function setupAuthScreen() {
     $('#auth-form').reset();
   };
   $$('.auth-tab').forEach((t) => t.addEventListener('click', () => setMode(t.dataset.tab)));
+  // SSO button: redirect to Cutdee SSO login
+  const ssoBtn = $('#auth-sso');
+  if (ssoBtn) {
+    ssoBtn.addEventListener('click', () => {
+      ssoBtn.disabled = true;
+      ssoBtn.textContent = '⏳ Redirecting to SSO…';
+      // Redirect to backend /api/sso/login which forwards to cutdee-sso
+      window.location.href = '/api/sso/login';
+    });
+  }
   // Guest button: instant anon access
   const guestBtn = $('#auth-guest');
   if (guestBtn) {

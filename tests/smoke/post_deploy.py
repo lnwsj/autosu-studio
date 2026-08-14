@@ -103,6 +103,7 @@ def run(base_url: str) -> int:
         f"{base_url}/api/autosu/templates",
         headers={"Authorization": f"Bearer {token}"} if token else {},
     )
+    templates = []  # default in case of parse error
     try:
         data = json.loads(body)
         templates = data.get("templates", []) if isinstance(data, dict) else data
