@@ -116,7 +116,11 @@ def sso_callback(
         req = urllib.request.Request(
             cfg["token_url"],
             data=token_data,
-            headers={"Accept": "application/json"},
+            headers={
+                "Accept": "application/json",
+                # Set UA so Cloudflare doesn't block (Error 1010: Python-urllib banned)
+                "User-Agent": f"autosu-studio/{os.environ.get('APP_VERSION', '0.1.0')}",
+            },
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as r:
@@ -133,7 +137,10 @@ def sso_callback(
     try:
         req = urllib.request.Request(
             cfg["userinfo_url"],
-            headers={"Authorization": f"Bearer {access_token}"},
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "User-Agent": f"autosu-studio/{os.environ.get('APP_VERSION', '0.1.0')}",
+            },
         )
         with urllib.request.urlopen(req, timeout=10) as r:
             userinfo = json.loads(r.read())
@@ -172,10 +179,12 @@ def sso_callback(
     token_pair = _issue_token_pair(user)
 
     # Redirect to frontend with token in URL fragment (avoids server logs)
+    # Use the dev host (freesub-dev.cutdee.com) for dev/staging deployments
+    frontend_host = os.environ.get('SSO_PUBLIC_URL', 'https://freesub-dev.cutdee.com').rstrip('/')
     frontend_url = (
-        f"https://freesub.cutdee.com/?sso=success"
-        f"#accessToken={token_pair['accessToken']}"
-        f"&refreshToken={token_pair['refreshToken']}"
+        f"{frontend_host}/?sso=success"
+        f"#accessToken={token_pair['access_token']}"
+        f"&refreshToken={token_pair['refresh_token']}"
         f"&userId={user['id']}"
     )
     return RedirectResponse(frontend_url, status_code=302)
