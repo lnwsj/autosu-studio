@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge — Subtitle Studio</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▶</span>
+      <span class="title">ClipForge</span>
+      <span class="subtitle">Local subtitle + burn-in studio</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="ghost" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <nav class="stepper" id="stepper">
+    <button class="step active" data-step="1"><span class="num">1</span>Drop</button>
+    <button class="step" data-step="2" disabled><span class="num">2</span>Configure</button>
+    <button class="step" data-step="3" disabled><span class="num">3</span>Transcribe</button>
+    <button class="step" data-step="4" disabled><span class="num">4</span>Edit</button>
+    <button class="step" data-step="5" disabled><span class="num">5</span>Export</button>
+  </nav>
+
+  <main>
+    <!-- STEP 1: dropzone -->
+    <section id="panel-drop" class="panel">
+      <div id="dropzone" class="dropzone">
+        <div class="dz-icon">🎬</div>
+        <div class="dz-text">
+          Drag & drop a video here, or <button id="browse-btn" class="link">browse</button>
+        </div>
+        <div class="dz-hint">mp4 · mov · mkv · webm · max 2 GB</div>
+        <input id="file-input" type="file" accept="video/*" hidden />
+      </div>
+      <div id="recent-list" class="recent"></div>
+    </section>
+
+    <!-- STEP 2: configure -->
+    <section id="panel-config" class="panel hidden">
+      <div class="card">
+        <h2>Configure</h2>
+        <div class="row">
+          <label>Whisper model
+            <select id="opt-model">
+              <option value="tiny">tiny — fastest, lowest accuracy</option>
+              <option value="base">base</option>
+              <option value="small" selected>small — recommended</option>
+              <option value="medium">medium — slow, accurate</option>
+              <option value="large-v3">large-v3 — slowest, best</option>
+            </select>
+          </label>
+          <label>Language
+            <select id="opt-lang">
+              <option value="th" selected>Thai (ไทย)</option>
+              <option value="en">English</option>
+              <option value="ja">Japanese</option>
+              <option value="zh">Chinese</option>
+              <option value="ko">Korean</option>
+              <option value="">Auto-detect</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="opt-burn" checked />
+            <span>Burn subtitles into video</span>
+          </label>
+        </div>
+        <div id="preflight" class="preflight"></div>
+        <div class="actions">
+          <button id="btn-start" class="primary" disabled>Start</button>
+          <button id="btn-back-1" class="ghost">← Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: transcribe -->
+    <section id="panel-progress" class="panel hidden">
+      <div class="card">
+        <h2 id="progress-title">Processing…</h2>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <div class="progress-meta">
+          <span id="progress-stage">queued</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <pre id="log-view" class="log-view" aria-live="polite"></pre>
+        <div class="actions">
+          <button id="btn-cancel" class="ghost">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: cue editor -->
+    <section id="panel-edit" class="panel hidden">
+      <div class="card">
+        <h2>Edit cues</h2>
+        <p class="muted">Adjust start/end time and text. Click "Re-burn" to render with your changes.</p>
+        <div class="cue-table-wrap">
+          <table class="cue-table">
+            <thead>
+              <tr><th>#</th><th>Start</th><th>End</th><th>Text</th><th></th></tr>
+            </thead>
+            <tbody id="cue-tbody"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button id="btn-add-cue" class="ghost">+ Add cue</button>
+          <button id="btn-reburn" class="primary">Re-burn</button>
+          <button id="btn-next-export" class="ghost">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 5: export -->
+    <section id="panel-export" class="panel hidden">
+      <div class="card">
+        <h2>Export</h2>
+        <video id="preview-player" controls></video>
+        <div class="export-grid">
+          <a id="btn-export-mp4" class="export-tile" href="#"><span class="ico">🎥</span><span>Burned MP4</span></a>
+          <a id="btn-export-srt" class="export-tile" href="#" target="_blank"><span class="ico">📝</span><span>SRT</span></a>
+          <a id="btn-export-vtt" class="export-tile" href="#" target="_blank"><span class="ico">📄</span><span>WebVTT</span></a>
+        </div>
+        <div class="actions">
+          <button id="btn-back-edit" class="ghost">← Back to edit</button>
+          <button id="btn-new" class="primary">New job</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

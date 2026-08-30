@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ClipForge",
+  "version": "0.1.0",
+  "identifier": "io.clipforge.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5183",
+    "beforeDevCommand": "npm --prefix ../src run dev",
+    "beforeBuildCommand": "npm --prefix ../src run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ClipForge — Subtitle Studio",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "url": "http://127.0.0.1:55601",
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null,
+      "dangerousDisableAssetCspModification": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": [],
+    "externalBin": [
+      "binaries/clipforge-backend"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Local subtitle + burn-in studio",
+    "longDescription": "Pick a video, transcribe locally with Whisper, edit cues, burn subtitles into MP4. No cloud. Fully offline.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "languages": ["English", "Thai"]
+      }
+    }
+  },
+  "plugins": {}
+}

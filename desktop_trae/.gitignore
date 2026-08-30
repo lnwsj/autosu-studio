@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.venv/
+.venv-cf/
+venv/
+ENV/
+env/
+build/
+dist/
+*.spec
+pip-wheel-metadata/
+.mypy_cache/
+
+# Node / Vite
+node_modules/
+.npm/
+.eslintcache
+.vite/
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+src-tauri/binaries/*.exe
+src-tauri/binaries/clipforge-backend-*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local data
+data/
+data_clipforge/
+
+# Test outputs / downloaded artifacts
+test-output/
+downloads/
+*.mp4
+!docs/**/*.mp4
+*.srt
+!docs/**/*.srt
+*.vtt
+!docs/**/*.vtt
+
+# Logs
+*.log
+logs/
