@@ -1,0 +1,35 @@
+{
+  "task_slug": "membership_background_notifications",
+  "run_id": "20260830_123738",
+  "status": "PASS_WITH_SCOPE_LIMITS",
+  "scope": "local checkout and browser-close continuity while the application server remains running",
+  "checks_passed": 10,
+  "checks_total": 10,
+  "critical_errors": 0,
+  "pair_completeness_pct": 100,
+  "pair_consistency_pct": 100,
+  "testcases_passed": 2,
+  "testcases_total": 2,
+  "targeted_tests_passed": 89,
+  "targeted_tests_total": 89,
+  "membership": {
+    "basic_register_login_me": "PASS",
+    "role_plan_status_visible": "PASS",
+    "billing_subscription_limits": "NOT_IMPLEMENTED"
+  },
+  "browser_close_continuity": "PASS",
+  "persistent_notifications": "PASS",
+  "refresh_token_rotation": "PASS",
+  "server_restart_resume": "NOT_IMPLEMENTED",
+  "native_asr_ffmpeg_render": "NOT_RUN_BY_SCOPE",
+  "remote_deployment": "NOT_RUN_SSH_AUTH_BLOCKED",
+  "evidence": {
+    "report_md": "report.md",
+    "report_html": "report.html",
+    "test_matrix": "test_matrix.json",
+    "screenshots_dir": "screenshots/",
+    "api_dir": "api/",
+    "pairs_dir": "pairs/",
+    "logs_dir": "logs/"
+  }
+}

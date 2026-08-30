@@ -1,0 +1,29 @@
+{
+  "pair_id": "TC01-membership-20260830",
+  "testcase_id": "TC01",
+  "requests": [
+    {
+      "request_id": "TC01-membership-api-20260830",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Request-ID": "TC01-membership-api-20260830"
+      },
+      "body": {
+        "email": "evidence.ui.20260830@example.com",
+        "password": "<REDACTED>"
+      }
+    },
+    {
+      "request_id": "TC01-membership-me-20260830",
+      "method": "GET",
+      "path": "/api/auth/me",
+      "headers": {
+        "Authorization": "Bearer <REDACTED>",
+        "X-Request-ID": "TC01-membership-me-20260830"
+      }
+    }
+  ],
+  "secrets_redacted": true
+}

@@ -1,0 +1,12 @@
+{
+  "request_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "network": {"dns": "PASS", "remote_address": "100.120.135.44", "tcp_22": "PASS", "interface": "Tailscale"},
+  "password_auth": {"attempts": 2, "result": "FAIL_PERMISSION_DENIED", "process_exit_after_abort": 1},
+  "public_key_auth": {"result": "FAIL", "exit_code": 255, "message": "Permission denied (publickey,password)."},
+  "remote_repo_inspection": "BLOCKED_AUTH_UNAVAILABLE",
+  "remote_port_44444_inspection": "BLOCKED_AUTH_UNAVAILABLE",
+  "local_port_44444": {"result": "IN_USE", "pid": 2004, "process": "svchost", "service": "TermService / Remote Desktop Services", "listeners": ["0.0.0.0:44444", "[::]:44444"]},
+  "installation": "NOT_PERFORMED",
+  "source_changes": "NONE",
+  "raw_password_persisted": false
+}

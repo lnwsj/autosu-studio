@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoSu Studio - Membership / Browser Close / Notifications</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e; --ok:#3fb950; --warn:#d29922; }
+    body { font: 15px/1.6 system-ui, sans-serif; max-width: 1180px; margin: 0 auto; padding: 28px; color:var(--text); background:var(--bg); }
+    h1,h2 { line-height:1.25; } h1 { margin-top:0; } h2 { border-bottom:1px solid var(--line); padding-bottom:8px; margin-top:32px; }
+    .status { display:inline-block; padding:4px 10px; border-radius:999px; color:#08120a; background:var(--ok); font-weight:700; }
+    .scope { color:var(--warn); } .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin:12px 0; }
+    table { border-collapse:collapse; width:100%; } th,td { border:1px solid var(--line); padding:9px; vertical-align:top; text-align:left; } th { background:#21262d; }
+    a { color:#58a6ff; } code { color:#ffcf6e; } .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; } figure img { width:100%; height:auto; display:block; border-radius:4px; } figcaption { color:var(--muted); font-size:12px; margin-top:6px; }
+    li { margin:5px 0; }
+  </style>
+</head>
+<body>
+  <h1>รายงานตรวจรับ: สมาชิก + ทำซับต่อหลังปิด Browser + แจ้งเตือน</h1>
+  <p><span class="status">PASS_WITH_SCOPE_LIMITS</span></p>
+  <div class="card">
+    <p><strong>ผลจริง:</strong> มีสมาชิกพื้นฐาน, server worker ทำงานต่อเมื่อปิด browser, และ notification ถูกบันทึกใน DB แล้วเปิดกลับมาเห็น badge 1 กับงานที่เสร็จแล้ว</p>
+    <p class="scope"><strong>ขอบเขต:</strong> ยืนยันเฉพาะ browser close ขณะ application server ยังทำงานอยู่; native Whisper/FFmpeg transcription และ remote deployment ไม่ได้ประกาศว่า PASS</p>
+    <p>Local evidence server: <code>http://127.0.0.1:45555/</code></p>
+  </div>
+
+  <h2>Acceptance gates</h2>
+  <table><tr><th>Gate</th><th>Result</th></tr>
+    <tr><td>Paired UI/API completeness</td><td>100% (2/2)</td></tr>
+    <tr><td>Pair consistency</td><td>100%</td></tr>
+    <tr><td>Checks</td><td>10/10</td></tr>
+    <tr><td>Critical errors after rerun</td><td>0</td></tr>
+    <tr><td>Targeted automated tests</td><td>89/89 passed</td></tr>
+  </table>
+
+  <h2>Testcases</h2>
+  <table><tr><th>ID</th><th>UI</th><th>API</th><th>Pair binding</th><th>Verdict</th></tr>
+    <tr><td>TC01</td><td>สมาชิก login/session และ Settings แสดง role/plan/status</td><td><a href="api/TC01_membership/request.json">request</a> · <a href="api/TC01_membership/response.json">response</a> · <a href="api/TC01_membership/timing.json">timing</a></td><td><a href="pairs/TC01-membership-20260830__binding.json">binding</a></td><td>PASS</td></tr>
+    <tr><td>TC02</td><td>ปิด/เปิด browser แล้วเห็นงานเสร็จและ notification เดิม</td><td><a href="api/TC02_browser_reopen/request.json">request</a> · <a href="api/TC02_browser_reopen/response.json">response</a> · <a href="api/TC02_browser_reopen/timing.json">timing</a></td><td><a href="pairs/TC02-browser-reopen-20260830__binding.json">binding</a></td><td>PASS</td></tr>
+  </table>
+
+  <h2>ภาพหลักฐาน</h2>
+  <div class="gallery">
+    <figure><a href="screenshots/TC01_01_open_page.png"><img src="screenshots/TC01_01_open_page.png" alt="TC01 register page"></a><figcaption>TC01_01: register page</figcaption></figure>
+    <figure><a href="screenshots/TC01_05_audio_ready_or_error.png"><img src="screenshots/TC01_05_audio_ready_or_error.png" alt="TC01 account settings"></a><figcaption>TC01_05: account role/plan</figcaption></figure>
+    <figure><a href="screenshots/TC02_01_open_page.png"><img src="screenshots/TC02_01_open_page.png" alt="TC02 reopened browser"></a><figcaption>TC02_01: reopened browser with member session</figcaption></figure>
+    <figure><a href="screenshots/TC02_05_audio_ready_or_error.png"><img src="screenshots/TC02_05_audio_ready_or_error.png" alt="TC02 notification panel"></a><figcaption>TC02_05: persistent notification panel</figcaption></figure>
+  </div>
+  <p>ภาพครบตาม harness อยู่ใน <a href="screenshots/">screenshots/</a>; ชื่อ <code>audio_ready_or_error</code> เป็นชื่อ harness เท่านั้น และภาพ TC02 แสดง notification-ready state</p>
+
+  <h2>Implementation</h2>
+  <ul>
+    <li><code>notifications</code> table, user-scoped service/API, dedup terminal events</li>
+    <li>terminal job hooks for done/error/cancelled</li>
+    <li>server-side daemon worker and browser-independent queue test</li>
+    <li>notification bell, unread badge, mark-read, mark-all-read, polling, visibility refresh</li>
+    <li>refresh-token rotation persisted to localStorage</li>
+  </ul>
+
+  <h2>RCA / limitations</h2>
+  <p>รอบแรกพบ HTTP 500 ที่ gallery เพราะใช้ <code>.get()</code> กับ <code>sqlite3.Row</code>; แก้ adapter แล้ว rerun ผ่าน: <a href="logs/rca_attempts.log">RCA log</a></p>
+  <ul>
+    <li>browser close continuity ผ่านเฉพาะเมื่อ server process ยังทำงาน</li>
+    <li>native ASR/FFmpeg ไม่ได้รัน เพราะ environment ไม่มี <code>whisper</code>; fixture ถูกระบุไว้ใน log</li>
+    <li>membership ยังเป็น basic account/role/plan ไม่มี billing/subscription/quota</li>
+    <li>remote deployment ไม่ได้ทำ เพราะ SSH authentication ไม่สำเร็จ</li>
+  </ul>
+
+  <p>ไฟล์สรุป: <a href="summary.json">summary.json</a> · <a href="test_matrix.json">test_matrix.json</a> · <a href="logs/test_run.log">test log</a></p>
+</body>
+</html>

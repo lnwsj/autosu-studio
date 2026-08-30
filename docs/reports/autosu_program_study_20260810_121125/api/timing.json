@@ -1,0 +1,9 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "upload_init",
+  "request_id": "TC01-core-20260810",
+  "duration_ms": 29,
+  "status": 200,
+  "measured_by": "Playwright network request/response timing"
+}

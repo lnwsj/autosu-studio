@@ -1,0 +1,9 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "upload_complete",
+  "sent": false,
+  "status": null,
+  "body": null,
+  "not_sent_reason": "No server response exists because the browser-side collectSettings() exception stopped the flow"
+}

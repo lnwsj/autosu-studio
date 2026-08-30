@@ -1,0 +1,21 @@
+{
+  "pair_id": "SSH_sjnb3050ti_20260830_122031",
+  "protocol": "ssh",
+  "request_file": "api/request.json",
+  "response_file": "api/response.json",
+  "timing_file": "api/timing.json",
+  "screenshot_files": [
+    "screenshots/01_terminal_current.png"
+  ],
+  "request_id": "SSH_sjnb3050ti_20260830_122031",
+  "request_id_match": true,
+  "target_match": true,
+  "username_match": true,
+  "remote_identity_match": true,
+  "mode_hash": "not_applicable_ssh",
+  "text_hash": "not_applicable_ssh",
+  "browser_ui_evidence": "NOT_APPLICABLE_SSH",
+  "http_api_evidence": "NOT_APPLICABLE_SSH",
+  "pair_verdict": "PASS_PROTOCOL_PAIR",
+  "consistency_notes": "SSH protocol request and observed response use the same evidence request_id; no web mode/text fields exist for this terminal probe."
+}

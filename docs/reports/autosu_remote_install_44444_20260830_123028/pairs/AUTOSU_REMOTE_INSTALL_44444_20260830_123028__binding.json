@@ -1,0 +1,16 @@
+{
+  "pair_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "request_file": "api/request.json",
+  "response_file": "api/response.json",
+  "timing_file": "api/timing.json",
+  "screenshot_files": ["screenshots/00_previous_ssh_context.png"],
+  "request_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "request_id_match": true,
+  "target_match": true,
+  "mode_hash": "not_applicable_install_blocked",
+  "text_hash": "not_applicable_install_blocked",
+  "browser_ui_evidence": "NOT_RUN_REMOTE_AUTH_BLOCKED",
+  "http_api_evidence": "NOT_RUN_REMOTE_AUTH_BLOCKED",
+  "pair_verdict": "FAIL_INCOMPLETE_BLOCKED",
+  "consistency_notes": "Network/preflight request and response share the same request_id, but the application could not be started because remote authentication was unavailable. The PNG is historical context only, not current install proof."
+}

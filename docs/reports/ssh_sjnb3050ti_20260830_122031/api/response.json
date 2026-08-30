@@ -1,0 +1,23 @@
+{
+  "request_id": "SSH_sjnb3050ti_20260830_122031",
+  "transport_connected": true,
+  "host_key_prompt": "accepted",
+  "remote_banner": "Ubuntu 26.04 LTS",
+  "shell_prompt_observed": "sj55@sjnb3050ti:~$",
+  "authenticated": true,
+  "remote_identity": {
+    "whoami": "sj55",
+    "hostname": "sjnb3050ti",
+    "pwd": "/home/sj55",
+    "uid": "1000"
+  },
+  "stdout": [
+    "WHOAMI=sj55",
+    "HOSTNAME=sjnb3050ti",
+    "PWD=/home/sj55",
+    "UID=1000"
+  ],
+  "connection_closed_cleanly": true,
+  "ssh_exit_code": 0,
+  "raw_secret_persisted": false
+}

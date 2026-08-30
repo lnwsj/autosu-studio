@@ -1,0 +1,29 @@
+{
+  "matrix_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "test_type": "remote_install_and_port_start",
+  "testcases": [
+    {
+      "id": "INSTALL-44444-01",
+      "title": "Install AutoSu Studio from remote repo and start on port 44444",
+      "status": "BLOCKED",
+      "pair_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+      "checks": [
+        {"id": "P01", "name": "Project resolved", "result": "PASS", "evidence": "Notion + AI Full Dev"},
+        {"id": "P02", "name": "AI Full Dev pre-log", "result": "PASS", "evidence": "logs/ai_full_dev_pre.log"},
+        {"id": "P03", "name": "DNS/TCP target reachability", "result": "PASS", "evidence": "logs/preflight.log"},
+        {"id": "P04", "name": "SSH password authentication", "result": "FAIL", "evidence": "api/response.json; logs/ssh_auth.log"},
+        {"id": "P05", "name": "SSH public-key fallback", "result": "FAIL", "evidence": "api/response.json"},
+        {"id": "P06", "name": "Remote repo discovery", "result": "BLOCKED", "evidence": "auth blocker"},
+        {"id": "P07", "name": "Install and start on 44444", "result": "BLOCKED", "evidence": "not executed"},
+        {"id": "P08", "name": "Browser UI + HTTP API pair", "result": "FAIL_INCOMPLETE_NOT_RUN", "evidence": "no safe app instance"}
+      ],
+      "browser_screenshot": "NOT_RUN_REMOTE_AUTH_BLOCKED",
+      "http_api_request_response": "NOT_RUN_REMOTE_AUTH_BLOCKED",
+      "protocol_preflight": {"request": "api/request.json", "response": "api/response.json", "timing": "api/timing.json"},
+      "verdict": "FAIL_INCOMPLETE_BLOCKED"
+    }
+  ],
+  "checks_passed": 3,
+  "checks_total": 8,
+  "critical_errors": 1
+}

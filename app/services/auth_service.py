@@ -3,6 +3,8 @@ Auth service — register, login, refresh, logout, password change.
 """
 from __future__ import annotations
 
+import logging
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -18,26 +20,101 @@ from ..security import (
 )
 
 
+logger = logging.getLogger("autosu.auth_service")
+
+
+# ---------------------------------------------------------------------------
+# Approval workflow helpers (M12, 2026-08-30)
+# ---------------------------------------------------------------------------
+def _approval_required() -> bool:
+    raw = os.getenv("APP_AUTH_REQUIRE_APPROVAL", "0").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
+def _normalize_account_status(value: Any) -> str:
+    raw = str(value or "").strip().lower()
+    return raw if raw in {"approved", "pending", "rejected", "disabled"} else "approved"
+
+
+def _account_error_for(status: str) -> str | None:
+    s = _normalize_account_status(status)
+    if s == "approved":
+        return None
+    if s == "pending":
+        return "account_pending"
+    if s == "rejected":
+        return "account_rejected"
+    if s == "disabled":
+        return "account_disabled"
+    return None
+
+
+def _row_to_public(row: Any) -> UserPublic:
+    # sqlite3.Row supports [] access but not .get(); dict supports both.
+    is_dict = isinstance(row, dict)
+
+    def _g(key: str, default: Any = "") -> Any:
+        if is_dict:
+            return row.get(key, default)
+        try:
+            v = row[key]
+        except (KeyError, IndexError):
+            return default
+        return v if v is not None else default
+
+    return UserPublic(
+        id=int(row["id"]),
+        email=str(row["email"]),
+        display_name=str(_g("display_name", "") or ""),
+        role=str(_g("role", "user") or "user"),  # type: ignore[arg-type]
+        plan=str(_g("plan", "free") or "free"),  # type: ignore[arg-type]
+        status=str(_g("status", "active") or "active"),  # type: ignore[arg-type]
+        account_status=_normalize_account_status(_g("account_status", "approved")),
+        signup_source=str(_g("signup_source", "local") or "local"),
+        created_at=str(_g("created_at", "") or ""),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 def _row_to_public(row: Any) -> UserPublic:
+    # sqlite3.Row supports [] access but not .get(); dict supports both.
+    is_dict = isinstance(row, dict)
+
+    def _g(key: str, default: Any = "") -> Any:
+        if is_dict:
+            return row.get(key, default)
+        try:
+            v = row[key]
+        except (KeyError, IndexError):
+            return default
+        return v if v is not None else default
+
     return UserPublic(
         id=int(row["id"]),
         email=str(row["email"]),
-        display_name=str(row.get("display_name", "") or ""),
-        role=str(row.get("role", "user") or "user"),  # type: ignore[arg-type]
-        plan=str(row.get("plan", "free") or "free"),  # type: ignore[arg-type]
-        status=str(row.get("status", "active") or "active"),  # type: ignore[arg-type]
-        created_at=str(row.get("created_at", "") or ""),
+        display_name=str(_g("display_name", "") or ""),
+        role=str(_g("role", "user") or "user"),  # type: ignore[arg-type]
+        plan=str(_g("plan", "free") or "free"),  # type: ignore[arg-type]
+        status=str(_g("status", "active") or "active"),  # type: ignore[arg-type]
+        account_status=_normalize_account_status(_g("account_status", "approved")),
+        signup_source=str(_g("signup_source", "local") or "local"),
+        created_at=str(_g("created_at", "") or ""),
     )
+
+
+_USER_SELECT_COLS = (
+    "id, email, password_hash, display_name, role, plan, status, "
+    "account_status, signup_source, approved_by, approved_at, "
+    "status_updated_at, approval_note, created_at, updated_at"
+)
 
 
 def _user_by_id(user_id: int) -> dict | None:
     conn = get_connection()
     row = conn.execute(
-        "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-        "FROM users WHERE id = ?",
+        f"SELECT {_USER_SELECT_COLS} FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
     return dict(row) if row else None
@@ -46,8 +123,7 @@ def _user_by_id(user_id: int) -> dict | None:
 def _user_by_email(email: str) -> dict | None:
     conn = get_connection()
     row = conn.execute(
-        "SELECT id, email, password_hash, display_name, role, plan, status, created_at, updated_at "
-        "FROM users WHERE email = ?",
+        f"SELECT {_USER_SELECT_COLS} FROM users WHERE email = ?",
         (email.lower(),),
     ).fetchone()
     return dict(row) if row else None
@@ -90,21 +166,48 @@ class AuthError(Exception):
 
 
 def register(payload: UserCreate) -> dict:
-    """Register a new user. Returns TokenPair dict on success."""
+    """Register a new user. Returns TokenPair dict on success.
+
+    M12: If APP_AUTH_REQUIRE_APPROVAL=1, the new account is created with
+    account_status='pending' and the response is a 202-style payload that
+    signals the user to wait for admin approval.
+    """
     if _user_by_email(payload.email):
         raise AuthError("email_already_registered", 409)
     pwd_hash = hash_password(payload.password)
     now = _utc_now()
+    account_status = "pending" if _approval_required() else "approved"
+    signup_source = "local"
     with transaction() as conn:
         cur = conn.execute(
-            "INSERT INTO users (email, password_hash, display_name, role, plan, status, created_at, updated_at) "
-            "VALUES (?, ?, ?, 'user', 'free', 'active', ?, ?)",
-            (payload.email.lower(), pwd_hash, payload.display_name, now, now),
+            "INSERT INTO users (email, password_hash, display_name, role, plan, status, "
+            "account_status, signup_source, approved_by, approved_at, status_updated_at, "
+            "approval_note, created_at, updated_at) "
+            "VALUES (?, ?, ?, 'user', 'free', 'active', ?, ?, 0, ?, ?, '', ?, ?)",
+            (
+                payload.email.lower(),
+                pwd_hash,
+                payload.display_name,
+                account_status,
+                signup_source,
+                now if account_status == "approved" else "",
+                now,
+                now,
+                now,
+            ),
         )
         user_id = int(cur.lastrowid)
     user = _user_by_id(user_id)
     if not user:
         raise AuthError("user_creation_failed", 500)
+    if account_status == "pending":
+        # Don't issue tokens — user must wait for admin approval.
+        return {
+            "pending_approval": True,
+            "message": "account_pending_approval",
+            "user": _row_to_public(user).model_dump(),
+            "account_status": account_status,
+        }
     tokens = _issue_token_pair(user)
     return {
         "user": _row_to_public(user).model_dump(),
@@ -166,12 +269,22 @@ def guest_or_existing() -> dict:
 
 
 def login(email: str, password: str) -> dict:
-    """Verify credentials. Returns TokenPair dict on success."""
+    """Verify credentials. Returns TokenPair dict on success.
+
+    M12: also enforce account_status:
+      - pending   → 403 account_pending
+      - rejected  → 403 account_rejected
+      - disabled  → 403 account_disabled
+      - approved  → proceed
+    """
     user = _user_by_email(email)
     if not user:
         raise AuthError("invalid_credentials", 401)
     if str(user.get("status", "active")).lower() == "suspended":
         raise AuthError("account_suspended", 403)
+    account_error = _account_error_for(user.get("account_status", "approved"))
+    if account_error:
+        raise AuthError(account_error, 403)
     if not verify_password(password, str(user.get("password_hash", ""))):
         raise AuthError("invalid_credentials", 401)
     tokens = _issue_token_pair(user)
@@ -249,14 +362,87 @@ def update_profile(user_id: int, display_name: str | None = None) -> UserPublic:
     return _row_to_public(user)
 
 
-def list_users(limit: int = 100, offset: int = 0) -> list[UserPublic]:
+def list_users(limit: int = 100, offset: int = 0, account_status: str | None = None) -> list[UserPublic]:
     conn = get_connection()
-    rows = conn.execute(
-        "SELECT id, email, display_name, role, plan, status, created_at "
-        "FROM users ORDER BY id DESC LIMIT ? OFFSET ?",
-        (limit, offset),
-    ).fetchall()
+    sql = (
+        f"SELECT {_USER_SELECT_COLS} FROM users"
+    )
+    params: tuple = ()
+    if account_status:
+        sql += " WHERE account_status = ?"
+        params = (account_status,)
+    sql += " ORDER BY id DESC LIMIT ? OFFSET ?"
+    params = params + (limit, offset)
+    rows = conn.execute(sql, params).fetchall()
     return [_row_to_public(r) for r in rows]
+
+
+def count_users(account_status: str | None = None) -> int:
+    conn = get_connection()
+    if account_status:
+        row = conn.execute(
+            "SELECT COUNT(*) AS c FROM users WHERE account_status = ?",
+            (account_status,),
+        ).fetchone()
+    else:
+        row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
+    return int(row["c"]) if row else 0
+
+
+def set_account_status(
+    user_id: int,
+    new_status: str,
+    *,
+    actor_id: int,
+    note: str = "",
+) -> UserPublic:
+    """Admin: approve / reject / disable a user account.
+
+    Actions:
+      - approve  → status='approved', approved_by=actor, approved_at=now
+      - reject   → status='rejected', approval_note=note
+      - disable  → status='disabled'  (was approved, now blocked)
+      - pending  → status='pending', approved_by=0, approved_at=''
+    """
+    if new_status not in {"approved", "pending", "rejected", "disabled"}:
+        raise AuthError("invalid_account_status", 400)
+    user = _user_by_id(user_id)
+    if not user:
+        raise AuthError("user_not_found", 404)
+    now = _utc_now()
+    if new_status == "approved":
+        approved_by = int(actor_id)
+        approved_at = now
+    else:
+        # Clear approval markers when demoting out of approved.
+        approved_by = 0
+        approved_at = ""
+    with transaction() as conn:
+        conn.execute(
+            "UPDATE users SET account_status = ?, approved_by = ?, approved_at = ?, "
+            "status_updated_at = ?, approval_note = ?, updated_at = ? "
+            "WHERE id = ?",
+            (
+                new_status,
+                approved_by,
+                approved_at,
+                now,
+                note,
+                now,
+                user_id,
+            ),
+        )
+        if new_status in {"rejected", "disabled"}:
+            # Invalidate all refresh tokens to lock them out.
+            conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+    user = _user_by_id(user_id)
+    if not user:
+        raise AuthError("user_not_found", 404)
+    logger.info(
+        "account_status change: user=%d actor=%d new=%s",
+        user_id, actor_id, new_status,
+    )
+    return _row_to_public(user)
 
 
 def set_user_role(user_id: int, role: str) -> UserPublic:
@@ -291,12 +477,6 @@ def set_user_status(user_id: int, status_val: str) -> UserPublic:
     return _row_to_public(user)
 
 
-def count_users() -> int:
-    conn = get_connection()
-    row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
-    return int(row["c"]) if row else 0
-
-
 __all__ = [
     "AuthError",
     "register",
@@ -308,5 +488,6 @@ __all__ = [
     "list_users",
     "set_user_role",
     "set_user_status",
+    "set_account_status",
     "count_users",
 ]

@@ -27,11 +27,23 @@ def _raise_auth_error(e: AuthError) -> "HTTPException":
 
 
 @router.post("/register", response_model=TokenPair)
-def register(payload: UserCreate) -> TokenPair:
+def register(payload: UserCreate):
     try:
         result = auth_service.register(payload)
     except AuthError as e:
         raise _raise_auth_error(e)
+    # M12: approval workflow — when account_status='pending', no tokens issued.
+    if result.get("pending_approval"):
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=202,
+            detail={
+                "code": "account_pending_approval",
+                "message": "Your account is awaiting admin approval.",
+                "user": result["user"],
+                "account_status": result.get("account_status", "pending"),
+            },
+        )
     return TokenPair(**result)
 
 
@@ -68,6 +80,8 @@ def refresh(payload: RefreshRequest) -> AccessTokenResponse:
     return AccessTokenResponse(
         access_token=result["access_token"],
         access_expires_at=result["access_expires_at"],
+        refresh_token=result["refresh_token"],
+        refresh_expires_at=result["refresh_expires_at"],
     )
 
 
@@ -87,8 +101,14 @@ def me(user: Annotated[dict, Depends(get_current_user)]) -> UserOut:
         role=public.role,
         plan=public.plan,
         status=public.status,
+        account_status=public.account_status,
+        signup_source=public.signup_source,
         created_at=public.created_at,
         updated_at=str(user.get("updated_at", public.created_at)),
+        status_updated_at=str(user.get("status_updated_at", "")),
+        approved_by=int(user.get("approved_by", 0) or 0),
+        approved_at=str(user.get("approved_at", "") or ""),
+        approval_note=user.get("approval_note") or "",
     )
 
 

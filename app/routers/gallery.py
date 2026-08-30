@@ -21,18 +21,30 @@ from ..db import get_connection
 router = APIRouter(prefix="/api/gallery", tags=["gallery"])
 
 
+def _row_value(row: Any, key: str, default: Any = "") -> Any:
+    """Read both sqlite3.Row and dict rows from the shared DB adapter."""
+    if isinstance(row, dict):
+        value = row.get(key, default)
+    else:
+        try:
+            value = row[key]
+        except (KeyError, IndexError):
+            value = default
+    return default if value is None else value
+
+
 def _row_to_dict(row: Any) -> dict:
     return {
-        "id": str(row["id"]),
-        "filename": str(row.get("input_filename", "")),
-        "size": int(row.get("input_size", 0) or 0),
-        "mode": str(row.get("mode", "autosu_only")),
-        "template_id": str(row.get("settings_template_id", "default")),
-        "created_at": str(row.get("created_at", "")),
-        "finished_at": str(row.get("finished_at", "")),
-        "output_count": int(row.get("total_outputs", 0) or 0),
-        "output_bytes": int(row.get("total_output_bytes", 0) or 0),
-        "display_name": str(row.get("display_name", "Anonymous") or "Anonymous"),
+        "id": str(_row_value(row, "id")),
+        "filename": str(_row_value(row, "input_filename", "")),
+        "size": int(_row_value(row, "input_size", 0) or 0),
+        "mode": str(_row_value(row, "mode", "autosu_only")),
+        "template_id": str(_row_value(row, "settings_template_id", "default")),
+        "created_at": str(_row_value(row, "created_at", "")),
+        "finished_at": str(_row_value(row, "finished_at", "")),
+        "output_count": int(_row_value(row, "total_outputs", 0) or 0),
+        "output_bytes": int(_row_value(row, "total_output_bytes", 0) or 0),
+        "display_name": str(_row_value(row, "display_name", "Anonymous") or "Anonymous"),
     }
 
 
@@ -77,7 +89,7 @@ def recent_public_jobs(
         # Extract template_id from settings_json
         try:
             import json as _json
-            s = _json.loads(str(r.get("settings_json") or "{}"))
+            s = _json.loads(str(_row_value(r, "settings_json", "") or "{}"))
             d["template_id"] = str(s.get("subtitle_template_id", "default"))
         except Exception:
             d["template_id"] = "default"
@@ -107,24 +119,24 @@ def public_job_detail(job_id: str) -> dict:
         raise HTTPException(status_code=404, detail="job not found or not public")
     import json as _json
     try:
-        settings = _json.loads(str(row.get("settings_json") or "{}"))
+        settings = _json.loads(str(_row_value(row, "settings_json", "") or "{}"))
     except Exception:
         settings = {}
     try:
-        outputs = _json.loads(str(row.get("output_paths") or "[]"))
+        outputs = _json.loads(str(_row_value(row, "output_paths", "") or "[]"))
     except Exception:
         outputs = []
     return {
-        "id": str(row["id"]),
-        "filename": str(row.get("input_filename", "")),
-        "size": int(row.get("input_size", 0) or 0),
-        "mode": str(row.get("mode", "autosu_only")),
+        "id": str(_row_value(row, "id")),
+        "filename": str(_row_value(row, "input_filename", "")),
+        "size": int(_row_value(row, "input_size", 0) or 0),
+        "mode": str(_row_value(row, "mode", "autosu_only")),
         "template_id": str(settings.get("subtitle_template_id", "default")),
-        "created_at": str(row.get("created_at", "")),
-        "finished_at": str(row.get("finished_at", "")),
-        "output_count": int(row.get("total_outputs", 0) or 0),
-        "output_bytes": int(row.get("total_output_bytes", 0) or 0),
-        "display_name": str(row.get("display_name", "Anonymous") or "Anonymous"),
+        "created_at": str(_row_value(row, "created_at", "")),
+        "finished_at": str(_row_value(row, "finished_at", "")),
+        "output_count": int(_row_value(row, "total_outputs", 0) or 0),
+        "output_bytes": int(_row_value(row, "total_output_bytes", 0) or 0),
+        "display_name": str(_row_value(row, "display_name", "Anonymous") or "Anonymous"),
         "outputs": outputs,
     }
 
@@ -145,7 +157,7 @@ def public_download(job_id: str, name: str):
         raise HTTPException(status_code=404, detail="not found")
     try:
         import json as _json
-        outputs = _json.loads(str(row.get("output_paths") or "[]"))
+        outputs = _json.loads(str(_row_value(row, "output_paths", "") or "[]"))
     except Exception:
         outputs = []
     # Find matching output (only allow files within output_paths, no path traversal)

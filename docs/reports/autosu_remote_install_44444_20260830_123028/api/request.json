@@ -1,0 +1,17 @@
+{
+  "request_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "operation": "remote_install_preflight",
+  "target": "sjnb3050ti",
+  "username": "sj55",
+  "ssh_command_options": {
+    "ConnectTimeout": 15,
+    "ConnectionAttempts": 1,
+    "StrictHostKeyChecking": "accept-new",
+    "PreferredAuthentications": "password",
+    "PubkeyAuthentication": "no"
+  },
+  "requested_remote_checks": ["identity", "repo discovery", "python runtime", "existing listeners", "repo git state"],
+  "fallback_probe": "BatchMode public-key authentication only",
+  "local_port_check": {"port": 44444, "performed": true},
+  "raw_password_persisted": false
+}

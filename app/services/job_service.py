@@ -194,6 +194,27 @@ def get_job_any(job_id: str) -> dict | None:
     return row_to_dict(row) if row else None
 
 
+def _notify_terminal_job(job_id: str, *, kind: str, title: str, message: str) -> None:
+    """Best-effort durable notification; notification failure must not fail a job."""
+    try:
+        job = get_job_any(job_id)
+        if not job:
+            return
+        from .notification_service import create_notification
+
+        create_notification(
+            user_id=int(job["user_id"]),
+            job_id=job_id,
+            kind=kind,
+            title=title,
+            message=message,
+        )
+    except Exception:
+        # The job state and event log are authoritative. A notification is a
+        # convenience surface and must never turn a successful job into error.
+        return
+
+
 def get_cues(job_id: str, *, user_id: int | None = None) -> list[dict] | None:
     """Read cues from the SRT sidecar in the job's output dir.
 
@@ -413,6 +434,14 @@ def complete_job(
         })
     except Exception:
         pass
+    job = get_job_any(job_id)
+    filename = str((job or {}).get("input_filename", "subtitle job"))
+    _notify_terminal_job(
+        job_id,
+        kind="job_done",
+        title="Subtitle job completed",
+        message=f"{filename} is ready. Open My Jobs to download the subtitle output.",
+    )
 
 
 def fail_job(job_id: str, *, error: str) -> None:
@@ -432,6 +461,14 @@ def fail_job(job_id: str, *, error: str) -> None:
         publish_threadsafe(job_id, {"type": "error", "status": "error", "message": msg})
     except Exception:
         pass
+    job = get_job_any(job_id)
+    filename = str((job or {}).get("input_filename", "subtitle job"))
+    _notify_terminal_job(
+        job_id,
+        kind="job_error",
+        title="Subtitle job failed",
+        message=f"{filename} finished with an error. Open My Jobs for details.",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -456,6 +493,20 @@ def cancel_job(job_id: str, *, user_id: int) -> bool:
     try:
         from ..realtime import publish_threadsafe
         publish_threadsafe(job_id, {"type": "cancelled", "status": "cancelled"})
+    except Exception:
+        pass
+    job = get_job(job_id, user_id=user_id)
+    filename = job.input_filename if job else "subtitle job"
+    try:
+        from .notification_service import create_notification
+
+        create_notification(
+            user_id=int(user_id),
+            job_id=job_id,
+            kind="job_cancelled",
+            title="Subtitle job cancelled",
+            message=f"{filename} was cancelled.",
+        )
     except Exception:
         pass
     return True

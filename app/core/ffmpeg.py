@@ -6,6 +6,7 @@ FFmpeg Utilities
 FFmpeg command execution and video probing
 """
 
+import logging
 import subprocess
 import json
 import sys
@@ -18,6 +19,12 @@ from pathlib import Path
 from typing import Tuple, Optional
 from ._compat import VideoInfo, get_exe_name, get_settings_file
 from .ffmpeg_guard import acquire_ffmpeg_slot
+
+# M14: dedicated logger so ffmpeg diagnostics flow through the configured
+# logging pipeline (timestamps, levels, file/handler config) rather than
+# bare stdout. Existing `print(...)` calls in this module are kept as
+# fallback but should be migrated to logger.debug().
+_logger = logging.getLogger("autosu.ffmpeg")
 
 # Path to settings file (unified for dev/frozen builds)
 SETTINGS_FILE = get_settings_file()
@@ -104,7 +111,7 @@ def get_ffmpeg_path() -> str:
     # 0) Runtime override (selected in UI during current session)
     runtime_ffmpeg = _normalize_path(_RUNTIME_FFMPEG_PATH or "")
     if runtime_ffmpeg and Path(runtime_ffmpeg).exists():
-        print(f"[DEBUG] Using ffmpeg runtime override: {runtime_ffmpeg}")
+        _logger.debug(f"Using ffmpeg runtime override: {runtime_ffmpeg}")
         return runtime_ffmpeg
 
     settings = _load_settings()
@@ -113,14 +120,14 @@ def get_ffmpeg_path() -> str:
     # 1) User-specified path
     if custom_path:
         if Path(custom_path).exists():
-            print(f"[DEBUG] Using ffmpeg from settings: {custom_path}")
+            _logger.debug(f"Using ffmpeg from settings: {custom_path}")
             return custom_path
-        print(f"[DEBUG] FFmpeg path not found: {custom_path}, trying bundled/system fallbacks")
+        _logger.debug(f"FFmpeg path not found: {custom_path}, trying bundled/system fallbacks")
 
     # 2) Bundled exe / onefile extraction / source root
     for cand in _candidate_paths(get_exe_name("ffmpeg")):
         if cand.exists():
-            print(f"[DEBUG] Using ffmpeg bundled: {cand}")
+            _logger.debug(f"Using ffmpeg bundled: {cand}")
             return str(cand)
 
     # 3) Python package bundled binary (common in dev environments)
@@ -129,13 +136,13 @@ def get_ffmpeg_path() -> str:
 
         imageio_ffmpeg_path = Path(imageio_ffmpeg.get_ffmpeg_exe())
         if imageio_ffmpeg_path.exists():
-            print(f"[DEBUG] Using ffmpeg from imageio-ffmpeg: {imageio_ffmpeg_path}")
+            _logger.debug(f"Using ffmpeg from imageio-ffmpeg: {imageio_ffmpeg_path}")
             return str(imageio_ffmpeg_path)
     except Exception:
         pass
 
     # 4) System PATH
-    print("[DEBUG] Using ffmpeg from system PATH")
+    _logger.info("Using ffmpeg from system PATH")
     return "ffmpeg"
 
 
@@ -144,35 +151,35 @@ def get_ffprobe_path() -> str:
     # 0) Runtime override
     runtime_ffprobe = _normalize_path(_RUNTIME_FFPROBE_PATH or "")
     if runtime_ffprobe and Path(runtime_ffprobe).exists():
-        print(f"[DEBUG] Using ffprobe runtime override: {runtime_ffprobe}")
+        _logger.debug(f"Using ffprobe runtime override: {runtime_ffprobe}")
         return runtime_ffprobe
 
     runtime_ffmpeg = _normalize_path(_RUNTIME_FFMPEG_PATH or "")
     if runtime_ffmpeg:
         runtime_probe = Path(runtime_ffmpeg).parent / get_exe_name("ffprobe")
         if runtime_probe.exists():
-            print(f"[DEBUG] Using ffprobe auto-detected from runtime ffmpeg: {runtime_probe}")
+            _logger.debug(f"Using ffprobe auto-detected from runtime ffmpeg: {runtime_probe}")
             return str(runtime_probe)
 
     settings = _load_settings()
     custom_path = _normalize_path(settings.get("ffprobe_path", ""))
     if custom_path and Path(custom_path).exists():
-        print(f"[DEBUG] Using ffprobe from settings: {custom_path}")
+        _logger.debug(f"Using ffprobe from settings: {custom_path}")
         return custom_path
     # Try to auto-detect from ffmpeg path
     ffmpeg_path = _normalize_path(settings.get("ffmpeg_path", ""))
     if ffmpeg_path:
         ffprobe_path = Path(ffmpeg_path).parent / get_exe_name("ffprobe")
         if ffprobe_path.exists():
-            print(f"[DEBUG] Using ffprobe auto-detected: {ffprobe_path}")
+            _logger.debug(f"Using ffprobe auto-detected: {ffprobe_path}")
             return str(ffprobe_path)
     # Try bundled locations beside exe / onefile extraction / source root
     for cand in _candidate_paths(get_exe_name("ffprobe")):
         if cand.exists():
-            print(f"[DEBUG] Using ffprobe bundled: {cand}")
+            _logger.debug(f"Using ffprobe bundled: {cand}")
             return str(cand)
 
-    print(f"[DEBUG] Using ffprobe from system PATH (settings file: {SETTINGS_FILE}, exists: {SETTINGS_FILE.exists()})")
+    _logger.debug(f"Using ffprobe from system PATH (settings file: {SETTINGS_FILE}, exists: {SETTINGS_FILE.exists()})")
     return "ffprobe"  # Use system PATH
 
 
@@ -312,6 +319,13 @@ def run_cmd(cmd: list, log_func=None, cwd=None, cancel_check=None) -> Tuple[bool
             "text": True,
             "cwd": str(cwd) if cwd else None,
             "encoding": "utf-8",
+            # Critical for M6: without start_new_session=True on Linux,
+            # killpg(proc.pid, ...) targets the child PID (not a process
+            # group leader) and is undefined behaviour — leaks the ffmpeg
+            # process when the parent process is killed. start_new_session
+            # makes the child its own session+pg leader so we can kill the
+            # whole tree cleanly.
+            "start_new_session": True,
             "errors": "ignore",
             **_win_no_window_kwargs(),
         }

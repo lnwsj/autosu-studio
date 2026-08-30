@@ -1,0 +1,18 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "settings_runtime",
+  "status": 200,
+  "response_headers": {
+    "x-request-id": "TC01-core-20260810",
+    "content-type": "application/json"
+  },
+  "body": {
+    "ffmpeg_path": "C:\\Users\\admin\\Documents\\codex\\autosu-studio\\bin\\ffmpeg.exe",
+    "ffmpeg_ok": true,
+    "cuda_available": true,
+    "engine_mode": "accuracy",
+    "engine_version": "0.1.0"
+  },
+  "ui_observation": "The Settings page displayed FFmpeg and CUDA, but its Model field was blank because static/app.js reads rt.model_loaded"
+}

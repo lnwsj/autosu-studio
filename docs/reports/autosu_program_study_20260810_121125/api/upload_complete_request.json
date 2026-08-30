@@ -1,0 +1,18 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "upload_complete",
+  "sent": false,
+  "method": "POST",
+  "url": "http://127.0.0.1:55517/api/uploads/605d02d7-5697-484a-a1b9-25e925fd9e3e/complete",
+  "headers": {
+    "authorization": "Bearer <redacted>",
+    "content-type": "application/json",
+    "x-request-id": "TC01-core-20260810"
+  },
+  "body": {
+    "filename": "study_input.mp4",
+    "settings": "not constructed"
+  },
+  "not_sent_reason": "static/app.js:526 calls collectSettings(); the browser threw before api('POST', complete)"
+}

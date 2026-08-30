@@ -1,0 +1,9 @@
+{
+  "request_id": "AI_FULL_DEV_BLOCKED_20260830_123028",
+  "responses": [
+    {"endpoint": "/api/debug_items", "http_status": 201, "body": {"id": 2791, "ok": true}},
+    {"endpoint": "/api/plans/2595/status", "http_status": 200, "body": {"ok": true}},
+    {"endpoint": "/api/activities/13347/status", "http_status": 200, "body": {"ok": true}}
+  ],
+  "raw_x_ai_token_persisted": false
+}

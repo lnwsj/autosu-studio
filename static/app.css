@@ -244,6 +244,42 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .nav-link.active { background: var(--bg-elev-2); color: var(--primary); }
 .app-user { display: flex; align-items: center; gap: 0.5rem; }
 .user-email { color: var(--text-dim); font-size: 0.9rem; }
+.notification-wrap { position: relative; }
+.notification-trigger { position: relative; }
+.notification-badge {
+  position: absolute; top: -0.35rem; right: -0.35rem;
+  min-width: 1.05rem; height: 1.05rem; padding: 0 0.2rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 99px; background: var(--danger); color: #fff;
+  font-size: 0.65rem; font-weight: 700; line-height: 1;
+  border: 2px solid var(--bg-elev);
+}
+.notification-panel {
+  position: absolute; right: 0; top: calc(100% + 0.6rem);
+  width: min(370px, calc(100vw - 2rem));
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); z-index: 100;
+  overflow: hidden;
+}
+.notification-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--border); background: var(--bg-elev-2);
+}
+.notification-list { max-height: min(60vh, 430px); overflow-y: auto; }
+.notification-empty { padding: 1rem; color: var(--text-dim); text-align: center; font-size: 0.85rem; }
+.notification-item {
+  display: block; width: 100%; padding: 0.75rem 0.9rem;
+  border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--text); text-align: left; cursor: pointer;
+}
+.notification-item:hover { background: var(--bg-elev-2); }
+.notification-item.unread { background: rgba(88, 166, 255, 0.08); }
+.notification-item-title { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.86rem; }
+.notification-item-dot { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--info); flex: 0 0 auto; }
+.notification-item:not(.unread) .notification-item-dot { visibility: hidden; }
+.notification-item-message { margin-top: 0.25rem; color: var(--text-dim); font-size: 0.8rem; line-height: 1.35; }
+.notification-item-time { margin-top: 0.35rem; color: var(--text-faint); font-size: 0.7rem; }
 
 .app-main {
   flex: 1;
@@ -421,6 +457,34 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 
 .form-hint { color: var(--text-faint); font-size: 0.8rem; margin-top: 0.5rem; }
+
+/* AI polish API key block */
+.api-key-block {
+  margin-top: 1rem;
+  padding: 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius_sm, 6px);
+}
+.api-key-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.api-key-row > span {
+  flex: 0 0 160px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.api-key-row > input {
+  flex: 1;
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.05em;
+}
+.api-key-status {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
 
 /* =====================================================================
    Developer / API tokens / code snippets
@@ -1301,6 +1365,7 @@ input[type="date"].hidden { display: none; }
   .job-row-status { align-items: flex-start; }
   .user-email { display: none; }
   .template-picker { grid-template-columns: repeat(2, 1fr); }
+  .notification-panel { position: fixed; top: 3.5rem; right: 0.75rem; }
 }
 
 /* =====================================================================

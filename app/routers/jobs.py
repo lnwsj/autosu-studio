@@ -11,6 +11,7 @@ from typing import Annotated, AsyncGenerator
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 
+from ..config import UPLOAD_DIR
 from ..db import jdump, jload
 from ..deps import get_current_user
 from ..models.job import (
@@ -255,14 +256,36 @@ def create_job(
         if not payload.get(key):
             raise HTTPException(status_code=400, detail=f"missing required field: {key}")
     input_path = str(payload["input_path"])
-    if not Path(input_path).exists():
-        raise HTTPException(status_code=400, detail=f"input file not found: {input_path}")
+    # M9: Restrict input_path to the caller's upload dir. Without this, a
+    # caller with a valid token could create a job pointing at any path
+    # the server process can read (e.g. another user's input or system
+    # files). We resolve the path to defeat symlinks/../ tricks.
+    try:
+        resolved = Path(input_path).resolve(strict=False)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"invalid input_path: {exc}")
+    user_upload_root = (UPLOAD_DIR / str(user["id"])).resolve()
+    try:
+        resolved.relative_to(user_upload_root)
+    except ValueError:
+        raise HTTPException(
+            status_code=403,
+            detail=f"input_path must be under your upload directory ({user_upload_root})",
+        )
+    if not resolved.exists() or not resolved.is_file():
+        raise HTTPException(status_code=400, detail=f"input file not found: {resolved}")
     input_filename = str(payload["input_filename"])
     input_size = int(payload.get("input_size", 0))
     settings = dict(payload.get("settings") or {})
+    # M13: merge per-user subtitle trim defaults.
+    try:
+        from . import subtitle_trim as _trim_router
+        settings = _trim_router.merge_user_subtitle_trim_settings(int(user["id"]), settings)
+    except Exception:
+        pass
     job = job_service.create_autosu_job(
         user_id=int(user["id"]),
-        input_path=input_path,
+        input_path=str(resolved),
         input_filename=input_filename,
         input_size=input_size,
         settings=settings,
@@ -330,7 +353,6 @@ def get_events(
 async def stream_events(
     job_id: str,
     request: Request,
-    token: str | None = Query(default=None, description="JWT for EventSource (browsers can't set headers)"),
 ) -> StreamingResponse:
     """Server-Sent Events stream of live job progress.
 
@@ -341,40 +363,19 @@ async def stream_events(
     - "done" / "error" when job finishes
     - "cancelled" if job gets cancelled
 
-    Auth: prefer Authorization header; fall back to ?token= for EventSource.
+    Auth: Authorization Bearer header is REQUIRED. The previous
+    ?token= query param is removed (M10) — EventSource clients
+    should pass the token via header in an XHR wrapper, or use
+    the WebSocket endpoint /ws/jobs/{job_id} for the same live stream.
     """
-    from ..security import decode_access_token
-    from ..db import get_connection as _get_conn
+    from ..security import user_from_token
 
     user: dict | None = None
     # 1. Authorization header (normal fetch/curl)
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("bearer "):
-        payload = decode_access_token(auth.split(" ", 1)[1].strip())
-        if payload:
-            uid = int(payload.get("sub", 0))
-            if uid:
-                conn = _get_conn()
-                row = conn.execute(
-                    "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-                    "FROM users WHERE id = ?", (uid,),
-                ).fetchone()
-                if row and str(row["status"]).lower() != "suspended":
-                    user = dict(row)
-    # 2. ?token= query param (EventSource)
-    if not user and token:
-        payload = decode_access_token(token)
-        if payload:
-            uid = int(payload.get("sub", 0))
-            if uid:
-                conn = _get_conn()
-                row = conn.execute(
-                    "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-                    "FROM users WHERE id = ?", (uid,),
-                ).fetchone()
-                if row and str(row["status"]).lower() != "suspended":
-                    user = dict(row)
-    if not user:
+        user = user_from_token(auth.split(" ", 1)[1].strip())
+    if not user or str(user.get("status", "active")).lower() == "suspended":
         raise HTTPException(status_code=401, detail="unauthorized")
     # Verify ownership
     job = job_service.get_job(job_id, user_id=int(user["id"]))

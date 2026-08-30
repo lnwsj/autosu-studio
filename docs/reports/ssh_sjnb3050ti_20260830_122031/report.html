@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SSH connectivity — sjnb3050ti</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#141b33;--text:#eef2ff;--muted:#aab5d6;--ok:#4ade80;--warn:#fbbf24;--line:#2a3558}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(140deg,#0b1020,#162044);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
+    main{max-width:1050px;margin:32px auto;padding:0 20px} header,.card{background:rgba(20,27,51,.94);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 14px 35px #0004;margin-bottom:18px}
+    h1{margin:0 0 6px;font-size:28px} h2{font-size:18px;margin:0 0 10px} p{margin:8px 0;color:var(--muted)} code{color:#c7d2fe} .result{color:var(--ok);font-weight:700;font-size:18px}.note{color:var(--warn)}
+    table{border-collapse:collapse;width:100%} th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 8px} th{color:#c7d2fe}.pass{color:var(--ok);font-weight:700}.na{color:var(--warn);font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.metric{background:#0d1530;border:1px solid var(--line);border-radius:10px;padding:14px}.metric b{display:block;color:#c7d2fe;font-size:12px;text-transform:uppercase;letter-spacing:.06em}.metric span{display:block;margin-top:4px;font-size:17px}
+    img{max-width:100%;border:1px solid var(--line);border-radius:10px;margin-top:10px} a{color:#7dd3fc}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SSH connectivity — <code>sjnb3050ti</code></h1>
+    <p class="result">PASS for requested SSH connectivity scope</p>
+    <p>Project: <code>autosu-studio</code> / AutoSu Studio · Date: <code>2026-08-30</code></p>
+    <p class="note">Browser UI + HTTP API pairing is not applicable to this terminal protocol probe and is not claimed as passed.</p>
+  </header>
+  <section class="card">
+    <h2>Observed result</h2>
+    <div class="grid">
+      <div class="metric"><b>Account</b><span>sj55</span></div>
+      <div class="metric"><b>Remote host</b><span>sjnb3050ti</span></div>
+      <div class="metric"><b>Remote home</b><span>/home/sj55</span></div>
+      <div class="metric"><b>Exit code</b><span>0</span></div>
+    </div>
+    <p>Read-only probe returned <code>WHOAMI=sj55</code>, <code>HOSTNAME=sjnb3050ti</code>, <code>PWD=/home/sj55</code>, <code>UID=1000</code>, then the connection closed cleanly.</p>
+  </section>
+  <section class="card">
+    <h2>AI Full Dev closeout</h2>
+    <p>Plan <code>2594</code> and Activity <code>13344</code> were created before the probe. Both closeout PATCH requests returned <code>HTTP 200</code> with <code>{"ok":true}</code>; final status is <code>done</code>.</p>
+    <p><a href="api/ai_full_dev_status_response.json">Closeout API response evidence</a></p>
+  </section>
+  <section class="card">
+    <h2>Network and evidence gates</h2>
+    <table><thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody>
+      <tr><td>DNS</td><td class="pass">PASS</td><td><code>100.120.135.44</code></td></tr>
+      <tr><td>TCP port 22</td><td class="pass">PASS</td><td>Tailscale interface</td></tr>
+      <tr><td>SSH authentication</td><td class="pass">PASS</td><td><a href="api/response.json">response.json</a> / <a href="logs/ssh_session.log">session log</a></td></tr>
+      <tr><td>Protocol pair</td><td class="pass">PASS</td><td><a href="pairs/SSH_sjnb3050ti_20260830_122031__binding.json">binding</a></td></tr>
+      <tr><td>Browser UI + HTTP API pair</td><td class="na">NOT_APPLICABLE</td><td>SSH is not a web-app testcase</td></tr>
+    </tbody></table>
+  </section>
+  <section class="card">
+    <h2>Screenshot context</h2>
+    <p>The retained image is a desktop context capture. The actual terminal transcript is preserved as text evidence; the image is not presented as direct terminal proof.</p>
+    <img src="screenshots/01_terminal_current.png" alt="Desktop context captured after the SSH probe">
+  </section>
+  <section class="card">
+    <h2>Scope boundary</h2>
+    <p>This report proves SSH authentication and a minimal read-only shell probe only. It does not prove application health, GPU availability, deployment state, repository state, or authorization to make changes.</p>
+    <p>Raw SSH password and AI Full Dev token were not persisted in the report pack.</p>
+  </section>
+</main>
+</body>
+</html>

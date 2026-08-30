@@ -73,6 +73,21 @@
             </nav>
             <div class="app-user">
                 <span id="user-email" class="user-email"></span>
+                <div class="notification-wrap" id="notification-wrap">
+                    <button id="btn-notifications" class="btn-icon notification-trigger" type="button"
+                            aria-label="Notifications" aria-expanded="false" title="Notifications">
+                        🔔<span id="notification-badge" class="notification-badge hidden">0</span>
+                    </button>
+                    <div id="notification-panel" class="notification-panel hidden" role="dialog" aria-label="Notifications">
+                        <div class="notification-panel-header">
+                            <strong>Notifications</strong>
+                            <button id="btn-notifications-read-all" class="btn btn-ghost btn-tiny" type="button">Mark all read</button>
+                        </div>
+                        <div id="notification-list" class="notification-list" aria-live="polite">
+                            <div class="notification-empty">No notifications yet.</div>
+                        </div>
+                    </div>
+                </div>
                 <button id="btn-lang" class="btn-icon" data-i18n-title="lang.switch" title="🌐 TH/EN">🌐</button>
                 <button id="btn-theme" class="btn-icon" title="Toggle theme">🌓</button>
                 <button id="btn-logout" class="btn btn-ghost" data-i18n="auth.logout.label">Logout</button>

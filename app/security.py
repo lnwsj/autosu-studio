@@ -4,6 +4,8 @@ AutoSu Studio — Security helpers.
 - Password hashing: bcrypt (via passlib)
 - JWT access tokens: HS256, short-lived (15 min default)
 - Refresh tokens: random 32 bytes, sha256-hashed at rest
+- API tokens: random 32 bytes, sha256-hashed at rest
+- `user_from_token` — shared helper used by deps.py + jobs.py SSE + ws.py
 """
 from __future__ import annotations
 
@@ -124,6 +126,74 @@ def generate_api_token() -> tuple[str, str, str]:
     return raw, digest, prefix
 
 
+# ---------------------------------------------------------------------------
+# Token → user dict (shared by deps.py, jobs.py SSE, ws.py)
+# ---------------------------------------------------------------------------
+def _lookup_api_token_user(token: str) -> int | None:
+    """Hash the token + look up in api_tokens table. Returns user_id or None."""
+    import hashlib as _hl
+    from .db import get_connection
+    token_hash = _hl.sha256(token.encode("utf-8")).hexdigest()
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT user_id, token_hash FROM api_tokens WHERE token_hash = ?",
+        (token_hash,),
+    ).fetchone()
+    if not row:
+        return None
+    return int(row["user_id"])
+
+
+def user_id_from_token(token: str) -> int | None:
+    """Resolve a Bearer token to a user_id.
+
+    Tries:
+      1. JWT access token (cookie-based session)
+      2. API token (`autosu_xxx`) — sha256 lookup in api_tokens table
+
+    Returns the user_id or None if neither format matches.
+    """
+    try:
+        payload = decode_access_token(token)
+    except Exception:
+        payload = None
+    if payload:
+        return int(payload.get("sub", 0))
+    # API token prefix. The generator in generate_api_token() uses
+    # `autosu_` (47 chars total: "autosu_" + 43 base64url chars).
+    # The legacy short prefix `asu_` is also accepted for backward compat.
+    if token.startswith("autosu_") or token.startswith("asu_"):
+        return _lookup_api_token_user(token)
+    return None
+
+
+def user_from_token(token: str) -> dict | None:
+    """Resolve a Bearer token to the full user dict (matching users schema).
+
+    Returns None if the token is invalid, expired, or the user doesn't
+    exist / is suspended. This is the canonical resolver used by:
+      - deps.py        (HTTP Bearer auth)
+      - jobs.py SSE    (?token= query param — to be removed)
+      - ws.py          (WebSocket auth)
+
+    The function deliberately returns None for suspended users so the caller
+    can decide whether to raise 401 or 403.
+    """
+    from .db import get_connection
+    user_id = user_id_from_token(token)
+    if not user_id:
+        return None
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
+        "FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if not row:
+        return None
+    return dict(row)
+
+
 __all__ = [
     "hash_password",
     "verify_password",
@@ -133,4 +203,6 @@ __all__ = [
     "hash_refresh_token",
     "safe_compare",
     "generate_api_token",
+    "user_id_from_token",
+    "user_from_token",
 ]

@@ -167,6 +167,9 @@ class AutoSuSettings:
     speech_check_before_burn: bool = True
     # Always-on (transparently applied for both modes). No user toggle.
     audio_polish: bool = True
+    # AI polish API key (Optional — falls back to MINIMAX_API_KEY env var).
+    # Stored locally; sent to the engine via env override on each job.
+    audio_polish_api_key: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AutoSuSettings":
@@ -214,6 +217,7 @@ class AutoSuSettings:
             max_syllables_per_line=max(1, min(40, int(data.get("max_syllables_per_line", 1) or 1))),
             speech_check_before_burn=True,
             audio_polish=True,
+            audio_polish_api_key=str(data.get("audio_polish_api_key") or "").strip(),
         )
 
     def to_dict(self) -> dict[str, Any]:

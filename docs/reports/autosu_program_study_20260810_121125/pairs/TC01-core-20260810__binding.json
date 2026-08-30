@@ -1,0 +1,77 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "verdict": "FAIL",
+  "pair_verdict": "FAIL",
+  "failure_reason": "The UI captured five required screenshots and the upload init/chunk API evidence, but the browser-side collectSettings() exception prevented upload_complete, job creation, worker execution, and result/audio verification.",
+  "screenshots": [
+    "screenshots/TC01_01_open_page.png",
+    "screenshots/TC01_02_input_ready.png",
+    "screenshots/TC01_03_click_generate.png",
+    "screenshots/TC01_04_result_state.png",
+    "screenshots/TC01_05_audio_ready_or_error.png"
+  ],
+  "api_files": [
+    "api/request.json",
+    "api/response.json",
+    "api/timing.json",
+    "api/upload_chunk_request.json",
+    "api/upload_chunk_response.json",
+    "api/upload_chunk_timing.json",
+    "api/upload_complete_request.json",
+    "api/upload_complete_response.json",
+    "api/runtime_request.json",
+    "api/runtime_response.json",
+    "api/runtime_timing.json",
+    "api/cancel_route_probe.json",
+    "api/sse_auth_probe.json"
+  ],
+  "request_id": "TC01-core-20260810",
+  "request_id_match": true,
+  "request_id_observed_in": [
+    "api/request.json",
+    "api/response.json",
+    "api/upload_chunk_request.json",
+    "api/upload_chunk_response.json",
+    "api/runtime_request.json",
+    "api/runtime_response.json"
+  ],
+  "ui_mode": "accuracy",
+  "api_mode": "accuracy",
+  "mode_match": true,
+  "input_sha256": "65CCC27FD60157BEBF8CEDF8C36EC4317294DFFD3231211E883DCB39A4494413",
+  "chunk_body_sha256": "65CCC27FD60157BEBF8CEDF8C36EC4317294DFFD3231211E883DCB39A4494413",
+  "input_hash_match": true,
+  "text_hash": "a752027b0fcb48ab37de73f7e2b18009b617e719d258534beb52cbc2ef27595c",
+  "text_hash_source": "Browser main-text hash captured on the Settings result page; this media-only flow has no user transcript-text field",
+  "text_hash_match": "not_applicable",
+  "completeness": {
+    "required_ui_screenshots": 5,
+    "captured_ui_screenshots": 5,
+    "required_api_minimum_files": 3,
+    "captured_api_minimum_files": 3,
+    "required_job_flow_stages": ["upload_init", "upload_chunk", "upload_complete", "job_created", "result_state"],
+    "observed_job_flow_stages": ["upload_init", "upload_chunk"],
+    "missing_job_flow_stages": ["upload_complete", "job_created", "result_state"],
+    "value_pct": 80,
+    "gate_passed": false
+  },
+  "consistency": {
+    "request_id_match": true,
+    "mode_match": true,
+    "input_hash_match": true,
+    "text_hash_match": "not_applicable",
+    "value_pct": 100,
+    "gate_passed": true
+  },
+  "checks_passed": 11,
+  "checks_total": 12,
+  "critical_errors": 1,
+  "root_cause_class": "code",
+  "root_cause": "static/index.html removed the AI-polish toggle because polish is always on, but static/app.js:555 still dereferences #opt-spellfix.checked.",
+  "corrective_plan": [
+    "Remove the stale DOM dereference or provide a compatibility value for always-on AI polish.",
+    "Add a browser regression test that selects a real media file and asserts /api/uploads/{upload_id}/complete is sent.",
+    "Rerun the full paired matrix against the same packaged build before any PASS decision."
+  ]
+}

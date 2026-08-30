@@ -1,0 +1,9 @@
+{
+  "pair_id": "TC01-membership-20260830",
+  "measurements_ms": {
+    "TC01-membership-api-20260830": 434.406,
+    "TC01-membership-me-20260830": 32.552
+  },
+  "measured_with": "PowerShell Stopwatch",
+  "secrets_redacted": true
+}

@@ -1,0 +1,7 @@
+{
+  "request_id": "AUTOSU_REMOTE_INSTALL_44444_20260830_123028",
+  "network_probe": {"result": "PASS", "duration_ms": "not separately instrumented in this run"},
+  "public_key_probe": {"start": "2026-08-30T12:31:48.7319037+07:00", "end": "2026-08-30T12:31:49.0155910+07:00", "duration_ms": 284, "exit_code": 255},
+  "password_probe": {"attempts": 2, "duration": "interactive PTY duration not instrumented", "result": "FAIL_PERMISSION_DENIED"},
+  "screenshot_probe": {"result": "FAIL_INVALID_DISPLAY_HANDLE", "captured_historical_context": true}
+}

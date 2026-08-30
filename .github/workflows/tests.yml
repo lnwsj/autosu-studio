@@ -1,0 +1,45 @@
+name: tests
+
+on:
+  push:
+    branches: [main, 64gb, "*"]
+  pull_request:
+    branches: [main, 64gb]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install system ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio
+
+      - name: Run tests
+        env:
+          # Tell pytest to skip GPU-requiring paths and avoid network.
+          APP_AUTH_SECRET: test-secret-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          CORS_ORIGINS: ""
+          APP_DB_PATH: /tmp/autosu-test.db
+          APP_DATA_DIR: /tmp/autosu-test-data
+        run: |
+          pytest tests/ -v --tb=short --maxfail=5
+
+      - name: Lint (optional, future)
+        run: |
+          echo "Lint step placeholder — add ruff/mypy later"

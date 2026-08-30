@@ -1,0 +1,39 @@
+{
+  "pair_id": "TC01-membership-20260830",
+  "responses": [
+    {
+      "request_id": "TC01-membership-api-20260830",
+      "status": 200,
+      "body": {
+        "user": {
+          "id": 3,
+          "email": "evidence.ui.20260830@example.com",
+          "display_name": "Browser Evidence User",
+          "role": "user",
+          "plan": "free",
+          "status": "active",
+          "created_at": "2026-08-30T05:58:06.402621+00:00"
+        },
+        "access_token": "<REDACTED>",
+        "refresh_token": "<REDACTED>",
+        "access_expires_at": 1788071296,
+        "refresh_expires_at": 1790662396
+      }
+    },
+    {
+      "request_id": "TC01-membership-me-20260830",
+      "status": 200,
+      "body": {
+        "id": 3,
+        "email": "evidence.ui.20260830@example.com",
+        "display_name": "Browser Evidence User",
+        "role": "user",
+        "plan": "free",
+        "status": "active",
+        "created_at": "2026-08-30T05:58:06.402621+00:00",
+        "updated_at": "2026-08-30T05:58:06.402621+00:00"
+      }
+    }
+  ],
+  "secrets_redacted": true
+}

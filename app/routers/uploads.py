@@ -33,6 +33,13 @@ CHUNK_SIZE_DEFAULT = 8 * 1024 * 1024  # 8 MB per chunk
 MAX_FILE_SIZE = 500 * 1024 * 1024  # 500 MB hard cap
 ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".ts", ".m2ts", ".mts"}
 
+# Per-upload state (in-memory). In production with multiple workers this
+# should be moved to Redis or the DB — for now an in-process dict is
+# enough since we have a single worker thread.
+import threading as _threading
+_UPLOAD_STATES: dict[str, dict] = {}
+_UPLOAD_STATES_LOCK = _threading.Lock()
+
 
 def _safe_filename(name: str) -> str:
     raw = Path(str(name or "")).name.strip()
@@ -62,6 +69,15 @@ def init_upload(
     if ext and ext not in ALLOWED_EXTS:
         raise HTTPException(status_code=400, detail=f"extension {ext} not allowed")
     upload_id = str(uuid.uuid4())
+    # Track cumulative bytes server-side. Without this, a client could
+    # call /init with size=1, then upload thousands of chunks unbounded
+    # (M8 DoS surface).
+    with _UPLOAD_STATES_LOCK:
+        _UPLOAD_STATES[upload_id] = {
+            "declared_size": size,
+            "received_bytes": 0,
+            "user_id": int(user["id"]),
+        }
     return {
         "upload_id": upload_id,
         "chunk_size": CHUNK_SIZE_DEFAULT,
@@ -81,7 +97,26 @@ async def upload_chunk(
     body = await request.body()
     if not body:
         raise HTTPException(status_code=400, detail="empty chunk")
-    # Store chunks in a flat file with offsets
+    # M8: cap cumulative upload size per upload_id. If the client tries
+    # to exceed MAX_FILE_SIZE, reject the chunk and abort the upload.
+    with _UPLOAD_STATES_LOCK:
+        state = _UPLOAD_STATES.get(upload_id)
+        if state is None:
+            # No init state — could be a stale upload; reject.
+            raise HTTPException(status_code=400, detail="upload not initialized")
+        if state["user_id"] != int(user["id"]):
+            # Don't leak whether upload_id exists for another user.
+            raise HTTPException(status_code=404, detail="upload not found")
+        new_total = state["received_bytes"] + len(body)
+        if new_total > MAX_FILE_SIZE:
+            # Clean up state to release the slot.
+            _UPLOAD_STATES.pop(upload_id, None)
+            raise HTTPException(
+                status_code=413,
+                detail=f"upload exceeds max size: {new_total} > {MAX_FILE_SIZE}",
+            )
+        state["received_bytes"] = new_total
+
     user_id = int(user["id"])
     base_dir = UPLOAD_DIR / str(user_id) / upload_id
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -91,6 +126,7 @@ async def upload_chunk(
         "upload_id": upload_id,
         "index": index,
         "received": len(body),
+        "received_total": new_total,
         "received_at": time.time(),
     }
 
@@ -103,16 +139,26 @@ async def complete_upload(
 ) -> dict:
     """Assemble all chunks into the final file and create a new autosu job."""
     user_id = int(user["id"])
+    with _UPLOAD_STATES_LOCK:
+        state = _UPLOAD_STATES.get(upload_id)
+        if state is None or state["user_id"] != user_id:
+            raise HTTPException(status_code=404, detail="upload not found")
     base_dir = UPLOAD_DIR / str(user_id) / upload_id
     if not base_dir.exists():
         raise HTTPException(status_code=404, detail="upload not found")
     filename = _safe_filename(str(payload.get("filename", "")))
     settings = dict(payload.get("settings") or {})
-    # Assemble chunks in order
+    # M13: merge per-user subtitle trim defaults so the job carries a full
+    # resolved settings dict (caller-supplied keys win).
+    try:
+        from . import subtitle_trim as _trim_router
+        settings = _trim_router.merge_user_subtitle_trim_settings(user_id, settings)
+    except Exception as _exc:  # pragma: no cover
+        # Continue with request-supplied settings only.
+        pass
     chunks = sorted(base_dir.glob("chunk_*.part"))
     if not chunks:
         raise HTTPException(status_code=400, detail="no chunks uploaded")
-    # Pre-allocate the job_id so the final path is stable
     job_id = str(uuid.uuid4())
     final_dir = UPLOAD_DIR / str(user_id) / job_id
     final_dir.mkdir(parents=True, exist_ok=True)
@@ -126,11 +172,13 @@ async def complete_upload(
             sha.update(data)
             total += len(data)
             c.unlink(missing_ok=True)
-    # remove the upload_id dir
     try:
         base_dir.rmdir()
     except Exception:
         pass
+    # Clear upload state.
+    with _UPLOAD_STATES_LOCK:
+        _UPLOAD_STATES.pop(upload_id, None)
     # Create job
     job = job_service.create_autosu_job(
         user_id=user_id,
@@ -158,4 +206,6 @@ def abort_upload(
     base_dir = UPLOAD_DIR / str(user_id) / upload_id
     if base_dir.exists():
         shutil.rmtree(base_dir, ignore_errors=True)
+    with _UPLOAD_STATES_LOCK:
+        _UPLOAD_STATES.pop(upload_id, None)
     return {"ok": True, "aborted": True}

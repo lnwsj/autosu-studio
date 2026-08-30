@@ -280,7 +280,6 @@ class JobWorker(threading.Thread):
             return
 
         # settings override
-        # settings override
         try:
             import json
             overrides = json.loads(str(job_row.get("settings_json", "{}")))
@@ -333,6 +332,14 @@ class JobWorker(threading.Thread):
             j = job_service.get_job(job_id, user_id=user_id)
             return bool(j and j.status == "cancelled")
 
+        # Plumb the per-user AI polish API key into the engine via ContextVar.
+        # This is thread-safe + async-safe — concurrent requests/jobs can't
+        # observe each other's key. Replaces the previous os.environ mutation
+        # which leaked the key across concurrent requests.
+        from ..core.autosu_engine import _CURRENT_POLISH_KEY as _polish_key_var
+        _injected_key = (getattr(job_settings, "audio_polish_api_key", "") or "").strip()
+        _key_token = _polish_key_var.set(_injected_key) if _injected_key else None
+
         try:
             result = run_autosu_on_outputs(
                 [input_path],
@@ -346,6 +353,9 @@ class JobWorker(threading.Thread):
             job_service.append_event(job_id, err, level="error")
             job_service.fail_job(job_id, error=err)
             return
+        finally:
+            if _key_token is not None:
+                _polish_key_var.reset(_key_token)
         if _is_cancelled():
             # clean partial outputs
             for p in (result.get("outputs") or []):
@@ -389,14 +399,24 @@ class JobWorker(threading.Thread):
 # Stale-job recovery (called once on startup)
 # ---------------------------------------------------------------------------
 def recover_stale_jobs(stale_minutes: int = 30) -> list[str]:
-    """Mark long-running 'running' jobs as 'error' so the worker can pick them up cleanly."""
+    """Mark stale 'running' jobs as 'error' so the worker can pick them up cleanly.
+
+    A job is considered stale only when ALL of:
+      - status = 'running'
+      - started_at is set (the old OR started_at='' branch was a no-op
+        because every job gets started_at set when claimed)
+      - started_at < cutoff (worker hasn't heartbeat'd in stale_minutes)
+      - finished_at is empty (defensive — finished jobs shouldn't be running)
+    """
     from datetime import datetime, timedelta, timezone
 
     cutoff = (datetime.now(timezone.utc) - timedelta(minutes=stale_minutes)).isoformat()
     conn = get_connection()
     rows = conn.execute(
         "SELECT id FROM jobs WHERE status = 'running' "
-        "AND (started_at = '' OR started_at < ?)",
+        "AND started_at != '' AND started_at IS NOT NULL "
+        "AND started_at < ? "
+        "AND (finished_at = '' OR finished_at IS NULL)",
         (cutoff,),
     ).fetchall()
     recovered: list[str] = []

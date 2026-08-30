@@ -20,27 +20,19 @@ router = APIRouter()
 
 
 async def _authenticate(websocket: WebSocket, token: str | None) -> dict | None:
-    """Validate JWT for WebSocket (token must be in ?token= query)."""
+    """Validate JWT for WebSocket (token must be in ?token= query).
+
+    Uses the shared `user_from_token` helper (M1) so we share the same
+    auth semantics with deps.py + jobs.py SSE.
+    """
     if not token:
         return None
     try:
-        from ..security import decode_access_token
-        from ..db import get_connection
-
-        payload = decode_access_token(token)
-        if not payload:
+        from ..security import user_from_token
+        user = user_from_token(token)
+        if not user or str(user.get("status", "active")).lower() == "suspended":
             return None
-        uid = int(payload.get("sub", 0))
-        if not uid:
-            return None
-        conn = get_connection()
-        row = conn.execute(
-            "SELECT id, email, display_name, role, plan, status, created_at, updated_at "
-            "FROM users WHERE id = ?", (uid,),
-        ).fetchone()
-        if not row or str(row["status"]).lower() == "suspended":
-            return None
-        return dict(row)
+        return user
     except Exception:
         return None
 

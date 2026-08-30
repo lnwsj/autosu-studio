@@ -6,10 +6,49 @@ The original code had scattered `os.getenv(...)` calls; this centralises them.
 """
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+_INSECURE_DEFAULT_SECRETS = {
+    "autosu-studio-change-me-in-production",
+    "autosu-studio-change-me-please-this-is-not-secure",
+}
+
+
+def _auto_auth_secret() -> str:
+    """Return APP_AUTH_SECRET if set; otherwise generate a strong random one
+    and persist it to .env so subsequent boots are stable.
+
+    If the secret is left at the public default shipped in `.env.example`,
+    this is a SECURITY risk — we replace it on first start.
+    """
+    import os as _os
+    raw = _os.getenv("APP_AUTH_SECRET", "").strip()
+    if raw and raw not in _INSECURE_DEFAULT_SECRETS:
+        return raw
+    new_secret = secrets.token_urlsafe(64)
+    # Best-effort persist to .env (developer convenience; production should
+    # use a secret manager).
+    try:
+        env_path = Path(__file__).resolve().parent.parent / ".env"
+        if env_path.exists():
+            text = env_path.read_text(encoding="utf-8")
+            if "APP_AUTH_SECRET=" in text:
+                import re as _re
+                text = _re.sub(
+                    r"^APP_AUTH_SECRET=.*$",
+                    f"APP_AUTH_SECRET={new_secret}",
+                    text,
+                    flags=_re.M,
+                )
+                env_path.write_text(text, encoding="utf-8")
+    except Exception:
+        pass
+    return new_secret
 
 
 # ---------------------------------------------------------------------------
@@ -19,21 +58,27 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # where static/ and bundled ffmpeg live. The runtime data dir (db, uploads,
 # outputs) should live next to the .exe so it persists across runs.
 import sys as _sys
+import os as _os
 
 if getattr(_sys, "frozen", False):
     _BUNDLE_DIR = Path(_sys._MEIPASS)  # type: ignore[attr-defined]
     APP_DIR = Path(_sys.executable).resolve().parent
-    DATA_DIR = APP_DIR / "data"
-    UPLOAD_DIR = DATA_DIR / "uploads"
-    OUTPUT_DIR = DATA_DIR / "outputs"
-    DB_PATH = DATA_DIR / "autosu.db"
 else:
     _BUNDLE_DIR = Path(__file__).resolve().parent.parent
     APP_DIR = _BUNDLE_DIR
+
+# Allow tests + ops to override DATA_DIR via env var. Falls back to
+# `<APP_DIR>/data` (production default).
+_DATA_DIR_OVERRIDE = _os.getenv("APP_DATA_DIR", "").strip()
+if _DATA_DIR_OVERRIDE:
+    DATA_DIR = Path(_DATA_DIR_OVERRIDE)
+else:
     DATA_DIR = APP_DIR / "data"
-    UPLOAD_DIR = DATA_DIR / "uploads"
-    OUTPUT_DIR = DATA_DIR / "outputs"
-    DB_PATH = DATA_DIR / "autosu.db"
+UPLOAD_DIR = DATA_DIR / "uploads"
+OUTPUT_DIR = DATA_DIR / "outputs"
+# DB_PATH is also env-overridable (APP_DB_PATH) so tests can use a temp file.
+_DB_PATH_OVERRIDE = _os.getenv("APP_DB_PATH", "").strip()
+DB_PATH = Path(_DB_PATH_OVERRIDE) if _DB_PATH_OVERRIDE else (DATA_DIR / "autosu.db")
 
 
 def get_bundle_dir() -> Path:
@@ -70,14 +115,18 @@ class Settings(BaseSettings):
 
     # ---- Auth ----
     auth_required: bool = Field(default=True)
-    auth_secret: str = Field(default="autosu-studio-change-me-in-production")
+    # Default is auto-generated at startup if the env var is missing or still
+    # set to the public demo value. See _auto_auth_secret() above.
+    auth_secret: str = Field(default_factory=_auto_auth_secret)
     auth_access_ttl_sec: int = Field(default=60 * 15)  # 15 min
     auth_refresh_ttl_sec: int = Field(default=60 * 60 * 24 * 30)  # 30 days
     # bcrypt rounds (12 = good default; raise to 14 for prod if CPU allows)
     bcrypt_rounds: int = Field(default=12)
 
     # ---- CORS ----
-    cors_origins: str = Field(default="*")  # comma-separated; "*" = allow all
+    # Default is empty (no CORS) — operators must explicitly allow origins.
+    # "*" is still accepted but logs a warning at startup.
+    cors_origins: str = Field(default="")  # comma-separated; "*" = allow all
 
     # ---- FFmpeg ----
     ffmpeg_path: str = Field(default="")
@@ -129,8 +178,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         raw = (self.cors_origins or "").strip()
-        if not raw or raw == "*":
+        if raw == "*":
             return ["*"]
+        if not raw:
+            return []  # empty = no CORS allowed (safe default)
         return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 

@@ -1,0 +1,33 @@
+{
+  "matrix_id": "ssh_sjnb3050ti_20260830_122031",
+  "test_type": "ssh_terminal_probe",
+  "browser_ui_required": false,
+  "browser_ui_api_pair_gate": "NOT_APPLICABLE_SSH",
+  "testcases": [
+    {
+      "id": "SSH-01",
+      "title": "Authenticate sj55 to sjnb3050ti and run read-only identity probe",
+      "status": "PASS",
+      "pair_id": "SSH_sjnb3050ti_20260830_122031",
+      "checks": [
+        {"id": "SSH-01-DNS", "result": "PASS", "evidence": "logs/preflight.log"},
+        {"id": "SSH-01-TCP22", "result": "PASS", "evidence": "logs/preflight.log"},
+        {"id": "SSH-01-AUTH", "result": "PASS", "evidence": "api/response.json; logs/ssh_session.log"},
+        {"id": "SSH-01-IDENTITY", "result": "PASS", "evidence": "api/response.json"},
+        {"id": "SSH-01-CLOSE", "result": "PASS", "evidence": "api/response.json"},
+        {"id": "SSH-01-SECRET-SCAN", "result": "PASS", "evidence": "report.md; report.html; JSON and log pack"}
+      ],
+      "browser_screenshot": "NOT_APPLICABLE_SSH",
+      "http_api_request_response": "NOT_APPLICABLE_SSH",
+      "protocol_request_response": {
+        "request": "api/request.json",
+        "response": "api/response.json",
+        "timing": "api/timing.json"
+      },
+      "verdict": "PASS_PROTOCOL_PAIR"
+    }
+  ],
+  "checks_passed": 8,
+  "checks_total": 8,
+  "critical_errors": 0
+}

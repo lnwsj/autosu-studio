@@ -1,0 +1,28 @@
+{
+  "request_id": "AI_FULL_DEV_CLOSEOUT_20260830_122031",
+  "requests": [
+    {
+      "method": "PATCH",
+      "endpoint": "/api/plans/2594/status",
+      "body": {
+        "status": "done",
+        "actor": "ai-full-dev-bot",
+        "project": "autosu-studio",
+        "site": "ssh://sjnb3050ti",
+        "evidence": "docs/reports/ssh_sjnb3050ti_20260830_122031/report.html; docs/reports/ssh_sjnb3050ti_20260830_122031/summary.json"
+      }
+    },
+    {
+      "method": "PATCH",
+      "endpoint": "/api/activities/13344/status",
+      "body": {
+        "status": "done",
+        "actor": "ai-full-dev-bot",
+        "project": "autosu-studio",
+        "site": "ssh://sjnb3050ti",
+        "evidence": "docs/reports/ssh_sjnb3050ti_20260830_122031/report.html; docs/reports/ssh_sjnb3050ti_20260830_122031/summary.json"
+      }
+    }
+  ],
+  "raw_x_ai_token_persisted": false
+}

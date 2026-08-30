@@ -1,0 +1,25 @@
+{
+  "request_id": "SSH_sjnb3050ti_20260830_122031",
+  "protocol": "ssh",
+  "target_hostname": "sjnb3050ti",
+  "resolved_ipv4": "100.120.135.44",
+  "port": 22,
+  "username": "sj55",
+  "authentication": "interactive password supplied out-of-band; value redacted",
+  "ssh_options": {
+    "ConnectTimeout": 15,
+    "ConnectionAttempts": 1,
+    "StrictHostKeyChecking": "accept-new",
+    "PreferredAuthentications": "password",
+    "PubkeyAuthentication": "no"
+  },
+  "remote_commands": [
+    "whoami",
+    "hostname",
+    "pwd",
+    "id -u",
+    "exit"
+  ],
+  "read_only_probe": true,
+  "raw_secret_persisted": false
+}

@@ -21,6 +21,7 @@ const Store = {
   activeUpload: null,  // { upload_id, filename, size, file, xhr }
   selectedTemplate: 'yellow_pop',
 };
+let setAuthMode = null;
 
 // ---------------------------------------------------------------------------
 // 2. UTILITIES
@@ -46,6 +47,7 @@ const fmt = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pathBasename = (value) => String(value || '').split(/[\\/]/).pop();
 
 // ---------------------------------------------------------------------------
 // 3. API CLIENT (with auto-refresh)
@@ -108,8 +110,9 @@ async function tryRefresh() {
     if (!resp.ok) return false;
     const data = await resp.json();
     Store.accessToken = data.access_token;
-    // Note: refresh endpoint currently only returns access_token; we keep the
-    // existing refresh_token unless server rotates (TODO).
+    // Refresh tokens are rotated by the server. Persist the replacement so a
+    // browser reopened after the access token expires can still recover.
+    if (data.refresh_token) Store.refreshToken = data.refresh_token;
     Auth.persist();
     return true;
   } catch {
@@ -171,17 +174,14 @@ const Auth = {
     Store.user = null;
     Store.accessToken = null;
     Store.refreshToken = null;
+    Notifications.reset();
     localStorage.removeItem(LS_KEY);
     if (wasGuest) {
-      // For guest, signing out = creating a fresh guest (no real "logout")
-      try {
-        const data = await api('POST', '/api/auth/guest', null, { noAuth: true });
-        Auth.setSession(data);
-        await afterLogin();
-        return;
-      } catch (err) {
-        console.warn('re-guest failed:', err);
-      }
+      // The guest-shell button is a real path into membership registration;
+      // silently creating another guest made the existing member system
+      // unreachable from the normal first-run UI.
+      showAuthScreen('register');
+      return;
     }
     showAuthScreen();
   },
@@ -190,6 +190,147 @@ const Auth = {
     Store.user = me;
     Auth.persist();
     return me;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 4.5. PERSISTENT NOTIFICATIONS
+// ---------------------------------------------------------------------------
+const Notifications = {
+  items: [],
+  unreadCount: 0,
+  pollingId: null,
+  initialized: false,
+  announcedForSession: false,
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    const trigger = $('#btn-notifications');
+    if (trigger) {
+      trigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const panel = $('#notification-panel');
+        if (panel?.classList.contains('hidden')) this.open();
+        else this.close();
+      });
+    }
+    const readAll = $('#btn-notifications-read-all');
+    if (readAll) readAll.addEventListener('click', () => this.markAllRead());
+    const list = $('#notification-list');
+    if (list) {
+      list.addEventListener('click', async (event) => {
+        const item = event.target.closest('[data-notification-id]');
+        if (!item) return;
+        const notificationId = item.dataset.notificationId;
+        const jobId = item.dataset.jobId || '';
+        await this.markRead(notificationId);
+        this.close();
+        if (jobId) location.hash = `#/jobs/${jobId}`;
+      });
+    }
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('#notification-wrap')) this.close();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && Store.accessToken) this.refresh({ announce: false });
+    });
+  },
+  open() {
+    const panel = $('#notification-panel');
+    const trigger = $('#btn-notifications');
+    panel?.classList.remove('hidden');
+    trigger?.setAttribute('aria-expanded', 'true');
+  },
+  close() {
+    const panel = $('#notification-panel');
+    const trigger = $('#btn-notifications');
+    panel?.classList.add('hidden');
+    trigger?.setAttribute('aria-expanded', 'false');
+  },
+  async refresh({ announce = false } = {}) {
+    if (!Store.accessToken) return;
+    try {
+      const data = await api('GET', '/api/notifications?limit=50');
+      this.items = Array.isArray(data.notifications) ? data.notifications : [];
+      this.unreadCount = Number(data.unread_count || 0);
+      this.render();
+      if (announce && this.unreadCount > 0 && !this.announcedForSession) {
+        this.announcedForSession = true;
+        const newest = this.items.find((n) => !String(n.read_at || '').trim());
+        const subject = newest?.title || 'You have unread notifications';
+        toast(`${subject} (${this.unreadCount} unread)`, 'info', 6000);
+      }
+    } catch (err) {
+      // A notification refresh must never block the main app from opening.
+      console.warn('Failed to load notifications:', err);
+    }
+  },
+  render() {
+    const badge = $('#notification-badge');
+    if (badge) {
+      badge.textContent = this.unreadCount > 99 ? '99+' : String(this.unreadCount);
+      badge.classList.toggle('hidden', this.unreadCount <= 0);
+    }
+    const list = $('#notification-list');
+    if (!list) return;
+    if (!this.items.length) {
+      list.innerHTML = '<div class="notification-empty">No notifications yet.</div>';
+      return;
+    }
+    list.innerHTML = this.items.map((n) => {
+      const unread = !String(n.read_at || '').trim();
+      return `
+        <button class="notification-item ${unread ? 'unread' : ''}"
+                type="button" data-notification-id="${escapeHtml(n.id)}"
+                data-job-id="${escapeHtml(n.job_id || '')}">
+          <span class="notification-item-title"><span class="notification-item-dot"></span>${escapeHtml(n.title)}</span>
+          <span class="notification-item-message">${escapeHtml(n.message)}</span>
+          <span class="notification-item-time">${escapeHtml(fmt.date(n.created_at))}</span>
+        </button>
+      `;
+    }).join('');
+  },
+  async markRead(notificationId) {
+    try {
+      await api('PATCH', `/api/notifications/${encodeURIComponent(notificationId)}/read`);
+      const item = this.items.find((n) => String(n.id) === String(notificationId));
+      if (item && !String(item.read_at || '').trim()) {
+        item.read_at = new Date().toISOString();
+        this.unreadCount = Math.max(0, this.unreadCount - 1);
+        this.render();
+      }
+    } catch (err) {
+      toast(`Failed to mark notification read: ${err.message}`, 'error');
+    }
+  },
+  async markAllRead() {
+    if (!this.unreadCount) return;
+    try {
+      await api('POST', '/api/notifications/read-all');
+      this.items.forEach((n) => { if (!String(n.read_at || '').trim()) n.read_at = new Date().toISOString(); });
+      this.unreadCount = 0;
+      this.render();
+    } catch (err) {
+      toast(`Failed to mark notifications read: ${err.message}`, 'error');
+    }
+  },
+  startPolling() {
+    this.stopPolling();
+    this.pollingId = window.setInterval(() => {
+      if (Store.accessToken && !document.hidden) this.refresh({ announce: false });
+    }, 15000);
+  },
+  stopPolling() {
+    if (this.pollingId) window.clearInterval(this.pollingId);
+    this.pollingId = null;
+  },
+  reset() {
+    this.stopPolling();
+    this.items = [];
+    this.unreadCount = 0;
+    this.announcedForSession = false;
+    this.close();
+    this.render();
   },
 };
 
@@ -286,10 +427,11 @@ function showView(id) {
 // ---------------------------------------------------------------------------
 // 7. AUTH SCREEN
 // ---------------------------------------------------------------------------
-function showAuthScreen() {
+function showAuthScreen(mode = 'login') {
   $('#auth-screen').classList.remove('hidden');
   $('#app-shell').classList.add('hidden');
   $('#app-loading').classList.add('hidden');
+  if (setAuthMode) setAuthMode(mode);
 }
 
 function showApp() {
@@ -323,6 +465,7 @@ function setupAuthScreen() {
     $('#auth-error').textContent = '';
     $('#auth-form').reset();
   };
+  setAuthMode = setMode;
   $$('.auth-tab').forEach((t) => t.addEventListener('click', () => setMode(t.dataset.tab)));
   // Guest button: instant anon access
   const guestBtn = $('#auth-guest');
@@ -386,6 +529,8 @@ async function afterLogin() {
   }
   showApp();
   NewJobPage.renderTemplates();
+  await Notifications.refresh({ announce: true });
+  Notifications.startPolling();
 }
 
 // ---------------------------------------------------------------------------
@@ -531,6 +676,7 @@ const NewJobPage = {
       item.jobId = complete.job_id;
       item.status = 'done';
       NewJobPage.renderQueue();
+      toast('Job queued on the server — you can close the browser; subtitle processing will continue.', 'info', 6000);
       // Navigate to first job detail
       if (idx === 0 || !NewJobPage._navigated) {
         NewJobPage._navigated = true;
@@ -1115,8 +1261,8 @@ const JobDetail = {
     const before = document.getElementById('jd-compare-before');
     const after = document.getElementById('jd-compare-after');
     if (!before || !after) return;
-    const beforeUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent((j.input_path.split('/').pop()))}`;
-    const afterUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent(outMp4.split('/').pop())}`;
+    const beforeUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent(pathBasename(j.input_path))}`;
+    const afterUrl = `${API}/api/jobs/${j.id}/download/${encodeURIComponent(pathBasename(outMp4))}`;
     // Avoid reloading same video when user just clicks refresh
     if (before.src !== beforeUrl) { before.src = beforeUrl; before.load(); }
     if (after.src !== afterUrl) { after.src = afterUrl; after.load(); }
@@ -1325,6 +1471,21 @@ const SettingsPage = {
           <input id="set-speech-check" type="checkbox" ${s.speech_check_before_burn ? 'checked' : ''} />
         </label>
       </div>
+      <div class="api-key-block">
+        <label class="api-key-row">
+          <span data-i18n="settings.api_key_label">AI polish API key</span>
+          <input id="set-api-key" type="password" autocomplete="off"
+                 placeholder="${escapeHtml(t('settings.api_key_placeholder'))}" />
+        </label>
+        <p class="form-hint" data-i18n="settings.api_key_help">
+          Optional — leave blank to use the system default. Get a key from your AI platform account.
+        </p>
+        <p class="form-hint api-key-status" id="api-key-status">
+          ${s.audio_polish_api_key
+            ? `<span data-i18n="settings.api_key_set">✅ AI polish API key is set</span>`
+            : `<span data-i18n="settings.api_key_missing">⚠️ No API key — AI polish will be skipped.</span>`}
+        </p>
+      </div>
     `;
   },
   async saveProfile() {
@@ -1345,6 +1506,11 @@ const SettingsPage = {
       font_size: parseInt($('#set-font-size').value, 10) || 220,
       speech_check_before_burn: $('#set-speech-check').checked,
     };
+    // Only include api key if user typed a new value (blank = keep current).
+    const newKey = $('#set-api-key')?.value?.trim();
+    if (newKey) {
+      payload.audio_polish_api_key = newKey;
+    }
     try {
       await api('PUT', '/api/autosu/settings', payload);
       toast('AutoSu defaults saved', 'success');
@@ -2223,6 +2389,7 @@ async function main() {
   Theme.load();
   setupAuthScreen();
   Router.init();
+  Notifications.init();
   NewJobPage.init();
   Wizard.init();
   // Header buttons

@@ -1,0 +1,39 @@
+{
+  "pair_id": "TC02-browser-reopen-20260830",
+  "responses": [
+    {
+      "request_id": "TC02-notifications-api-20260830",
+      "status": 200,
+      "body": {
+        "notifications": [
+          {
+            "id": 3,
+            "job_id": "84fa2dca-59ee-4512-b602-cb957aa5b1de",
+            "kind": "job_done",
+            "title": "Subtitle job completed",
+            "message": "reopen-notification-subtitle.mp4 is ready. Open My Jobs to download the subtitle output.",
+            "created_at": "2026-08-30T05:58:55.445078+00:00",
+            "read_at": ""
+          }
+        ],
+        "unread_count": 1
+      }
+    },
+    {
+      "request_id": "TC02-refresh-api-20260830",
+      "status": 200,
+      "body": {
+        "access_token": "<REDACTED>",
+        "refresh_token": "<REDACTED_ROTATED>",
+        "access_expires_at": 1788071296,
+        "refresh_expires_at": 1790662396
+      }
+    },
+    {
+      "request_id": "TC02-refresh-old-token-20260830",
+      "status": 401,
+      "body": null
+    }
+  ],
+  "secrets_redacted": true
+}

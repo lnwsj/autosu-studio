@@ -1,0 +1,41 @@
+{
+  "pair_id": "TC01-membership-20260830",
+  "testcase_id": "TC01",
+  "title": "สมาชิก: login/me และสถานะบัญชีบนหน้า Settings",
+  "screenshots": [
+    "screenshots/TC01_01_open_page.png",
+    "screenshots/TC01_02_input_ready.png",
+    "screenshots/TC01_03_click_generate.png",
+    "screenshots/TC01_04_result_state.png",
+    "screenshots/TC01_05_audio_ready_or_error.png"
+  ],
+  "api": {
+    "request": "api/TC01_membership/request.json",
+    "response": "api/TC01_membership/response.json",
+    "timing": "api/TC01_membership/timing.json"
+  },
+  "request_ids": [
+    "TC01-membership-api-20260830",
+    "TC01-membership-me-20260830"
+  ],
+  "primary_request_id": "TC01-membership-api-20260830",
+  "mode": "membership",
+  "text_hash": "sha256:039224c7b14eaab0f36265b5eb1e6c8c7bb288686120f911523c9bac9f27e4c6",
+  "consistency": {
+    "account_email_matches_ui_and_api": true,
+    "role_matches_ui_and_api": true,
+    "plan_matches_ui_and_api": true,
+    "status_matches_ui_and_api": true,
+    "mode_text_hash_match": true,
+    "request_response_ids_present": true
+  },
+  "checks": {
+    "screenshot_count": 5,
+    "api_request_present": true,
+    "api_response_present": true,
+    "api_timing_present": true,
+    "pair_complete": true,
+    "pair_consistent": true
+  },
+  "pair_verdict": "PASS"
+}

@@ -1,0 +1,20 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "upload_init",
+  "sent": true,
+  "method": "POST",
+  "url": "http://127.0.0.1:55517/api/uploads/init",
+  "headers": {
+    "authorization": "Bearer <redacted>",
+    "content-type": "application/json",
+    "x-request-id": "TC01-core-20260810"
+  },
+  "body": {
+    "filename": "study_input.mp4",
+    "size": 16648
+  },
+  "body_encoding": "json",
+  "ui_mode": "accuracy",
+  "input_sha256": "65CCC27FD60157BEBF8CEDF8C36EC4317294DFFD3231211E883DCB39A4494413"
+}

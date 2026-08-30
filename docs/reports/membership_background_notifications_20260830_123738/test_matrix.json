@@ -1,0 +1,81 @@
+{
+  "task_slug": "membership_background_notifications",
+  "run_id": "20260830_123738",
+  "gate": {
+    "pair_completeness_pct": 100,
+    "pair_consistency_pct": 100,
+    "checks_passed": 10,
+    "checks_total": 10,
+    "critical_errors": 0,
+    "all_required_artifacts_exist": true
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "FAIL",
+      "failure": "GET /api/gallery/recent returned HTTP 500 during browser open",
+      "root_cause": "gallery mapper used dict.get on sqlite3.Row",
+      "corrective_action": "Added _row_value adapter and replaced gallery row reads"
+    },
+    {
+      "attempt": 2,
+      "status": "PASS",
+      "result": "paired browser/API evidence complete; targeted test set passed"
+    }
+  ],
+  "testcases": [
+    {
+      "id": "TC01",
+      "name": "Membership login/me and account state",
+      "status": "PASS",
+      "pair_id": "TC01-membership-20260830",
+      "pair_binding": "pairs/TC01-membership-20260830__binding.json",
+      "screenshots": [
+        "screenshots/TC01_01_open_page.png",
+        "screenshots/TC01_02_input_ready.png",
+        "screenshots/TC01_03_click_generate.png",
+        "screenshots/TC01_04_result_state.png",
+        "screenshots/TC01_05_audio_ready_or_error.png"
+      ],
+      "api": {
+        "request": "api/TC01_membership/request.json",
+        "response": "api/TC01_membership/response.json",
+        "timing": "api/TC01_membership/timing.json"
+      },
+      "checks": {
+        "five_ui_screenshots": true,
+        "api_login_200": true,
+        "api_me_200": true,
+        "same_account_role_plan_status": true,
+        "pair_consistent": true
+      }
+    },
+    {
+      "id": "TC02",
+      "name": "Browser close/reopen and persistent completed-job notification",
+      "status": "PASS",
+      "pair_id": "TC02-browser-reopen-20260830",
+      "pair_binding": "pairs/TC02-browser-reopen-20260830__binding.json",
+      "screenshots": [
+        "screenshots/TC02_01_open_page.png",
+        "screenshots/TC02_02_input_ready.png",
+        "screenshots/TC02_03_click_generate.png",
+        "screenshots/TC02_04_result_state.png",
+        "screenshots/TC02_05_audio_ready_or_error.png"
+      ],
+      "api": {
+        "request": "api/TC02_browser_reopen/request.json",
+        "response": "api/TC02_browser_reopen/response.json",
+        "timing": "api/TC02_browser_reopen/timing.json"
+      },
+      "checks": {
+        "five_ui_screenshots": true,
+        "notification_list_200": true,
+        "unread_count_matches_badge": true,
+        "refresh_rotation_200": true,
+        "old_refresh_token_401": true,
+        "pair_consistent": true
+      }
+    }
+  ]
+}

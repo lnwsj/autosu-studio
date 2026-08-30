@@ -1,0 +1,10 @@
+{
+  "pair_id": "TC02-browser-reopen-20260830",
+  "measurements_ms": {
+    "TC02-notifications-api-20260830": 32.327,
+    "TC02-refresh-api-20260830": 35.273,
+    "TC02-refresh-old-token-20260830": 37.175
+  },
+  "measured_with": "PowerShell Stopwatch",
+  "secrets_redacted": true
+}

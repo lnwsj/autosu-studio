@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AutoSu Studio Program Study — FAIL</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101318;--panel:#1a2029;--line:#303947;--text:#edf2f7;--muted:#aab5c2;--red:#ff7d87;--amber:#ffd479;--green:#75e0a4;--blue:#8cc8ff}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:1180px;margin:0 auto;padding:28px}
+    h1{margin:.1em 0 .25em;font-size:2rem} h2{margin-top:2rem;border-bottom:1px solid var(--line);padding-bottom:.35rem} h3{margin-top:1.4rem}
+    .status{display:inline-block;padding:.28rem .65rem;border:1px solid var(--red);border-radius:999px;color:var(--red);font-weight:700}
+    .lead,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.metric{background:#121820;border:1px solid var(--line);border-radius:9px;padding:12px}.metric strong{display:block;font-size:1.35rem}.bad{color:var(--red)}.good{color:var(--green)}.warn{color:var(--amber)}
+    table{width:100%;border-collapse:collapse;background:#121820} th,td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top} th{color:var(--blue)}
+    code{color:#d5e8ff;background:#11161d;padding:.08em .3em;border-radius:4px} a{color:var(--blue)} li{margin:.35em 0}
+    .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.shots figure{margin:0;background:#121820;border:1px solid var(--line);padding:8px;border-radius:8px}.shots img{display:block;width:100%;height:auto;border-radius:5px}.shots figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+    .small{color:var(--muted);font-size:.9rem}
+  </style>
+</head>
+<body>
+<main>
+  <h1>AutoSu Studio — รายงานศึกษาโปรแกรมอย่างละเอียด</h1>
+  <p><span class="status">FAIL / NOT RELEASED</span></p>
+  <div class="lead">หลักฐานจาก current checkout, local FastAPI runtime, browser UI และ API ที่จับคู่ด้วย <code>TC01-core-20260810</code> รอบนี้ไม่ประกาศว่าโปรแกรมผ่านทั้งระบบ</div>
+
+  <h2>ขอบเขต</h2>
+  <ul>
+    <li>Project <code>autosu-studio</code>, repo <code>C:\Users\admin\Documents\codex\autosu-studio</code>, branch <code>64gb</code>, HEAD <code>da75fc9</code></li>
+    <li>Local runtime <code>http://127.0.0.1:55517</code>; isolated data root; real MP4 fixture 16,648 bytes</li>
+    <li>Notion context: <a href="https://www.notion.so/3435a17a475f818bae05c4dca1bb6aba">Second Brain Operating Rules</a></li>
+    <li>ไม่แก้ source และไม่ล้าง dirty worktree ของผู้ใช้</li>
+  </ul>
+
+  <h2>สรุป gate</h2>
+  <div class="grid">
+    <div class="metric"><strong class="bad">FAIL</strong>overall</div>
+    <div class="metric"><strong>5/5</strong>UI screenshots</div>
+    <div class="metric"><strong class="bad">80%</strong>pair completeness</div>
+    <div class="metric"><strong class="good">100%</strong>observed consistency</div>
+    <div class="metric"><strong class="bad">1</strong>critical error</div>
+    <div class="metric"><strong>83</strong>pytest passed</div>
+  </div>
+
+  <h2>TC01 — Guest → New Job → real MP4 → result/runtime</h2>
+  <div class="card">
+    <p><b>Observed:</b> guest auth/page render/upload init/chunk ผ่าน แต่เลือกไฟล์จริงแล้ว queue เป็น Error 100%; <code>/api/uploads/{upload_id}/complete</code> ไม่ถูกส่ง; My Jobs ไม่มี job; runtime API ตอบ 200 แต่ Model label บน UI ว่าง</p>
+    <table>
+      <tr><th>Stage</th><th>Evidence</th><th>Result</th></tr>
+      <tr><td>upload init</td><td><a href="api/request.json">request</a>, <a href="api/response.json">response</a>, <a href="api/timing.json">timing</a></td><td class="good">HTTP 200</td></tr>
+      <tr><td>upload chunk</td><td><a href="api/upload_chunk_request.json">request metadata</a>, <a href="api/upload_chunk_response.json">response</a>, <a href="api/upload_chunk_timing.json">timing</a></td><td class="good">HTTP 200; hash matched</td></tr>
+      <tr><td>upload complete/job</td><td><a href="api/upload_complete_request.json">not-sent request record</a>, <a href="api/upload_complete_response.json">no response record</a></td><td class="bad">FAIL</td></tr>
+      <tr><td>runtime</td><td><a href="api/runtime_request.json">request</a>, <a href="api/runtime_response.json">response</a>, <a href="api/runtime_timing.json">timing</a></td><td class="good">HTTP 200; UI/API field mismatch</td></tr>
+    </table>
+    <p>Pair binding: <a href="pairs/TC01-core-20260810__binding.json">TC01-core-20260810__binding.json</a> · Matrix: <a href="test_matrix.json">test_matrix.json</a> · Summary: <a href="summary.json">summary.json</a></p>
+  </div>
+
+  <h2>Browser screenshots</h2>
+  <div class="shots">
+    <figure><a href="screenshots/TC01_01_open_page.png"><img src="screenshots/TC01_01_open_page.png" alt="TC01 open page"></a><figcaption>01_open_page</figcaption></figure>
+    <figure><a href="screenshots/TC01_02_input_ready.png"><img src="screenshots/TC01_02_input_ready.png" alt="TC01 input ready"></a><figcaption>02_input_ready</figcaption></figure>
+    <figure><a href="screenshots/TC01_03_click_generate.png"><img src="screenshots/TC01_03_click_generate.png" alt="TC01 click generate error state"></a><figcaption>03_click_generate — error evidence</figcaption></figure>
+    <figure><a href="screenshots/TC01_04_result_state.png"><img src="screenshots/TC01_04_result_state.png" alt="TC01 result state"></a><figcaption>04_result_state</figcaption></figure>
+    <figure><a href="screenshots/TC01_05_audio_ready_or_error.png"><img src="screenshots/TC01_05_audio_ready_or_error.png" alt="TC01 runtime state"></a><figcaption>05_audio_ready_or_error</figcaption></figure>
+  </div>
+
+  <h2>RCA หลัก</h2>
+  <div class="card">
+    <h3 class="bad">F-UI-001 — Critical</h3>
+    <p><code>static/index.html:353-400</code> ไม่มี <code>#opt-spellfix</code> เพราะ UI ระบุว่า AI polish always on แต่ <code>static/app.js:547-556</code> ยังอ่าน <code>$('#opt-spellfix').checked</code>. การเรียกจาก <code>static/app.js:442</code>, <code>:526</code> และ <code>:644</code> จึง throw ก่อน complete. ดู <a href="logs/browser_console.log">browser_console.log</a>.</p>
+    <p>Corrective plan: ทำ settings contract ให้ตรงกัน, เพิ่ม regression ที่ตรวจ complete/job id, แล้ว rerun paired matrix กับ packaged build เดิมก่อนตัดสิน PASS</p>
+  </div>
+
+  <h2>Findings เพิ่มเติม</h2>
+  <ol>
+    <li><b>High — Cancel:</b> frontend เรียก POST cancel (<code>static/app.js:1187-1199</code>) แต่ router ไม่มี route นี้; <a href="api/cancel_route_probe.json">probe ได้ 404</a></li>
+    <li><b>High — Realtime auth:</b> frontend ส่ง query token (<code>static/app.js:825,918</code>); SSE backend ต้อง Bearer (<code>app/routers/jobs.py:346-375</code>); <a href="api/sse_auth_probe.json">probe ได้ 401</a>; WS query JWT อยู่ใน <code>app/routers/ws.py:1-47</code></li>
+    <li><b>High — Secret storage:</b> เอกสารระบุ encrypted-at-rest แต่ <code>app/core/autosu_settings.py:231-260</code> เขียน JSON ตรงด้วย <code>write_text()</code></li>
+    <li><b>High — Password:</b> <code>app/routers/auth.py:95-127</code> fallback hash password ใหม่โดยไม่มี current-password proof</li>
+    <li><b>High — Gallery:</b> <code>app/routers/gallery.py:94-164</code> คืน output paths และ public download ไม่ใช้ auth</li>
+    <li><b>Medium — Runtime UI:</b> API คืน <code>engine_mode</code> แต่ UI อ่าน <code>model_loaded</code> ที่ <code>static/app.js:1296-1300</code></li>
+    <li><b>Medium — PAT:</b> generator ใช้ <code>autosu_</code> แต่ API-token route สร้าง <code>asu_</code></li>
+  </ol>
+
+  <h2>Validation</h2>
+  <ul>
+    <li><a href="logs/pytest.log">pytest.log</a>: 83 passed, 0 failed, 1 warning</li>
+    <li>Python compileall PASS; Node syntax checks PASS</li>
+    <li>healthz/version/OpenAPI/gallery runtime probes HTTP 200 ใน isolated local process</li>
+  </ul>
+
+  <h2>ข้อจำกัดและ next step</h2>
+  <p>Browser failure ทำให้ยังไม่มีหลักฐาน ASR, spell-fix, subtitle burn, audio-ready หรือ output download แบบ end-to-end. ไม่มีการอ้าง production หรือ packaged-EXE pass. ต้องแก้ F-UI-001, rerun UI+API pair, แล้วค่อยตรวจ findings auth/realtime/secret/gallery/cancel ต่อ</p>
+  <p class="small">รายละเอียดครบอยู่ใน <a href="report.md">report.md</a>, <a href="summary.json">summary.json</a>, <a href="test_matrix.json">test_matrix.json</a> และ <a href="logs/source_inventory.log">source_inventory.log</a></p>
+</main>
+</body>
+</html>

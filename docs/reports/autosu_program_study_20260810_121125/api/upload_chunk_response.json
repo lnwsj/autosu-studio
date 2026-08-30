@@ -1,0 +1,17 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "upload_chunk",
+  "status": 200,
+  "response_headers": {
+    "x-request-id": "TC01-core-20260810",
+    "content-type": "application/json"
+  },
+  "body": {
+    "upload_id": "605d02d7-5697-484a-a1b9-25e925fd9e3e",
+    "index": 0,
+    "received": 16648,
+    "received_total": 16648,
+    "received_at": 1786338837.9281669
+  }
+}

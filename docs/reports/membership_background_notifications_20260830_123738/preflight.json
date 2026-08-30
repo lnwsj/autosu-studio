@@ -1,0 +1,13 @@
+{
+  "task_slug": "membership_background_notifications",
+  "project": "autosu-studio",
+  "site": "local:C:\\Users\\admin\\Documents\\codex\\autosu-studio",
+  "analysis": {
+    "membership_existing": true,
+    "membership_evidence": ["users.role", "users.plan", "users.status", "/api/auth/register", "/api/auth/login", "/api/auth/me"],
+    "server_worker_existing": true,
+    "persistent_notifications_existing": false,
+    "browser_close_requirement": "server-side worker plus persisted client session and notifications"
+  },
+  "planned_artifacts": ["report.md", "report.html", "summary.json", "test_matrix.json", "screenshots/", "api/", "pairs/", "logs/"]
+}

@@ -1,0 +1,11 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "sse_auth_contract_probe",
+  "method": "GET",
+  "url": "http://127.0.0.1:55517/api/jobs/00000000-0000-0000-0000-000000000000/events/stream?token=invalid-token",
+  "status": 401,
+  "request_id": "TC01-core-20260810",
+  "response_body": "{\"detail\":\"unauthorized\"}",
+  "purpose": "Validate that query-token-only EventSource behavior cannot satisfy the current Authorization-header-only SSE route"
+}

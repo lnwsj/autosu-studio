@@ -1,0 +1,11 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "cancel_contract_probe",
+  "method": "POST",
+  "url": "http://127.0.0.1:55517/api/jobs/00000000-0000-0000-0000-000000000000/cancel",
+  "status": 404,
+  "request_id": "TC01-core-20260810",
+  "response_body": "{\"detail\":\"Not Found\"}",
+  "purpose": "Validate the endpoint used by static/app.js:1192 without exposing a token"
+}

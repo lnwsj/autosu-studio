@@ -1,0 +1,17 @@
+{
+  "request_id": "SSH_sjnb3050ti_20260830_122031",
+  "local_preflight": {
+    "start": "2026-08-30T12:23:04.1842938+07:00",
+    "end": "2026-08-30T12:23:14.2928159+07:00",
+    "duration_ms": 10109,
+    "dns_resolution_ms": "included_in_combined_probe",
+    "tcp_connect_ms": "included_in_combined_probe"
+  },
+  "interactive_ssh": {
+    "password_prompt_observed": true,
+    "shell_prompt_observed": true,
+    "verification_and_close_tool_wall_seconds": 0.09,
+    "end_to_end_precise_duration": "not instrumented because password entry was interactive",
+    "note": "The PTY tool wait durations are not network latency measurements."
+  }
+}

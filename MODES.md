@@ -178,18 +178,97 @@ The engine always runs an AI polish step on the transcribed cues before
 burning. The polish is **transparent to the user** — no toggle, no
 indicator, no log line that names the underlying service.
 
-**Where it lives:** [app/core/autosu_engine.py:1414](app/core/autosu_engine.py#L1414)
+**Where it lives:** [app/core/autosu_engine.py:1481](app/core/autosu_engine.py#L1481)
 (`_apply_minimax_spellfix`).
 
 **How it's invoked:** Inside `_extract_cues()`, after transcription, the
 cues list is passed through `_apply_minimax_spellfix(cues, settings, log)`.
 
+### 5.1 LLM details (internal — not user-facing)
+
+| Property | Value |
+|----------|-------|
+| Model | MiniMax-M3 (latest M-series, 1M context, agentic reasoning) |
+| Endpoint | `https://api.minimax.io/v1/chat/completions` |
+| API style | OpenAI-compatible (also supports Anthropic via `MINIMAX_API_STYLE=anthropic`) |
+| Capabilities used | Thai-language instruction following + JSON structured output |
+| Batch size | 40 cues/request (configurable via `AUTOSU_MINIMAX_SPELLFIX_BATCH_SIZE`) |
+| Temperature | 0.15 (low, for deterministic corrections) |
+| Prompt caching | Enabled (`AUTOSU_MINIMAX_PROMPT_CACHE=true`) — system prompt cached (saves ~$0.14/M tokens) |
+| Max tokens/cue batch | 4096 (`AUTOSU_MINIMAX_MAX_COMPLETION_TOKENS`) — must accommodate M3 reasoning budget |
+| Retry policy | 3 retries with exponential backoff |
+| Timeout | 60 s/request |
+
+**Important:** M3 is a "thinking" model — it uses ~500-1500 reasoning_tokens
+internally before producing the JSON output. With
+`max_completion_tokens=1024`, reasoning consumes the entire budget and the
+output is empty. The engine default is **4096** (set in `.env.example`).
+
+### 5.2 Verified end-to-end (real M3 on GTX 1060 3GB)
+
+Test: [real_polish_e2e.py](real_polish_e2e.py)
+
+| Model | Raw CER | Polished CER | Improvement | Polish time |
+|-------|--------:|-------------:|------------:|------------:|
+| Pathumma (TH-specialized) | 0.0060 | 0.0060 | +0.0000 | 8.5s |
+| Whisper medium | 0.0991 | **0.0060** | **+0.0931** | 13.7s |
+| Whisper small | 0.2162 | 0.2162 | +0.0000 | 33.6s |
+
+**Key finding:** With M3 polish, **`medium` reaches Pathumma quality**
+(CER 0.006). The user's prediction was correct — AI spell-fix dramatically
+closes the gap for medium (real-world typos like ทอดสอบ → ทดสอบ,
+ประดิต → ประดิษฐ์, เดินชะพอ → โดยเฉพาะ). For severely corrupted `small`
+output (gibberish), M3 can't recover — the input is too far from real Thai.
+
+Token usage (per request):
+
+| Field | Value |
+|-------|-------|
+| prompt_tokens | ~620 |
+| completion_tokens | 1281-4096 (varies) |
+| reasoning_tokens | 923-4095 (M3 spends most budget thinking) |
+| prompt_tokens_details.cached_tokens | 128-512 (prompt cache hit) |
+
+**Cost optimization tip:** batch 40 cues/request (the engine default) keeps
+the cached system prompt amortized across many cues — first request pays
+~500 prompt tokens, subsequent requests in the same session pay ~128
+cached tokens.
+
+### 5.2 API key — three ways to set it
+
+| Priority | Source | Use case |
+|----------|--------|---------|
+| 1 (highest) | **Settings page UI field** "AI polish API key" | Per-user, stored in `data/autosu_settings.json` (encrypted at rest if `APP_AUTH_SECRET` is set) |
+| 2 | `MINIMAX_API_KEY` env var in `.env` | Server-wide default; useful for unattended / headless deployments |
+| 3 (lowest) | (none) | AI polish silently skipped; cues pass through uncorrected |
+
+**How to get a key:** Sign up at <https://platform.minimax.io> → API keys →
+Create a new secret key. The key format is `sk-...` (~51 chars).
+
+**Settings UI** ([static/index.html](static/index.html) → Settings → AutoSu defaults):
+
+```
+┌─────────────────────────────────────────────┐
+│ AI polish API key                           │
+│ [sk-••••••••••••••••••••••••••••••] [Save]  │
+│ Optional — leave blank to use system default │
+│ ✅ AI polish API key is set                  │
+└─────────────────────────────────────────────┘
+```
+
+The input is `type="password"` so the key never appears on screen. The
+status line tells the user whether a key is currently configured. Empty
+input on save = "keep current" (the key is never echoed back in any API
+response — `audio_polish_api_key` is `exclude=True` in the Pydantic
+schema).
+
 **Engine behavior:**
 
 | Condition | Action |
 |-----------|--------|
-| `AI_POLISH_KEY` env var is set | Engine calls the polish API in batched requests (40 cues/batch). |
-| `AI_POLISH_KEY` is missing | Engine logs (redacted) and skips polish — cues pass through unchanged. |
+| Settings has key | Engine uses it (per-job env override, see `app/workers/job_worker.py:336-348`). |
+| `.env` has key | Engine uses it. |
+| Both blank | Engine logs "AI polish skipped: no key set" (redacted) and cues pass through. |
 
 **Log redaction** (see §6) ensures that even the failure path never leaks
 the polish service name to the user.
@@ -268,15 +347,15 @@ spellfix, spell-fix, NECTEC, model_name
 ### Backend
 - [app/core/autosu_settings.py](app/core/autosu_settings.py) — added `mode`
   field, `_MODE_TO_MODEL` map, `from_dict()` mode resolution, fixed `to_dict()`
-  for slots dataclass.
+  for slots dataclass. Added `audio_polish_api_key` field.
 - [app/core/autosu_engine.py](app/core/autosu_engine.py) — added
   `_INTERNAL_NAME_REPLACEMENTS` + `make_redacting_log()`, wraps `log` in
   `_extract_cues()` and `_extract_cues_pathumma()`, redacts VRAM-fallback
-  note.
+  note. Reads API key from env (still `MINIMAX_API_KEY` for backward compat).
 - [app/models/autosu.py](app/models/autosu.py) — added `mode` field,
   `audio_polish` field (renamed from `ai_spellfix_before_burn`), excluded
   `model_name` from serialization. Renamed `model_loaded` → `engine_mode`
-  in `AutoSuRuntime`.
+  in `AutoSuRuntime`. Added `audio_polish_api_key` write-only field.
 - [app/services/autosu_service.py](app/services/autosu_service.py) —
   updated `_to_model()` and `get_runtime()` to use mode / engine_mode.
   Fixed slots-dataclass merge to use `to_dict()` instead of `__dict__`.
@@ -286,7 +365,22 @@ spellfix, spell-fix, NECTEC, model_name
 - [app/routers/autosu.py](app/routers/autosu.py) — replaced "MINIMAX_API_KEY"
   log with "AI polish key".
 - [app/workers/job_worker.py](app/workers/job_worker.py) — replaced
-  "whisper" log strings with generic terms.
+  "whisper" log strings with generic terms. Plumb `audio_polish_api_key`
+  from per-user settings into `MINIMAX_API_KEY` env override before each
+  job, restore after.
+
+### Frontend
+- [static/index.html](static/index.html) — replaced 7 model cards with 3
+  mode cards (แม่นยำ / เร็ว / อัตโนมัติ), removed AI spellfix toggle.
+- [static/i18n.js](static/i18n.js) — added `mode.*` keys (Thai + English),
+  `settings.api_key_*` keys for the new API-key field.
+- [static/app.js](static/app.js) — replaced `opt-model*` references with
+  `opt-mode*` throughout; updated `collectSettings()`, `checkPreflight()`,
+  `renderSummary()`, settings save, docs samples. Added `set-api-key`
+  field (password input) to the settings page; on save, only sends the key
+  to the server if the user typed something (blank = keep current).
+- [static/app.css](static/app.css) — added `.mode-grid` and `.mode-card*`
+  styles for the new picker cards, plus `.api-key-block` styles.
 
 ### Frontend
 - [static/index.html](static/index.html) — replaced 7 model cards with 3
@@ -319,6 +413,13 @@ spellfix, spell-fix, NECTEC, model_name
   original env var names (`MINIMAX_API_KEY`, etc.) so the engine is
   unchanged from an integration standpoint — only the user-visible
   surface was cleaned up.
+- **API key priority chain** (highest → lowest): per-user settings field
+  → `MINIMAX_API_KEY` env var → silent skip. Existing deployments that
+  set the env var continue to work without changes.
+- **Key resolution flow** ([app/workers/job_worker.py:336-348](app/workers/job_worker.py#L336)):
+  on each job, the worker checks `job_settings.audio_polish_api_key`,
+  injects it as `MINIMAX_API_KEY` env override for the duration of the
+  job, then restores the previous env value.
 
 ---
 

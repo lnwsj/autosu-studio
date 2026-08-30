@@ -1,0 +1,121 @@
+{
+  "run_id": "autosu_program_study_20260810_121125",
+  "project": "autosu-studio",
+  "status": "FAIL",
+  "release_decision": "NOT_RELEASED",
+  "study_scope": "Current checkout source, local FastAPI runtime, browser UI, real MP4 upload probe, API contract probes, and existing automated tests",
+  "source_of_truth": "C:\\Users\\admin\\Documents\\codex\\autosu-studio",
+  "notion_context": "https://www.notion.so/3435a17a475f818bae05c4dca1bb6aba",
+  "primary_failure": {
+    "severity": "critical",
+    "message": "The real-media New Job flow fails in the browser before /api/uploads/{upload_id}/complete, so no job/result/audio can be proven.",
+    "evidence": [
+      "screenshots/TC01_03_click_generate.png",
+      "logs/browser_console.log",
+      "api/upload_complete_request.json"
+    ]
+  },
+  "gates": {
+    "pair_completeness_pct": 80,
+    "pair_consistency_pct": 100,
+    "checks_passed": 11,
+    "checks_total": 12,
+    "critical_errors": 1,
+    "all_required_artifacts_exist": true,
+    "gate_passed": false
+  },
+  "automated_validation": {
+    "pytest_command": ".venv\\Scripts\\python.exe -m pytest -q",
+    "pytest_passed": 83,
+    "pytest_failed": 0,
+    "pytest_warnings": 1,
+    "compileall": "PASS",
+    "node_static_app_check": "PASS",
+    "node_static_i18n_check": "PASS",
+    "healthz": "HTTP 200 db_ok=true",
+    "version": "HTTP 200 version=0.1.0",
+    "openapi": "HTTP 200",
+    "gallery_recent": "HTTP 200; zero jobs in isolated data root"
+  },
+  "findings": [
+    {
+      "id": "F-UI-001",
+      "severity": "critical",
+      "area": "New Job UI",
+      "finding": "static/app.js:555 reads #opt-spellfix.checked although static/index.html no longer contains #opt-spellfix.",
+      "impact": "Real file selection and upload completion fail before a job is created.",
+      "status": "open"
+    },
+    {
+      "id": "F-API-002",
+      "severity": "high",
+      "area": "Job cancellation contract",
+      "finding": "Frontend calls POST /api/jobs/{id}/cancel, but jobs router exposes GET/DELETE /{job_id} and no POST cancel route; local probe returned 404.",
+      "impact": "The visible Cancel action cannot reach the intended cancel_job service path.",
+      "status": "open"
+    },
+    {
+      "id": "F-API-003",
+      "severity": "high",
+      "area": "Realtime auth",
+      "finding": "Frontend uses query-token WebSocket/EventSource URLs; current SSE requires Authorization and current WebSocket accepts JWT in ?token=.",
+      "impact": "SSE fallback is unauthorized and WebSocket tokens can enter URL/log/referrer surfaces.",
+      "status": "open"
+    },
+    {
+      "id": "F-SEC-004",
+      "severity": "high",
+      "area": "Settings secret storage",
+      "finding": "MODES.md describes encrypted-at-rest per-user AI key storage, while app/core/autosu_settings.py writes JSON directly with write_text().",
+      "impact": "The documented secret-storage contract is not demonstrated by the current implementation.",
+      "status": "open"
+    },
+    {
+      "id": "F-SEC-005",
+      "severity": "high",
+      "area": "Password change",
+      "finding": "PATCH /api/auth/me falls back to directly hashing a new password when old_password verification fails.",
+      "impact": "An authenticated session can change the password without current-password proof.",
+      "status": "open"
+    },
+    {
+      "id": "F-PRIV-006",
+      "severity": "high",
+      "area": "Public Gallery",
+      "finding": "Public gallery detail returns output_paths and public download serves completed outputs without auth.",
+      "impact": "Absolute filesystem metadata and intentionally public media exposure need an explicit privacy decision and path-safe response contract.",
+      "status": "open"
+    },
+    {
+      "id": "F-UX-007",
+      "severity": "medium",
+      "area": "Runtime display",
+      "finding": "API returns engine_mode but Settings UI reads rt.model_loaded, leaving Model blank in the captured screenshot.",
+      "impact": "Runtime status is incomplete/misleading even though the API probe succeeded.",
+      "status": "open"
+    },
+    {
+      "id": "F-CONTRACT-008",
+      "severity": "medium",
+      "area": "Personal access tokens",
+      "finding": "The shared generator uses autosu_ while the API-token creation route creates asu_; resolver accepts both.",
+      "impact": "Token format documentation and implementation drift, increasing support and integration risk.",
+      "status": "open"
+    }
+  ],
+  "limitations": [
+    "The browser-side failure prevented a legitimate end-to-end ASR/spell-fix/FFmpeg result, so this report does not claim the media engine is proven.",
+    "The local server used an isolated temporary data root and a tiny Whisper configuration; no production deployment or packaged-EXE result is claimed.",
+    "Existing dirty worktree changes were preserved and no source file was changed by this study run.",
+    "No JWT, API key, password, or other raw secret is stored in this evidence pack."
+  ],
+  "artifacts": {
+    "report_md": "report.md",
+    "report_html": "report.html",
+    "test_matrix": "test_matrix.json",
+    "pair_binding": "pairs/TC01-core-20260810__binding.json",
+    "screenshots_dir": "screenshots/",
+    "api_dir": "api/",
+    "logs_dir": "logs/"
+  }
+}

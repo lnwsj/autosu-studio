@@ -1,0 +1,87 @@
+{
+  "run_id": "autosu_program_study_20260810_121125",
+  "task": "ศึกษาโปรแกรม AutoSu Studio อย่างละเอียด",
+  "project": "autosu-studio",
+  "repo_root": "C:\\Users\\admin\\Documents\\codex\\autosu-studio",
+  "environment": {
+    "os": "Windows PowerShell",
+    "base_url": "http://127.0.0.1:55517",
+    "data_root": "C:\\Users\\admin\\AppData\\Local\\Temp\\autosu-study-20260810",
+    "fixture": "C:\\Users\\admin\\AppData\\Local\\Temp\\autosu-study-20260810\\study_input.mp4",
+    "fixture_bytes": 16648,
+    "fixture_sha256": "65CCC27FD60157BEBF8CEDF8C36EC4317294DFFD3231211E883DCB39A4494413"
+  },
+  "loop": ["Analyze", "Plan", "Execute", "Test(UI+API together)", "Evaluate"],
+  "testcases": [
+    {
+      "id": "TC01",
+      "name": "Guest -> New Job -> real MP4 upload -> Generate/result/runtime",
+      "pair_id": "TC01-core-20260810",
+      "status": "FAIL",
+      "ui_screenshots": [
+        "screenshots/TC01_01_open_page.png",
+        "screenshots/TC01_02_input_ready.png",
+        "screenshots/TC01_03_click_generate.png",
+        "screenshots/TC01_04_result_state.png",
+        "screenshots/TC01_05_audio_ready_or_error.png"
+      ],
+      "api_evidence": [
+        "api/request.json",
+        "api/response.json",
+        "api/timing.json",
+        "api/upload_chunk_request.json",
+        "api/upload_chunk_response.json",
+        "api/upload_chunk_timing.json",
+        "api/upload_complete_request.json",
+        "api/upload_complete_response.json",
+        "api/runtime_request.json",
+        "api/runtime_response.json",
+        "api/runtime_timing.json"
+      ],
+      "observed": {
+        "guest_auth": "HTTP 200",
+        "page_open": "UI rendered",
+        "file_selection": "real MP4 selected; UI queue reached Error 100%",
+        "upload_init": "HTTP 200",
+        "upload_chunk": "HTTP 200",
+        "upload_complete": "not sent",
+        "job_created": false,
+        "result_state": "My Jobs showed No jobs yet",
+        "runtime": "HTTP 200; engine_mode=accuracy; ffmpeg_ok=true; cuda_available=true"
+      },
+      "gates": {
+        "pair_completeness_pct": 80,
+        "pair_consistency_pct": 100,
+        "checks_passed": 11,
+        "checks_total": 12,
+        "critical_errors": 1,
+        "all_required_artifacts_exist": true,
+        "gate_passed": false
+      },
+      "rca": {
+        "class": "code",
+        "symptom": "Selecting the file produces a browser TypeError and leaves the queue in Error 100%.",
+        "evidence": [
+          "logs/browser_console.log",
+          "static/app.js:547-556",
+          "static/index.html:353-400",
+          "api/upload_complete_request.json"
+        ],
+        "root_cause": "#opt-spellfix is absent from the current wizard, but collectSettings() still reads its checked property."
+      },
+      "corrective_plan": [
+        "Make collectSettings compatible with the always-on AI-polish UI contract.",
+        "Add a UI+API regression assertion for the complete endpoint and job id.",
+        "Rerun on the packaged build with the same screenshot/API/pair gates."
+      ]
+    }
+  ],
+  "attempt_history": [
+    {
+      "attempt": 1,
+      "result": "FAIL",
+      "reason": "Browser-side collectSettings exception before upload completion",
+      "next_step": "smallest safe code fix, then paired rerun"
+    }
+  ]
+}

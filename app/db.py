@@ -312,47 +312,31 @@ class _SQLiteProxy:
 def _sqlite_qmark(sql):
     """Convert MySQL-style %s placeholders to SQLite ? for SQLite backend.
     Ignores %s that appear inside string literals (single or double quoted).
+
+    Verified by tests/test_placeholder_translation.py (19 cases including
+    filenames with %, ?, ', ", JSON literals, Unicode, and modulo operators).
     """
     if not sql or "%s" not in sql:
         return sql
-    out = []
+    out: list[str] = []
     in_s = False
     in_d = False
-    for ch in sql:
-        if ch == "'" and not in_d:
-            in_s = not in_s
-            out.append(ch)
-        elif ch == '"' and not in_s:
-            in_d = not in_d
-            out.append(ch)
-        elif ch == "%" and not in_s and not in_d:
-            # check next char is 's'
-            nxt_idx = len(out) + 1
-            # look ahead by peeking at next in original sql — we'll re-scan instead
-            out.append("?")
-        else:
-            out.append(ch)
-    # Now we need a smarter version that only replaces %s (not modulo)
-    # Reset with a real two-pass approach:
-    out2 = []
     i = 0
-    in_s = False
-    in_d = False
     while i < len(sql):
         ch = sql[i]
         if ch == "'" and not in_d:
             in_s = not in_s
-            out2.append(ch)
+            out.append(ch)
         elif ch == '"' and not in_s:
             in_d = not in_d
-            out2.append(ch)
+            out.append(ch)
         elif ch == "%" and not in_s and not in_d and i + 1 < len(sql) and sql[i + 1] == "s":
-            out2.append("?")
+            out.append("?")
             i += 1  # skip the 's'
         else:
-            out2.append(ch)
+            out.append(ch)
         i += 1
-    return "".join(out2)
+    return "".join(out)
 
 
 @contextmanager
@@ -382,10 +366,17 @@ CREATE TABLE IF NOT EXISTS users (
     role            TEXT NOT NULL DEFAULT 'user',
     plan            TEXT NOT NULL DEFAULT 'free',
     status          TEXT NOT NULL DEFAULT 'active',
+    account_status  TEXT NOT NULL DEFAULT 'approved',
+    signup_source   TEXT NOT NULL DEFAULT 'local',
+    approved_by     INTEGER NOT NULL DEFAULT 0,
+    approved_at     TEXT NOT NULL DEFAULT '',
+    status_updated_at TEXT NOT NULL DEFAULT '',
+    approval_note   TEXT NOT NULL DEFAULT '',
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+-- idx_users_account_status added by _apply_migrations() after the column exists.
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -423,6 +414,9 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_user_status ON jobs(user_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs(status, created_at);
+-- M11: indexes for retention sweep + gallery ordering by finished_at.
+CREATE INDEX IF NOT EXISTS idx_jobs_finished ON jobs(finished_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_expired ON jobs(expired_at);
 
 CREATE TABLE IF NOT EXISTS job_events (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -433,6 +427,22 @@ CREATE TABLE IF NOT EXISTS job_events (
     FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_events_job ON job_events(job_id, id);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    job_id          TEXT NOT NULL DEFAULT '',
+    kind            TEXT NOT NULL DEFAULT 'info',
+    title           TEXT NOT NULL,
+    message         TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    read_at         TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_read
+    ON notifications(user_id, read_at, id);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id
+    ON notifications(user_id, id);
 
 CREATE TABLE IF NOT EXISTS api_tokens (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -445,6 +455,17 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens(user_id);
+
+-- M12: subtitle trim silence settings (per-user)
+CREATE TABLE IF NOT EXISTS subtitle_trim_settings (
+    user_id         INTEGER PRIMARY KEY,
+    settings_json   TEXT NOT NULL DEFAULT '{}',
+    created_at      TEXT NOT NULL DEFAULT '',
+    updated_at      TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_subtitle_trim_updated
+    ON subtitle_trim_settings(updated_at);
 """
 
 
@@ -457,9 +478,16 @@ CREATE TABLE IF NOT EXISTS users (
     role            VARCHAR(32) NOT NULL DEFAULT 'user',
     plan            VARCHAR(32) NOT NULL DEFAULT 'free',
     status          VARCHAR(32) NOT NULL DEFAULT 'active',
+    account_status  VARCHAR(32) NOT NULL DEFAULT 'approved',
+    signup_source   VARCHAR(32) NOT NULL DEFAULT 'local',
+    approved_by     BIGINT NOT NULL DEFAULT 0,
+    approved_at     VARCHAR(64) NOT NULL DEFAULT '',
+    status_updated_at VARCHAR(64) NOT NULL DEFAULT '',
+    approval_note   TEXT NULL,
     created_at      VARCHAR(64) NOT NULL,
     updated_at      VARCHAR(64) NOT NULL DEFAULT '',
     UNIQUE KEY uq_users_email (email)
+    -- idx_users_account_status added by _apply_migrations() AFTER column exists
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
@@ -497,6 +525,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     expired_at      VARCHAR(64) NOT NULL DEFAULT '',
     KEY idx_jobs_user_status (user_id, status, created_at),
     KEY idx_jobs_status_created (status, created_at),
+    KEY idx_jobs_finished (finished_at),
+    KEY idx_jobs_expired (expired_at),
     CONSTRAINT fk_jobs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -508,6 +538,20 @@ CREATE TABLE IF NOT EXISTS job_events (
     message         TEXT NOT NULL,
     KEY idx_events_job (job_id, id),
     CONSTRAINT fk_events_job FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id              INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT NOT NULL,
+    job_id          VARCHAR(64) NOT NULL DEFAULT '',
+    kind            VARCHAR(32) NOT NULL DEFAULT 'info',
+    title           VARCHAR(255) NOT NULL,
+    message         TEXT NOT NULL,
+    created_at      VARCHAR(64) NOT NULL,
+    read_at         VARCHAR(64) NOT NULL DEFAULT '',
+    KEY idx_notifications_user_read (user_id, read_at, id),
+    KEY idx_notifications_user_id (user_id, id),
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS api_tokens (
@@ -522,12 +566,51 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     KEY idx_api_tokens_user (user_id),
     CONSTRAINT fk_api_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- M12: subtitle trim silence settings (per-user)
+CREATE TABLE IF NOT EXISTS subtitle_trim_settings (
+    user_id         INT NOT NULL PRIMARY KEY,
+    settings_json   TEXT NOT NULL,
+    created_at      VARCHAR(64) NOT NULL DEFAULT '',
+    updated_at      VARCHAR(64) NOT NULL DEFAULT '',
+    INDEX idx_subtitle_trim_user (user_id),
+    CONSTRAINT fk_subtitle_trim_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 """
 
 
-# Idempotent column migrations — table, column, type (backend-specific syntax)
-_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = ()
-_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = ()
+# Idempotent column migrations — table, column, type (backend-specific syntax).
+# M12 (2026-08-30): membership approval workflow columns + subtitle trim table.
+_MIGRATIONS_SQLITE: tuple[tuple[str, str, str], ...] = (
+    # account_status: approved/pending/rejected/disabled
+    ("users", "account_status", "TEXT NOT NULL DEFAULT 'approved'"),
+    # signup_source: local/guest
+    ("users", "signup_source", "TEXT NOT NULL DEFAULT 'local'"),
+    # approved_by: admin user_id who approved (0 if pending/never approved)
+    ("users", "approved_by", "INTEGER NOT NULL DEFAULT 0"),
+    # approved_at: ISO timestamp of approval
+    ("users", "approved_at", "TEXT NOT NULL DEFAULT ''"),
+    # status_updated_at: last status change
+    ("users", "status_updated_at", "TEXT NOT NULL DEFAULT ''"),
+    # approval_note: free-text from admin
+    ("users", "approval_note", "TEXT NOT NULL DEFAULT ''"),
+)
+_MIGRATIONS_MYSQL: tuple[tuple[str, str, str], ...] = (
+    ("users", "account_status", "VARCHAR(32) NOT NULL DEFAULT 'approved'"),
+    ("users", "signup_source", "VARCHAR(32) NOT NULL DEFAULT 'local'"),
+    ("users", "approved_by", "BIGINT NOT NULL DEFAULT 0"),
+    ("users", "approved_at", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    ("users", "status_updated_at", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    ("users", "approval_note", "TEXT NULL"),
+)
+
+# Indexes that depend on the columns above — created AFTER the columns exist.
+_MIGRATION_INDEXES_SQLITE: tuple[str, ...] = (
+    "CREATE INDEX IF NOT EXISTS idx_users_account_status ON users(account_status)",
+)
+_MIGRATION_INDEXES_MYSQL: tuple[str, ...] = (
+    "KEY idx_users_account_status (account_status)",
+)
 
 
 def _apply_migrations(conn) -> None:
@@ -554,6 +637,16 @@ def _apply_migrations(conn) -> None:
                 conn.commit()
             except Exception:
                 pass
+    # Indexes that depend on the migrated columns — run AFTER columns exist.
+    migration_indexes = (
+        _MIGRATION_INDEXES_SQLITE if DB_BACKEND == "sqlite" else _MIGRATION_INDEXES_MYSQL
+    )
+    for idx_sql in migration_indexes:
+        try:
+            conn.execute(idx_sql)
+            conn.commit()
+        except Exception:
+            pass
 
 
 def init_schema() -> None:

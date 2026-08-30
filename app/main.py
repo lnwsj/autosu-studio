@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .config import DATA_DIR, get_bundle_dir, settings
 from .db import init_schema
+from .routers import admin as admin_router
 from .routers import api_tokens as api_tokens_router
 from .routers import auth as auth_router
 from .routers import autosu as autosu_router
@@ -29,8 +30,10 @@ from .routers import gallery as gallery_router
 from .routers import health as health_router
 from .routers import jobs as jobs_router
 from .routers import normalize as normalize_router
+from .routers import notifications as notifications_router
 from .routers import preflight as preflight_router
 from .routers import preview as preview_router
+from .routers import subtitle_trim as subtitle_trim_router
 from .routers import uploads as uploads_router
 from .routers import ws as ws_router
 from .workers.job_worker import JobWorker, recover_stale_jobs
@@ -44,6 +47,19 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("autosu")
+
+# Warn loudly if CORS is left wide-open. This is the #1 footgun for
+# accidental public exposure — many operators forget to set CORS_ORIGINS.
+if not settings.cors_origins_list:
+    logger.warning(
+        "CORS_ORIGINS is empty — cross-origin requests will be blocked. "
+        "Set CORS_ORIGINS=https://your-domain to allow your frontend."
+    )
+elif "*" in settings.cors_origins_list:
+    logger.warning(
+        "CORS_ORIGINS=* — allowing ANY origin to call the API. "
+        "This is fine for development but set an explicit allow-list for production."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -65,6 +81,14 @@ async def lifespan(app: FastAPI):
             logger.warning("Recovered %d stale jobs: %s", len(recovered), recovered[:5])
     except Exception as exc:
         logger.exception("Failed to recover stale jobs: %s", exc)
+    # Run retention sweep on startup (catches up after downtime)
+    try:
+        from .workers.retention import run_all as _retention
+        summary = _retention()
+        if summary["outputs"]["deleted"] or summary["inputs"].get("deleted"):
+            logger.info("Startup retention sweep: %s", summary)
+    except Exception as exc:
+        logger.exception("Retention sweep failed: %s", exc)
     # Start background worker
     worker = JobWorker(poll_interval=settings.worker_poll_interval)
     worker.start()
@@ -147,12 +171,15 @@ app.include_router(autosu_router.router)
 app.include_router(uploads_router.router)
 app.include_router(jobs_router.router)
 app.include_router(api_tokens_router.router)
+app.include_router(admin_router.router)
 app.include_router(normalize_router.router)
+app.include_router(notifications_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(ws_router.router)
 app.include_router(gallery_router.router)
 app.include_router(preview_router.router)
 app.include_router(preflight_router.router)
+app.include_router(subtitle_trim_router.router)
 
 
 # ---------------------------------------------------------------------------

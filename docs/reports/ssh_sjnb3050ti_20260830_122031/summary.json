@@ -1,0 +1,53 @@
+{
+  "report_id": "ssh_sjnb3050ti_20260830_122031",
+  "project_id": "autosu-studio",
+  "project_name": "AutoSu Studio",
+  "status": "PASS",
+  "verdict": "PASS_SSH_CONNECTIVITY",
+  "scope": "Interactive SSH authentication and minimal read-only remote identity probe",
+  "target": "sjnb3050ti",
+  "username": "sj55",
+  "resolved_ipv4": "100.120.135.44",
+  "port": 22,
+  "remote_identity": {
+    "whoami": "sj55",
+    "hostname": "sjnb3050ti",
+    "pwd": "/home/sj55",
+    "uid": "1000"
+  },
+  "ssh_exit_code": 0,
+  "connection_closed_cleanly": true,
+  "checks_passed": 8,
+  "checks_total": 8,
+  "critical_errors": 0,
+  "pair_completeness": "100%_protocol_pair",
+  "pair_consistency": "100%_protocol_pair",
+  "browser_ui_api_pair": "NOT_APPLICABLE_SSH",
+  "all_required_artifacts_exist": true,
+  "secret_scan": "PASS_RAW_SECRET_NOT_PERSISTED",
+  "ai_full_dev": {
+    "plan_id": 2594,
+    "activity_id": 13344,
+    "pre_log": "PASS",
+    "closeout": "PASS",
+    "final_status": "done",
+    "closeout_api": "api/ai_full_dev_status_response.json"
+  },
+  "artifacts": [
+    "report.md",
+    "report.html",
+    "summary.json",
+    "test_matrix.json",
+    "api/request.json",
+    "api/response.json",
+    "api/timing.json",
+    "api/ai_full_dev_status_request.json",
+    "api/ai_full_dev_status_response.json",
+    "pairs/SSH_sjnb3050ti_20260830_122031__binding.json",
+    "logs/preflight.log",
+    "logs/ssh_session.log",
+    "logs/ai_full_dev_pre.log",
+    "logs/ai_full_dev_post.log",
+    "screenshots/01_terminal_current.png"
+  ]
+}

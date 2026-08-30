@@ -1,0 +1,16 @@
+{
+  "request_id": "AI_FULL_DEV_CLOSEOUT_20260830_122031",
+  "responses": [
+    {
+      "endpoint": "/api/plans/2594/status",
+      "http_status": 200,
+      "body": {"ok": true}
+    },
+    {
+      "endpoint": "/api/activities/13344/status",
+      "http_status": 200,
+      "body": {"ok": true}
+    }
+  ],
+  "raw_x_ai_token_persisted": false
+}

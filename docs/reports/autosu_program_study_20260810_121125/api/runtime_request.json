@@ -1,0 +1,12 @@
+{
+  "pair_id": "TC01-core-20260810",
+  "testcase_id": "TC01",
+  "stage": "settings_runtime",
+  "sent": true,
+  "method": "GET",
+  "url": "http://127.0.0.1:55517/api/autosu/runtime",
+  "headers": {
+    "authorization": "Bearer <redacted>",
+    "x-request-id": "TC01-core-20260810"
+  }
+}

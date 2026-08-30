@@ -1,0 +1,42 @@
+{
+  "pair_id": "TC02-browser-reopen-20260830",
+  "testcase_id": "TC02",
+  "title": "ปิด browser แล้วเปิดใหม่: session เดิม, งานเสร็จ และแจ้งเตือนค้างอยู่",
+  "screenshots": [
+    "screenshots/TC02_01_open_page.png",
+    "screenshots/TC02_02_input_ready.png",
+    "screenshots/TC02_03_click_generate.png",
+    "screenshots/TC02_04_result_state.png",
+    "screenshots/TC02_05_audio_ready_or_error.png"
+  ],
+  "api": {
+    "request": "api/TC02_browser_reopen/request.json",
+    "response": "api/TC02_browser_reopen/response.json",
+    "timing": "api/TC02_browser_reopen/timing.json"
+  },
+  "request_ids": [
+    "TC02-notifications-api-20260830",
+    "TC02-refresh-api-20260830",
+    "TC02-refresh-old-token-20260830"
+  ],
+  "primary_request_id": "TC02-notifications-api-20260830",
+  "mode": "notification",
+  "text_hash": "sha256:6766bf26fcfdcf1503c28d6b82d87fcdb99a80eb54d55be74a537d15f2dfb43f",
+  "consistency": {
+    "account_email_matches_ui_and_api": true,
+    "notification_message_matches_ui_and_api": true,
+    "unread_count_matches_badge": true,
+    "refresh_rotation_and_old_token_rejection_match_api": true,
+    "mode_text_hash_match": true,
+    "request_response_ids_present": true
+  },
+  "checks": {
+    "screenshot_count": 5,
+    "api_request_present": true,
+    "api_response_present": true,
+    "api_timing_present": true,
+    "pair_complete": true,
+    "pair_consistent": true
+  },
+  "pair_verdict": "PASS"
+}

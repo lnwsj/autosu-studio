@@ -1,0 +1,40 @@
+{
+  "pair_id": "TC02-browser-reopen-20260830",
+  "testcase_id": "TC02",
+  "requests": [
+    {
+      "request_id": "TC02-notifications-api-20260830",
+      "method": "GET",
+      "path": "/api/notifications?limit=50",
+      "headers": {
+        "Authorization": "Bearer <REDACTED>",
+        "X-Request-ID": "TC02-notifications-api-20260830"
+      }
+    },
+    {
+      "request_id": "TC02-refresh-api-20260830",
+      "method": "POST",
+      "path": "/api/auth/refresh",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Request-ID": "TC02-refresh-api-20260830"
+      },
+      "body": {
+        "refresh_token": "<REDACTED>"
+      }
+    },
+    {
+      "request_id": "TC02-refresh-old-token-20260830",
+      "method": "POST",
+      "path": "/api/auth/refresh",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Request-ID": "TC02-refresh-old-token-20260830"
+      },
+      "body": {
+        "refresh_token": "<REDACTED_OLD_TOKEN>"
+      }
+    }
+  ],
+  "secrets_redacted": true
+}
