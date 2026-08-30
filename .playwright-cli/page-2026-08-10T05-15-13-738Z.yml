@@ -1,0 +1,113 @@
+- generic [ref=f1e2]:
+  - banner [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [ref=f1e5]: 🎬
+      - generic [ref=f1e6]: AutoSu Studio
+      - generic [ref=f1e7]: 👤 แขก
+    - navigation [ref=f1e9]:
+      - link "🌟 แกลเลอรี" [ref=f1e10] [cursor=pointer]:
+        - /url: "#/gallery"
+      - link "📊 แดชบอร์ด" [ref=f1e11] [cursor=pointer]:
+        - /url: "#/dashboard"
+      - link "📤 งานใหม่" [ref=f1e12] [cursor=pointer]:
+        - /url: "#/new"
+      - link "📋 งานของฉัน" [ref=f1e13] [cursor=pointer]:
+        - /url: "#/jobs"
+      - link "📜 ประวัติงาน" [ref=f1e14] [cursor=pointer]:
+        - /url: "#/history"
+      - link "🎚️ ปรับแต่งวิดีโอ" [ref=f1e15] [cursor=pointer]:
+        - /url: "#/normalize"
+      - link "⚙️ ตั้งค่า" [active] [ref=f1e16] [cursor=pointer]:
+        - /url: "#/settings"
+      - link "🧑‍💻 นักพัฒนา" [ref=f1e17] [cursor=pointer]:
+        - /url: "#/developer"
+    - generic [ref=f1e18]:
+      - generic [ref=f1e19]: guest_0a5495af@anonymous.local
+      - button "🌐" [ref=f1e20] [cursor=pointer]
+      - button "🌓" [ref=f1e21] [cursor=pointer]
+      - button "ออกจากระบบ" [ref=f1e22] [cursor=pointer]
+  - main [ref=f1e23]:
+    - generic [ref=f1e110]:
+      - heading "⚙️ Settings" [level=2] [ref=f1e112]
+      - generic [ref=f1e113]:
+        - generic [ref=f1e114]: Account
+        - generic [ref=f1e116]:
+          - generic [ref=f1e117]:
+            - generic [ref=f1e118]: Email
+            - generic [ref=f1e119]: guest_0a5495af@anonymous.local
+          - generic [ref=f1e120]:
+            - generic [ref=f1e121]: Display Name
+            - textbox [ref=f1e122]: Guest 0A54
+          - generic [ref=f1e123]:
+            - generic [ref=f1e124]: Role
+            - generic [ref=f1e125]: guest
+          - generic [ref=f1e126]:
+            - generic [ref=f1e127]: Plan
+            - generic [ref=f1e128]: free
+          - button "Save" [ref=f1e129] [cursor=pointer]
+      - generic [ref=f1e130]:
+        - generic [ref=f1e131]: AutoSu Defaults
+        - generic [ref=f1e133]:
+          - paragraph [ref=f1e134]: Default settings for new jobs. Override per-job on the New Job page.
+          - generic [ref=f1e135]:
+            - generic [ref=f1e136]:
+              - generic [ref=f1e137]:
+                - generic [ref=f1e138]: Default template
+                - combobox "Default template" [ref=f1e139]:
+                  - option "Default" [selected]
+                  - option "Outline"
+                  - option "Yellow Pop"
+                  - option "Neon"
+                  - option "Blue Glow"
+                  - option "Box"
+                  - option "Sticker"
+                  - option "Green Pop"
+                  - option "Karaoke"
+                  - option "Luxury Gold"
+                  - option "Comic Burst"
+                  - option "Red Alert"
+                  - option "Purple Punch"
+                  - option "Cyan Ice"
+                  - option "Orange Sale"
+                  - option "White Shadow"
+                  - option "Black Label"
+                  - option "Retro Pixel"
+                  - option "Soft Pastel"
+                  - option "Lime Pop"
+                  - option "Random Mix"
+              - generic [ref=f1e140]:
+                - generic [ref=f1e141]: Default mode
+                - combobox "Default mode" [ref=f1e142]:
+                  - option "accuracy" [selected]
+                  - option "speed"
+                  - option "auto"
+              - generic [ref=f1e143]:
+                - generic [ref=f1e144]: Default language
+                - textbox "Default language" [ref=f1e145]: th
+              - generic [ref=f1e146]:
+                - generic [ref=f1e147]: Default font size
+                - spinbutton "Default font size" [ref=f1e148]: "42"
+              - generic [ref=f1e149]:
+                - generic [ref=f1e150]: Speech check
+                - checkbox "Speech check" [checked] [ref=f1e151]
+            - generic [ref=f1e152]:
+              - generic [ref=f1e153]:
+                - generic [ref=f1e154]: AI polish API key
+                - textbox "AI polish API key" [ref=f1e155]:
+                  - /placeholder: sk-... (ปล่อยว่างไว้เพื่อคงค่าเดิม)
+              - paragraph [ref=f1e156]: Optional — leave blank to use the system default. Get a key from your AI platform account.
+              - paragraph [ref=f1e157]: ⚠️ No API key — AI polish will be skipped.
+          - button "Save Settings" [ref=f1e158] [cursor=pointer]
+      - generic [ref=f1e159]:
+        - generic [ref=f1e160]: Runtime
+        - generic [ref=f1e163]:
+          - generic [ref=f1e164]:
+            - strong [ref=f1e165]: "FFmpeg:"
+            - text: C:\Users\admin\Documents\codex\autosu-studio\bin\ffmpeg.exe ✅
+          - generic [ref=f1e166]:
+            - strong [ref=f1e167]: "CUDA:"
+            - text: ✅ Available
+          - strong [ref=f1e169]: "Model:"
+          - generic [ref=f1e170]:
+            - strong [ref=f1e171]: "Engine:"
+            - text: v0.1.0

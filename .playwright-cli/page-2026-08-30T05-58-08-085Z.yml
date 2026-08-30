@@ -1,0 +1,55 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: 🎬
+      - generic [ref=e6]: AutoSu Studio
+    - navigation [ref=e9]:
+      - link "🌟 แกลเลอรี" [ref=e10] [cursor=pointer]:
+        - /url: "#/gallery"
+      - link "📊 แดชบอร์ด" [ref=e11] [cursor=pointer]:
+        - /url: "#/dashboard"
+      - link "📤 งานใหม่" [ref=e12] [cursor=pointer]:
+        - /url: "#/new"
+      - link "📋 งานของฉัน" [ref=e13] [cursor=pointer]:
+        - /url: "#/jobs"
+      - link "📜 ประวัติงาน" [ref=e14] [cursor=pointer]:
+        - /url: "#/history"
+      - link "🎚️ ปรับแต่งวิดีโอ" [ref=e15] [cursor=pointer]:
+        - /url: "#/normalize"
+      - link "⚙️ ตั้งค่า" [ref=e16] [cursor=pointer]:
+        - /url: "#/settings"
+      - link "🧑‍💻 นักพัฒนา" [ref=e17] [cursor=pointer]:
+        - /url: "#/developer"
+    - generic [ref=e18]:
+      - generic [ref=e19]: evidence.ui.20260830@example.com
+      - button "Notifications" [ref=e21] [cursor=pointer]: 🔔
+      - button "🌐" [ref=e22] [cursor=pointer]
+      - button "🌓" [ref=e23] [cursor=pointer]
+      - button "ออกจากระบบ" [ref=e24] [cursor=pointer]
+  - main [ref=e25]:
+    - generic [ref=e26]:
+      - generic [ref=e27]:
+        - heading "AutoSu Studio" [level=1] [ref=e28]
+        - paragraph [ref=e29]: ซับไตเติ้ล AI ที่ปัง อัตโนมัติ
+        - paragraph [ref=e30]: อัปโหลดวิดีโอของคุณ เลือกสไตล์ แล้วรับไฟล์พร้อมซับภายในไม่กี่นาที
+        - generic [ref=e31]:
+          - button "🚀 เริ่มใช้งานฟรี" [ref=e32] [cursor=pointer]
+          - link "ดูผลงาน →" [ref=e33] [cursor=pointer]:
+            - /url: "#/gallery"
+      - generic [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]: 🎨
+          - heading "21 สไตล์ซับ" [level=3] [ref=e37]
+          - paragraph [ref=e38]: ตั้งแต่ yellow_pop สดใส ถึง luxury_gold พรีเมียม
+        - generic [ref=e39]:
+          - generic [ref=e40]: 🤖
+          - heading "AI ถอดเสียงแม่น" [level=3] [ref=e41]
+          - paragraph [ref=e42]: Whisper + M3 spell-fix รองรับหลายภาษา
+        - generic [ref=e43]:
+          - generic [ref=e44]: 🔓
+          - heading "ไม่ต้องสมัคร" [level=3] [ref=e45]
+          - paragraph [ref=e46]: เปิดมาใช้ได้เลย ผลงานโชว์ในแกลเลอรีสาธารณะ
+      - generic [ref=e47]:
+        - generic [ref=e49]: 🌟 ผลงานล่าสุด
+        - paragraph [ref=e52]: ยังไม่มีงานสาธารณะ กลับมาเช็คใหม่นะ
+  - generic [ref=e78]: Account created — welcome!

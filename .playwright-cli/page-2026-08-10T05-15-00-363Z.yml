@@ -1,0 +1,37 @@
+- generic [ref=f1e2]:
+  - banner [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [ref=f1e5]: 🎬
+      - generic [ref=f1e6]: AutoSu Studio
+      - generic [ref=f1e7]: 👤 แขก
+    - navigation [ref=f1e9]:
+      - link "🌟 แกลเลอรี" [ref=f1e10] [cursor=pointer]:
+        - /url: "#/gallery"
+      - link "📊 แดชบอร์ด" [ref=f1e11] [cursor=pointer]:
+        - /url: "#/dashboard"
+      - link "📤 งานใหม่" [ref=f1e12] [cursor=pointer]:
+        - /url: "#/new"
+      - link "📋 งานของฉัน" [ref=f1e13] [cursor=pointer]:
+        - /url: "#/jobs"
+      - link "📜 ประวัติงาน" [ref=f1e14] [cursor=pointer]:
+        - /url: "#/history"
+      - link "🎚️ ปรับแต่งวิดีโอ" [ref=f1e15] [cursor=pointer]:
+        - /url: "#/normalize"
+      - link "⚙️ ตั้งค่า" [ref=f1e16] [cursor=pointer]:
+        - /url: "#/settings"
+      - link "🧑‍💻 นักพัฒนา" [ref=f1e17] [cursor=pointer]:
+        - /url: "#/developer"
+    - generic [ref=f1e18]:
+      - generic [ref=f1e19]: guest_0a5495af@anonymous.local
+      - button "🌐" [ref=f1e20] [cursor=pointer]
+      - button "🌓" [ref=f1e21] [cursor=pointer]
+      - button "ออกจากระบบ" [ref=f1e22] [cursor=pointer]
+  - main [ref=f1e23]:
+    - generic [ref=f1e103]:
+      - generic [ref=f1e104]:
+        - heading "📋 My Jobs" [level=2] [ref=f1e105]
+        - button "↻ Refresh" [ref=f1e106] [cursor=pointer]
+      - generic [ref=f1e108]:
+        - text: No jobs yet.
+        - link "Create your first one →" [ref=f1e109] [cursor=pointer]:
+          - /url: "#/new"

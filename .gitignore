@@ -27,6 +27,7 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+ssh.env
 *.pem
 *.key
 secrets/
@@ -38,6 +39,10 @@ models/
 
 # ===== Logs =====
 *.log
+
+# ===== Transient test data =====
+.transcribe_tmp/
+
 logs/
 *.pid
 

@@ -1,0 +1,22 @@
+- generic [ref=e95]:
+  - generic [ref=e96]:
+    - text: 🎬
+    - heading "AutoSu Studio" [level=1] [ref=e97]
+    - paragraph [ref=e98]: ซับไตเติ้ลที่ปัง อัตโนมัติ
+  - generic [ref=e99]:
+    - button "เข้าสู่ระบบ" [ref=e100] [cursor=pointer]
+    - button "สมัครสมาชิก" [ref=e101] [cursor=pointer]
+  - generic [ref=e102]:
+    - generic [ref=e103]:
+      - generic [ref=e104]: ชื่อที่แสดง
+      - textbox "ชื่อที่แสดง" [ref=e105]
+    - generic [ref=e106]:
+      - generic [ref=e107]: อีเมล
+      - textbox "อีเมล" [ref=e108]
+    - generic [ref=e109]:
+      - generic [ref=e110]: รหัสผ่าน
+      - textbox "รหัสผ่าน" [ref=e111]
+    - button "Create Account" [ref=e113] [cursor=pointer]
+  - generic [ref=e115]: or
+  - button "🚀 Continue as Guest — no signup" [ref=e116] [cursor=pointer]
+  - paragraph [ref=e117]: By continuing you agree to our terms. Built for creators. ❤️

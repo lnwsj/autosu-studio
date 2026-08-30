@@ -1,0 +1,97 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: 🎬
+      - generic [ref=e6]: AutoSu Studio
+    - navigation [ref=e7]:
+      - link "🌟 แกลเลอรี" [ref=e8] [cursor=pointer]:
+        - /url: "#/gallery"
+      - link "📊 แดชบอร์ด" [ref=e9] [cursor=pointer]:
+        - /url: "#/dashboard"
+      - link "📤 งานใหม่" [ref=e10] [cursor=pointer]:
+        - /url: "#/new"
+      - link "📋 งานของฉัน" [ref=e11] [cursor=pointer]:
+        - /url: "#/jobs"
+      - link "📜 ประวัติงาน" [ref=e12] [cursor=pointer]:
+        - /url: "#/history"
+      - link "🎚️ ปรับแต่งวิดีโอ" [ref=e13] [cursor=pointer]:
+        - /url: "#/normalize"
+      - link "⚙️ ตั้งค่า" [ref=e14] [cursor=pointer]:
+        - /url: "#/settings"
+      - link "🧑‍💻 นักพัฒนา" [ref=e15] [cursor=pointer]:
+        - /url: "#/developer"
+    - generic [ref=e16]:
+      - generic [ref=e17]: evidence.ui.20260830@example.com
+      - generic [ref=e18]:
+        - button "Notifications" [expanded] [active] [ref=e19] [cursor=pointer]:
+          - text: 🔔
+          - generic [ref=e20]: "1"
+        - dialog "Notifications" [ref=e95]:
+          - generic [ref=e96]:
+            - strong [ref=e97]: Notifications
+            - button "Mark all read" [ref=e98] [cursor=pointer]
+          - button "Subtitle job completed reopen-notification-subtitle.mp4 is ready. Open My Jobs to download the subtitle output. 8/30/2026, 12:58:55 PM" [ref=e100] [cursor=pointer]:
+            - generic [ref=e101]: Subtitle job completed
+            - text: reopen-notification-subtitle.mp4 is ready. Open My Jobs to download the subtitle output. 8/30/2026, 12:58:55 PM
+      - button "🌐" [ref=e21] [cursor=pointer]
+      - button "🌓" [ref=e22] [cursor=pointer]
+      - button "ออกจากระบบ" [ref=e23] [cursor=pointer]
+  - main [ref=e24]:
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - heading "AutoSu Studio" [level=1] [ref=e27]
+        - paragraph [ref=e28]: ซับไตเติ้ล AI ที่ปัง อัตโนมัติ
+        - paragraph [ref=e29]: อัปโหลดวิดีโอของคุณ เลือกสไตล์ แล้วรับไฟล์พร้อมซับภายในไม่กี่นาที
+        - generic [ref=e30]:
+          - button "🚀 เริ่มใช้งานฟรี" [ref=e31] [cursor=pointer]
+          - link "ดูผลงาน →" [ref=e32] [cursor=pointer]:
+            - /url: "#/gallery"
+      - generic [ref=e33]:
+        - generic [ref=e34]:
+          - generic [ref=e35]: 🎨
+          - heading "21 สไตล์ซับ" [level=3] [ref=e36]
+          - paragraph [ref=e37]: ตั้งแต่ yellow_pop สดใส ถึง luxury_gold พรีเมียม
+        - generic [ref=e38]:
+          - generic [ref=e39]: 🤖
+          - heading "AI ถอดเสียงแม่น" [level=3] [ref=e40]
+          - paragraph [ref=e41]: Whisper + M3 spell-fix รองรับหลายภาษา
+        - generic [ref=e42]:
+          - generic [ref=e43]: 🔓
+          - heading "ไม่ต้องสมัคร" [level=3] [ref=e44]
+          - paragraph [ref=e45]: เปิดมาใช้ได้เลย ผลงานโชว์ในแกลเลอรีสาธารณะ
+      - generic [ref=e46]:
+        - generic [ref=e48]: 🌟 ผลงานล่าสุด
+        - generic [ref=e50]:
+          - generic [ref=e51] [cursor=pointer]:
+            - generic [ref=e54]: ▶
+            - generic [ref=e55]:
+              - generic "reopen-notification-subtitle.mp4" [ref=e56]
+              - generic [ref=e57]:
+                - generic [ref=e58]: default
+                - generic [ref=e59]: 2.8 MB
+              - generic [ref=e60]:
+                - generic [ref=e61]: โดย Browser Evidence User
+                - generic [ref=e62]: 2026-08-30
+              - button "⬇ ดาวน์โหลด" [ref=e64]
+          - generic [ref=e65] [cursor=pointer]:
+            - generic [ref=e68]: ▶
+            - generic [ref=e69]:
+              - generic "reopen-notification-subtitle.mp4" [ref=e70]
+              - generic [ref=e71]:
+                - generic [ref=e72]: default
+                - generic [ref=e73]: 2.8 MB
+              - generic [ref=e74]:
+                - generic [ref=e75]: โดย Guest 81DE
+                - generic [ref=e76]: 2026-08-30
+              - button "⬇ ดาวน์โหลด" [ref=e78]
+          - generic [ref=e79] [cursor=pointer]:
+            - generic [ref=e82]: ▶
+            - generic [ref=e83]:
+              - generic "browser-close-subtitle.mp4" [ref=e84]
+              - generic [ref=e85]:
+                - generic [ref=e86]: default
+                - generic [ref=e87]: 2.8 MB
+              - generic [ref=e88]:
+                - generic [ref=e89]: โดย Evidence User
+                - generic [ref=e90]: 2026-08-30
+              - button "⬇ ดาวน์โหลด" [ref=e92]

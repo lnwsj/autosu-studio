@@ -1,0 +1,122 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: 🎬
+      - generic [ref=e6]: AutoSu Studio
+    - navigation [ref=e7]:
+      - link "🌟 แกลเลอรี" [ref=e8] [cursor=pointer]:
+        - /url: "#/gallery"
+      - link "📊 แดชบอร์ด" [ref=e9] [cursor=pointer]:
+        - /url: "#/dashboard"
+      - link "📤 งานใหม่" [ref=e10] [cursor=pointer]:
+        - /url: "#/new"
+      - link "📋 งานของฉัน" [ref=e11] [cursor=pointer]:
+        - /url: "#/jobs"
+      - link "📜 ประวัติงาน" [ref=e12] [cursor=pointer]:
+        - /url: "#/history"
+      - link "🎚️ ปรับแต่งวิดีโอ" [ref=e13] [cursor=pointer]:
+        - /url: "#/normalize"
+      - link "⚙️ ตั้งค่า" [ref=e14] [cursor=pointer]:
+        - /url: "#/settings"
+      - link "🧑‍💻 นักพัฒนา" [ref=e15] [cursor=pointer]:
+        - /url: "#/developer"
+    - generic [ref=e16]:
+      - generic [ref=e17]: evidence.ui.20260830@example.com
+      - button "Notifications" [ref=e19] [cursor=pointer]: 🔔
+      - button "🌐" [ref=e21] [cursor=pointer]
+      - button "🌓" [ref=e22] [cursor=pointer]
+      - button "ออกจากระบบ" [ref=e23] [cursor=pointer]
+  - main [ref=e24]:
+    - generic [ref=e106]:
+      - button "← Back to jobs" [ref=e107] [cursor=pointer]
+      - generic [ref=e108]:
+        - heading "Job 84fa2dca-59e" [level=2] [ref=e109]:
+          - text: Job
+          - code [ref=e110]: 84fa2dca-59e
+        - generic [ref=e111]:
+          - generic "WebSocket connected — updates push instantly" [ref=e112]: 🟢 Live
+          - generic [ref=e113]: done
+      - generic [ref=e115]:
+        - generic [ref=e116]:
+          - generic [ref=e117]:
+            - strong [ref=e118]: "File:"
+            - text: reopen-notification-subtitle.mp4
+          - generic [ref=e119]:
+            - strong [ref=e120]: "Size:"
+            - text: 2.8 MB
+          - generic [ref=e121]:
+            - strong [ref=e122]: "Created:"
+            - text: 8/30/2026, 12:58:55 PM
+          - generic [ref=e123]:
+            - strong [ref=e124]: "Started:"
+            - text: —
+          - generic [ref=e125]:
+            - strong [ref=e126]: "Finished:"
+            - text: 8/30/2026, 12:58:55 PM
+        - generic [ref=e130]: Completed
+        - generic [ref=e131]:
+          - button "⬇ ดาวน์โหลด" [ref=e132] [cursor=pointer]:
+            - generic [ref=e133]: ⬇ ดาวน์โหลด
+          - button "Delete" [ref=e134] [cursor=pointer]
+      - generic [ref=e135]:
+        - generic [ref=e136]:
+          - generic [ref=e137]: 🔍 Compare Before / After
+          - generic [ref=e138]:
+            - generic [ref=e139]:
+              - button "⫼" [ref=e140] [cursor=pointer]
+              - button "⫶" [ref=e141] [cursor=pointer]
+              - button "⨂" [ref=e142] [cursor=pointer]
+            - button "▶ Play Both" [ref=e143] [cursor=pointer]
+        - generic [ref=e144]:
+          - generic [ref=e145]:
+            - generic [ref=e146]:
+              - generic: Before (original)
+            - generic [ref=e148]:
+              - generic: After (with subtitles)
+          - paragraph [ref=e150]:
+            - text: Click
+            - strong [ref=e151]: ▶ Play Both
+            - text: to sync playback. The blue dot in the timeline shows the playhead.
+      - generic [ref=e152]:
+        - generic [ref=e153]:
+          - generic [ref=e154]: 📝 Cues (subtitle lines)
+          - generic [ref=e155]:
+            - button "⬇ SRT" [ref=e156] [cursor=pointer]
+            - button "⬇ VTT" [ref=e157] [cursor=pointer]
+        - generic [ref=e158]:
+          - generic [ref=e159]:
+            - text: "🔥 Re-burn with template:"
+            - combobox [ref=e160]:
+              - option "Default" [selected]
+              - option "Outline"
+              - option "Yellow Pop"
+              - option "Neon"
+              - option "Blue Glow"
+              - option "Box"
+              - option "Sticker"
+              - option "Green Pop"
+              - option "Karaoke"
+              - option "Luxury Gold"
+              - option "Comic Burst"
+              - option "Red Alert"
+              - option "Purple Punch"
+              - option "Cyan Ice"
+              - option "Orange Sale"
+              - option "White Shadow"
+              - option "Black Label"
+              - option "Retro Pixel"
+              - option "Soft Pastel"
+              - option "Lime Pop"
+              - option "Random Mix"
+            - button "เบิร์นใหม่" [ref=e161] [cursor=pointer]:
+              - generic [ref=e162]: เบิร์นใหม่
+          - generic [ref=e164]:
+            - generic [ref=e165]: "#1"
+            - generic [ref=e166]: 0.00s → 1.00s
+            - generic [ref=e167]: Evidence subtitle fixture.
+            - button "✏️" [ref=e169] [cursor=pointer]
+      - generic [ref=e170]:
+        - generic [ref=e172]: Log
+        - generic [ref=e174]:
+          - generic [ref=e175]: "12:58:55 PMJob created: reopen-notification-subtitle.mp4 (456 bytes)"
+          - generic [ref=e176]: "12:58:55 PMJob done: 1 output(s)"
