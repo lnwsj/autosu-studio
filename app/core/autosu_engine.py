@@ -110,20 +110,58 @@ except Exception:  # pragma: no cover
 
         def _runner():
             try:
-                result_holder["r"] = subprocess.run(
-                    cmd,
+                # M6: use Popen (not run) so we can kill the child process on
+                # cancel. start_new_session=True makes the child its own
+                # process group leader on Linux so killpg() works cleanly.
+                popen_kwargs = dict(
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True,
                     encoding="utf-8",
                     errors="ignore",
                     cwd=str(cwd) if cwd else None,
-                    timeout=timeout_sec,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
+                    start_new_session=True,
                 )
-            except subprocess.TimeoutExpired as te:
-                result_holder["timeout"] = True
-                result_holder["out"] = (te.stdout.decode("utf-8", "ignore") if isinstance(te.stdout, bytes) else (te.stdout or ""))[-2000:]
+                if os.name == "nt":
+                    popen_kwargs["creationflags"] = getattr(
+                        subprocess, "CREATE_NO_WINDOW", 0
+                    )
+                proc = subprocess.Popen(cmd, **popen_kwargs)
+                result_holder["pid"] = proc.pid
+                try:
+                    stdout, _ = proc.communicate(timeout=timeout_sec)
+                except subprocess.TimeoutExpired as te:
+                    # Cancel the runaway child so the next iteration isn't
+                    # blocked by a zombie ffmpeg.
+                    try:
+                        if os.name == "nt":
+                            subprocess.run(
+                                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                                capture_output=True, text=True, timeout=5,
+                            )
+                        else:
+                            try:
+                                import signal as _s
+                                os.killpg(proc.pid, _s.SIGKILL)
+                            except (ProcessLookupError, PermissionError):
+                                pass
+                    except Exception:
+                        pass
+                    stdout = (te.stdout.decode("utf-8", "ignore")
+                              if isinstance(te.stdout, bytes) else (te.stdout or ""))
+                    # Mimic subprocess.TimeoutExpired shape used below.
+                    class _T:
+                        def __init__(self, out):
+                            self.stdout = out
+                    result_holder["r"] = _T(stdout)
+                    result_holder["timeout"] = True
+                    return
+                # Normal completion
+                class _R:
+                    def __init__(self, rc, out):
+                        self.returncode = rc
+                        self.stdout = out
+                result_holder["r"] = _R(proc.returncode, stdout)
             except Exception as exc:
                 result_holder["exc"] = exc
 
@@ -135,19 +173,31 @@ except Exception:  # pragma: no cover
             t.join(timeout=slice_sec)
             if cancel_check and cancel_check():
                 cancelled_early = True
-                # Find the ffmpeg child and kill it
+                # Kill the running ffmpeg process. M6 fix: use SIGTERM
+                # first (graceful), then SIGKILL after 1s. Use start_new_session
+                # + killpg on Linux (frmpeg.py was already fixed to start the
+                # child in its own process group).
                 try:
-                    ppid = _os.getpid()
-                    ps = subprocess.run(
-                        ["pgrep", "-P", str(ppid), "ffmpeg"],
-                        capture_output=True, text=True, timeout=2,
-                    )
-                    for line in ps.stdout.strip().splitlines():
-                        try:
-                            pid = int(line.strip())
-                            _os.killpg(pid, _sig.SIGKILL)
-                        except Exception:
-                            pass
+                    if _os.name == "nt":
+                        # Windows: taskkill /F /T kills the process tree.
+                        subprocess.run(
+                            ["taskkill", "/F", "/T", "/PID", str(result_holder.get("pid", 0))],
+                            capture_output=True, text=True, timeout=5,
+                        )
+                    else:
+                        pid = result_holder.get("pid", 0)
+                        if pid > 0:
+                            try:
+                                _os.killpg(pid, _sig.SIGTERM)
+                            except (ProcessLookupError, PermissionError):
+                                pass
+                            # Give it 1s to clean up, then SIGKILL.
+                            import time as _t
+                            _t.sleep(1.0)
+                            try:
+                                _os.killpg(pid, _sig.SIGKILL)
+                            except (ProcessLookupError, PermissionError):
+                                pass
                 except Exception:
                     pass
                 t.join(timeout=10)
@@ -384,11 +434,28 @@ def _get_whisper_model_cached(model_name: str, device: str, log: LogCallback) ->
     log(f"[AutoSu] loading whisper model={model_name} device={device}")
     import whisper  # local import — module is heavy
     import torch  # local import — same reason
-    model = whisper.load_model(
-        model_name,
-        device=device,
-        download_root=str(APP_DIR / "models" / "whisper"),
-    )
+    if device == "cuda":
+        # Critical: load to CPU first, cast to fp16, THEN move to GPU.
+        # whisper.load_model(..., device='cuda') does checkpoint.to(cuda) and
+        # model.to(cuda) in fp32 (~3GB for medium) — that fails on 4GB cards.
+        # By going CPU -> half -> cuda we cut peak VRAM in half.
+        model = whisper.load_model(
+            model_name,
+            device="cpu",
+            download_root=str(APP_DIR / "models" / "whisper"),
+        )
+        try:
+            model = model.half()
+            log(f"[AutoSu] whisper model cast to fp16 before GPU move (saves ~1.5GB VRAM)")
+        except Exception as cast_exc:
+            log(f"[AutoSu][WARN] fp16 cast failed, staying fp32: {cast_exc}")
+        model = model.to(device)
+    else:
+        model = whisper.load_model(
+            model_name,
+            device=device,
+            download_root=str(APP_DIR / "models" / "whisper"),
+        )
     _WHISPER_MODEL_CACHE[key] = (model, now)
     _whisper_enforce_cache_limit(keep_key=key, log=log)
     return model, False
@@ -1241,6 +1308,23 @@ def _parse_minimax_spellfix_content(raw_content: str, expected_count: int) -> li
     return [by_id[i] for i in range(1, expected_count + 1)]
 
 
+from contextvars import ContextVar
+
+# ContextVar for the per-job AI polish API key. Replaces the previous
+# os.environ mutation approach which leaked the key across concurrent
+# requests. The worker injects this before running a job and the engine
+# reads it via _current_polish_key().
+_CURRENT_POLISH_KEY: ContextVar[str] = ContextVar("ai_polish_key", default="")
+
+
+def _resolve_polish_key() -> str:
+    """Resolve the AI polish API key from ContextVar (per-job) or env (default)."""
+    ctx_key = _CURRENT_POLISH_KEY.get().strip()
+    if ctx_key:
+        return ctx_key
+    return os.getenv("MINIMAX_API_KEY", "").strip()
+
+
 def _minimax_spellfix_batch(
     texts: list[str],
     *,
@@ -1257,7 +1341,7 @@ def _minimax_spellfix_batch(
     if not texts:
         return []
 
-    api_key = os.getenv("MINIMAX_API_KEY", "").strip()
+    api_key = _resolve_polish_key()
     if not api_key:
         return None
 
@@ -1485,8 +1569,8 @@ def _apply_minimax_spellfix(cues: list[tuple[float, float, str]], settings: Auto
         return cues
     if not _env_flag("AUTOSU_MINIMAX_SPELLFIX_ENABLED", "1"):
         return cues
-    if not os.getenv("MINIMAX_API_KEY", "").strip():
-        log("[AutoSu] minimax spell-fix skipped: MINIMAX_API_KEY not set")
+    if not _resolve_polish_key():
+        log("[AutoSu] AI polish skipped: no key set")
         return cues
 
     # Surface the chosen model + API style at start so the user can see it in logs.
@@ -1724,7 +1808,17 @@ def _extract_cues(input_video: Path, settings: AutoSuSettings, log: LogCallback)
         }
         if settings.language != "auto":
             transcribe_kwargs["language"] = settings.language
-        result = model.transcribe(str(input_video), **transcribe_kwargs)
+        # Wrap transcribe in autocast so the fp32 mel features are downcast on
+        # the fly to match our pre-cast fp16 model weights. Without this we get
+        # "expected scalar type Float but found Half" because openai-whisper's
+        # internal dtype detection assumes fp32 weights + autocast, not fp16
+        # weights from .half().
+        import torch as _torch
+        if device == "cuda":
+            with _torch.cuda.amp.autocast(dtype=_torch.float16):
+                result = model.transcribe(str(input_video), **transcribe_kwargs)
+        else:
+            result = model.transcribe(str(input_video), **transcribe_kwargs)
         segments = list(result.get("segments") or [])
         if not segments:
             return [], "whisper produced no segments"
@@ -1843,6 +1937,83 @@ def _write_srt(cues: list[tuple[float, float, str]], srt_path: Path) -> None:
         rows.append("")
     srt_path.parent.mkdir(parents=True, exist_ok=True)
     srt_path.write_text("\n".join(rows), encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Subtitle Trim Silence — integrated before burn-in (M13, 2026-08-30)
+# ---------------------------------------------------------------------------
+def _maybe_trim_silence(
+    src: Path,
+    cues: list[tuple[float, float, str]],
+    settings: Any,
+    log: LogCallback,
+) -> tuple[list[tuple[float, float, str]], Path, dict[str, Any]]:
+    """Apply subtitle trim if enabled. Returns (realigned_cues, source_path, manifest).
+
+    When trim_silence is enabled the engine:
+      1. Calls subtitle_trim_engine.trim_silence_proxy() to remove silence
+         intervals and produce a trimmed source video.
+      2. Re-aligns cue times by subtracting cumulative cut intervals
+         so they stay in sync with the trimmed audio.
+      3. Falls back to the original video + cues if anything goes wrong.
+    """
+    manifest: dict[str, Any] = {
+        "applied": False,
+        "skipped_reason": "trim_disabled",
+        "before_duration": 0.0,
+        "after_duration": 0.0,
+        "removed_duration": 0.0,
+        "silence_intervals": [],
+    }
+    try:
+        trim_enabled = bool(getattr(settings, "trim_silence", False))
+    except Exception:
+        trim_enabled = False
+    if not trim_enabled:
+        return cues, src, manifest
+
+    try:
+        from ..services.subtitle_trim_engine import (
+            trim_silence_proxy as _trim_fn,
+            re_align_cues as _realign_fn,
+        )
+    except Exception as exc:
+        log(f"[AutoSu] subtitle trim import failed: {exc}")
+        manifest["skipped_reason"] = "engine_unavailable"
+        return cues, src, manifest
+
+    trim_runtime_obj = type("R", (), {
+        "trim_silence": getattr(settings, "trim_silence", False),
+        "trim_silence_threshold_db": getattr(settings, "trim_silence_threshold_db", -40.0),
+        "trim_silence_min_silence_sec": getattr(settings, "trim_silence_min_silence_sec", 0.5),
+        "trim_silence_margin_sec": getattr(settings, "trim_silence_margin_sec", 0.0),
+        "trim_silence_min_keep_sec": getattr(settings, "trim_silence_min_keep_sec", 0.08),
+        "trim_silence_min_output_sec": getattr(settings, "trim_silence_min_output_sec", 1.0),
+    })()
+
+    work_dir = src.parent / "_trim_work"
+    try:
+        trimmed_path, trim_result = _trim_fn(
+            src, work_dir, trim_runtime_obj, log, ffmpeg_exe=get_ffmpeg_path(),
+        )
+    except Exception as exc:
+        log(f"[AutoSu] subtitle trim exception: {exc}")
+        manifest["skipped_reason"] = "trim_exception"
+        return cues, src, manifest
+
+    manifest = trim_result.to_dict()
+    manifest["applied"] = not trim_result.skipped
+
+    if trim_result.skipped:
+        return cues, src, manifest
+
+    # Re-align cues by the same silence intervals so subtitle timing matches.
+    realigned = _realign_fn(
+        cues,
+        trim_result.silence_intervals or [],
+        margin_sec=trim_runtime_obj.trim_silence_margin_sec,
+    )
+    return realigned, trimmed_path, manifest
 
 
 def _ffprobe_video_size(path: Path) -> tuple[int, int]:
@@ -2144,6 +2315,7 @@ def run_autosu_on_outputs(
             "template_resolved": "",
             "template_randomized": False,
             "template_random_seed": "",
+            "subtitle_trim": {"applied": False},
         }
         try:
             withsub_dir.mkdir(parents=True, exist_ok=True)
@@ -2155,6 +2327,11 @@ def run_autosu_on_outputs(
                 items.append(item)
                 continue
             cues = _apply_minimax_spellfix(cues, settings, log)
+            # M13 (2026-08-30): subtitle trim silence — applied AFTER polish
+            # (so polish sees the original timing) and BEFORE SRT/burn
+            # (so cues are re-aligned to the trimmed timeline).
+            cues, src, trim_manifest = _maybe_trim_silence(src, cues, settings, log)
+            item["subtitle_trim"] = trim_manifest
             _write_srt(cues, srt_path)
             log(f"[AutoSu] burning subtitle: {src.name}")
             ok, burn_err, used_encoder, encoder_fallback, template_info = _run_ffmpeg_burn(
@@ -2186,7 +2363,7 @@ def run_autosu_on_outputs(
             # download them via /api/jobs/{id}/download and re-burn / export SRT
             generated_outputs.append(str(out_path))
             for ext in (".ass", ".srt"):
-                sidecar = out_path.with_suffix(out_path.suffix + ext) if False else Path(str(out_path).replace(".mp4", ext))
+                sidecar = Path(str(out_path).replace(".mp4", ext))
                 # Normalize: out_path is ".../name.autosu.mp4" → srt is ".../name.autosu.srt"
                 if sidecar.exists():
                     generated_outputs.append(str(sidecar))

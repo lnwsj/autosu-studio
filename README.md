@@ -21,7 +21,7 @@
 
 - **Backend**: FastAPI + uvicorn
 - **DB**: MySQL 8 (production) or SQLite (dev)
-- **ASR**: faster-whisper (CTranslate2) + Whisper (CUDA)
+- **ASR**: faster-whisper (CTranslate2) + Whisper (CUDA, fp16 with autocast — see [docs/reports/gpu_medium_fp16_20260830.md](docs/reports/gpu_medium_fp16_20260830.md) for the 4 GB card workaround)
 - **AI**: MiniMax M3 (OpenAI-compat)
 - **Burn**: ffmpeg (libx264 + h264_nvenc chain)
 - **Frontend**: vanilla HTML/CSS/JS (no build step)
